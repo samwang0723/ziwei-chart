@@ -1,4 +1,4 @@
-import type { Section, Para } from '../analysis/types';
+import type { Section, Para, PlainTalk } from '../analysis/types';
 export interface SchoolBlock {
   id: string;
   name: string;
@@ -11,5 +11,6 @@ export interface SchoolBundle {
   intro?: Section;
   schools: SchoolBlock[];
   compare: Section;
+  plain?: PlainTalk;
 }
 export const cmpTitle = '各派異同';

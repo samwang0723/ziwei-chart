@@ -23,6 +23,7 @@ import { tenGod, tenGodOfBranch, GOD_GROUP, ganzhiOf } from './bazi';
 import { STARS } from '../kb/stars';
 import { HUA_CITE } from '../kb/sihua';
 import type { Cite } from './analysis/types';
+import { plainFromFactors, type PlainTalk } from './plain';
 import L from 'lunar-javascript';
 const { Solar, Lunar } = L as any;
 
@@ -34,7 +35,7 @@ export const CAT_PALACES: Record<CatKey, [string, number][]> = {
 };
 export type ScopeKind = 'day' | 'month' | 'year' | 'decade';
 export interface Factor { label: string; value: number; why: string; cites?: Cite[]; }
-export interface CatResult { key: CatKey; score: number; pos: number; neg: number; label: string; tone: 'pos' | 'neg' | 'mix'; rating: string; factors: Factor[]; summary: string; }
+export interface CatResult { key: CatKey; score: number; pos: number; neg: number; label: string; tone: 'pos' | 'neg' | 'mix'; rating: string; factors: Factor[]; summary: string; plain: PlainTalk; }
 export interface FortuneResult { kind: ScopeKind; title: string; range: string; mingIndex: number; stem: string; branch: string; gz: string; dominant: string[]; cats: CatResult[]; horoDate: string; }
 
 const HUA_W: Record<string, number> = { 祿: 3, 權: 2, 科: 1.5, 忌: -3.5 };
@@ -166,7 +167,8 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: { date?: stri
     const np = c.palaces[ni];
     const top = factors.slice(0, 3).map((x) => x.label).join('、');
     const summary = `${SCOPE_NAME[kind]}${CAT_PALACES[key][0][0]}落在原局${np.name}（${np.stem}${np.branch}，${np.major.map((s) => s.name).join('、') || '無主星'}）。主要影響：${top || '無明顯引動'}。`;
-    return { key, score, pos: +pos.toFixed(2), neg: +neg.toFixed(2), label: el.label, tone: el.tone, rating: ratingOf(score), factors, summary };
+    const plain = plainFromFactors(factors, key, { rating: ratingOf(score) });
+    return { key, score, pos: +pos.toFixed(2), neg: +neg.toFixed(2), label: el.label, tone: el.tone, rating: ratingOf(score), factors, summary, plain };
   });
   const mp = c.palaces[mingIdx];
   return { kind, title, range, mingIndex: mingIdx, stem: sc.stem, branch: sc.branch, gz: sc.stem + sc.branch, dominant: (mp.major.length ? mp.major : c.palaces[opposite(mingIdx)].major).map((s) => s.name), cats: out, horoDate: date };

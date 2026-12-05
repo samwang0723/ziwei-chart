@@ -43,6 +43,12 @@ await shot('14-bazi-fine-notes', true);
 const tiao = pg.locator('.school-tabs button', { hasText: '調候' });
 if (await tiao.count()) { await tiao.click(); await shot('15-bazi-schools', true); }
 await tab('報告'); await shot('10-reports');
+await pg.locator('.rcard', { hasText: '今年' }).click();
+await pg.waitForSelector('.plain-lead, .plain-block');
+await shot('16-report-year-plain');
+await pg.locator('.sec', { hasText: '工作' }).first().scrollIntoViewIfNeeded();
+await shot('16b-report-year-work');
+await pg.locator('.back').click();
 await pg.locator('.rcard').first().click(); await shot('11-report-natal');
 await pg.locator('.back').click(); await pg.locator('.rcard', { hasText: '姻緣' }).click(); await shot('12-report-marriage', true);
 await pg.locator('.back').click();

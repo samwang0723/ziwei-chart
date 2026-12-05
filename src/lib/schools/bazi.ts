@@ -6,6 +6,7 @@ import { ziping, yuanhai, shenfeng, ditian, ditianRen, ditianMisc, qiongtong, ti
 import type { Para, Section } from '../analysis/types';
 import type { SchoolBlock, SchoolBundle } from './types';
 import { cmpTitle } from './types';
+import { plainFromBazi } from '../plain';
 
 export type YunFocus = { dayunGz?: string; yearGz?: string; monthGz?: string; dayGz?: string; labels?: Record<string, string> };
 
@@ -169,5 +170,5 @@ export function analyzeBaziSchools(b: BaZi, focus?: YunFocus): SchoolBundle {
     }
     paras.push({ label: '運歲吉兇', tone: 'mixed', text: bits.join('') });
   }
-  return { intro: { title: '日主與四柱', paras: [{ tone: 'info', text: `日主${b.dayMaster}${SE[b.dayMaster]}，${b.strength.verdict}。四柱 ${b.pillars.map((p) => p.gz).join('、')}。` }] }, schools, compare: { title: cmpTitle, paras } };
+  return { intro: { title: '日主與四柱', paras: [{ tone: 'info', text: `日主${b.dayMaster}${SE[b.dayMaster]}，${b.strength.verdict}。四柱 ${b.pillars.map((p) => p.gz).join('、')}。` }] }, schools, compare: { title: cmpTitle, paras }, plain: plainFromBazi(b, focus) };
 }

@@ -1,11 +1,12 @@
 import { useState } from 'preact/hooks';
 import type { SchoolBundle, SchoolBlock } from '../lib/schools/types';
-import { Sections } from './common';
+import { Sections, PlainBlock } from './common';
 
 export function SchoolView({ bundle, openAll = false }: { bundle: SchoolBundle; openAll?: boolean }) {
   const [id, setId] = useState(bundle.schools[0]?.id);
   const cur = bundle.schools.find((s) => s.id === id) ?? bundle.schools[0];
   return <div class="schools">
+    {bundle.plain && <PlainBlock plain={bundle.plain} />}
     {bundle.intro && <Sections sections={[bundle.intro]} openAll />}
     <div class="school-tabs" role="tablist" aria-label="流派">
       {bundle.schools.map((s) => (

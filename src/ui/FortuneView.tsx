@@ -2,8 +2,9 @@ import { useMemo, useState } from 'preact/hooks';
 import type { ZChart } from '../lib/ziwei';
 import type { BaZi } from '../lib/bazi';
 import { fortune, weekDays, dominantText, type CatKey, type CatResult, type FortuneResult } from '../lib/fortune';
+import { withTiming, timingFromScores, monthNames } from '../lib/plain';
 import { LUNAR_MONTH_CN } from '../lib/consts';
-import { Donut, CiteBox } from './common';
+import { Donut, CiteBox, PlainBlock } from './common';
 import { IconBtn, IconChevronLeft, IconChevronRight, IconChevronDown, IconChevronUp } from './icons';
 import L from 'lunar-javascript';
 const { Solar } = L as any;
@@ -46,11 +47,12 @@ function CatCard({ r, title }: { r: CatResult; title?: string }) {
       <span class="cc-t">{title ?? r.key}</span>
       <span class={`elabel t-${r.tone}`}>{r.label}</span>
       <span class="cc-r">{r.rating}・{r.score}</span>
-      <span class="chev">{open ? <IconChevronUp size={16} /> : <>為什麼？<IconChevronDown size={16} /></>}</span>
+      <span class="chev">{open ? <IconChevronUp size={16} /> : <>命理依據<IconChevronDown size={16} /></>}</span>
     </div>
-    <p class="cc-s">{r.summary}</p>
+    <PlainBlock plain={r.plain} />
     {open && <div class="factors">
-      <div class="fsum">正能量 +{r.pos.toFixed(1)}　負能量 −{r.neg.toFixed(1)}</div>
+      <div class="fsum">命理依據　正能量 +{r.pos.toFixed(1)}　負能量 −{r.neg.toFixed(1)}</div>
+      <p class="cc-s">{r.summary}</p>
       {r.factors.map((f, i) => <div key={i} class="factor" onClick={() => setFi(fi === i ? null : i)}>
         <div class="f-row"><span class={f.value > 0 ? 'fv pos' : 'fv neg'}>{f.value > 0 ? '+' : ''}{f.value.toFixed(1)}</span><span>{f.label}</span></div>
         {fi === i && <div class="f-why">{f.why}{f.cites?.map((c, k) => <CiteBox key={k} c={c} />)}</div>}
@@ -113,13 +115,15 @@ function YearPanel({ c, bz, date, onEnter }: { c: ZChart; bz: BaZi; date: string
   const [y, setY] = useState(y0);
   const all: CatKey[] = ['總運', '工作', '財運', '愛情', '健康', '人際', '出行', '父母', '子女'];
   const r = useMemo(() => fortune(c, bz, 'year', { year: y }, all), [c, bz, y]);
+  const months = useMemo(() => Array.from({ length: 12 }, (_, i) => fortune(c, bz, 'month', { year: y, lunarMonth: i + 1 }, all)), [c, bz, y]);
+  const cats = useMemo(() => r.cats.map((x) => ({ ...x, plain: withTiming(x.plain, timingFromScores(months.map((m, i) => ({ name: monthNames(i + 1), score: m.cats.find((c) => c.key === x.key)?.score ?? m.cats[0].score })))) })), [r, months]);
   return <div class="fpanel">
     <div class="msel">{[y0 - 2, y0 - 1, y0, y0 + 1, y0 + 2].map((x) => <button key={x} class={x === y ? 'on' : ''} onClick={() => setY(x)}><b>{x}</b></button>)}</div>
     <div class="fhead"><h3>{y}年（農曆 {r.range}）</h3><span>流年 {r.gz}</span></div>
-    <div class="donuts nine">{r.cats.map((x) => <Donut key={x.key} value={x.score} label={x.key} sub={x.rating} size={68} />)}</div>
+    <div class="donuts nine">{cats.map((x) => <Donut key={x.key} value={x.score} label={x.key} sub={x.rating} size={68} />)}</div>
     <button class="enter" onClick={() => onEnter({ year: y })}>進入流年盤 <IconChevronRight size={16} /></button>
     <p class="dom">{dominantText(r)}</p>
-    {r.cats.map((x) => <CatCard key={x.key} r={x} />)}
+    {cats.map((x) => <CatCard key={x.key} r={x} />)}
   </div>;
 }
 

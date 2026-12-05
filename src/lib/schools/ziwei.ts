@@ -10,6 +10,7 @@ import { analyzePalace, palaceLabel, starsOf, chartSummary } from '../analysis/z
 import type { Para, Cite, Section } from '../analysis/types';
 import type { SchoolBlock, SchoolBundle } from './types';
 import { cmpTitle } from './types';
+import { plainFromPalace } from '../plain';
 
 const QZ = (chapter: string, text: string): Cite => ({ book: '紫微斗數全書', chapter, text });
 const brightTone = (b: string) => (['廟', '旺'].includes(b) ? 'good' : ['陷', '不'].includes(b) ? 'bad' : 'mixed');
@@ -114,5 +115,6 @@ export function analyzePalaceSchools(c: ZChart, idx: number, horo?: Horo | null,
     intro: { title: '宮位', paras: chartSummary(c).concat([{ tone: 'info', text: `當前分析：${palaceLabel(p)}（${p.stem}${p.branch}）。` }]) },
     schools,
     compare: { title: cmpTitle, paras },
+    plain: plainFromPalace(c, idx, horo),
   };
 }

@@ -49,6 +49,8 @@ export function ReportsView({ c, bz, name }: { c: ZChart; bz: BaZi; name: string
         <div class="ractions noprint"><button onClick={() => window.print()}><IconPrinter size={16} /> 列印／存 PDF</button><button onClick={() => share(rep)}><IconShare size={16} /> 分享</button></div>
       </div>
       {open === 'decade' && <div class="msel noprint">{decs.map((p) => <button key={p.index} class={p.index === dec ? 'on' : ''} onClick={() => setDec(p.index)}><b>{p.decadal[0]}-{p.decadal[1]}</b><small>{p.stem}{p.branch}</small></button>)}</div>}
+      {rep.headline && <section class="plain-lead"><h3>一句話總結</h3><p>{rep.headline}</p></section>}
+      {rep.reminders && rep.reminders.length > 0 && <section class="plain-remind"><h3>{rep.remindTitle || '重點提醒'}</h3><ul>{rep.reminders.map((x, i) => <li key={i}>{x}</li>)}</ul></section>}
       <Sections sections={rep.sections} openAll />
       {rep.schools?.map((b, i) => <SchoolView key={i} bundle={b} openAll />)}
       <p class="note">本報告由規則引擎依命盤自動產生；古籍原文皆可在「說明」頁所列的公版文本中逐字查到，現代解說為本站整理。命理僅供參考。</p>
@@ -62,7 +64,7 @@ export function ReportsView({ c, bz, name }: { c: ZChart; bz: BaZi; name: string
   </div>;
 }
 function share(r: Report) {
-  const text = `${r.title}\n` + r.sections.map((s) => `【${s.title}】\n` + s.paras.map((p) => (p.label ? p.label + '：' : '') + p.text).join('\n')).join('\n\n');
+  const text = `${r.title}\n` + (r.headline ? `一句話總結：${r.headline}\n` : '') + (r.reminders?.length ? `${r.remindTitle || '重點提醒'}：\n` + r.reminders.map((x) => '・' + x).join('\n') + '\n' : '') + r.sections.map((s) => `【${s.title}】\n` + (s.plain ? `好的地方：${s.plain.good}\n要注意：${s.plain.caution}\n建議：${s.plain.advice}\n` : '') + s.paras.map((p) => (p.label ? p.label + '：' : '') + p.text).join('\n')).join('\n\n');
   if ((navigator as any).share) (navigator as any).share({ title: r.title, text: text.slice(0, 6000) }).catch(() => {});
   else navigator.clipboard?.writeText(text).then(() => alert('報告文字已複製到剪貼簿'));
 }

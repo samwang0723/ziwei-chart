@@ -83,3 +83,71 @@ describe('中氣命宮', () => {
     expect(next.mingGongZhongQi).toBe('丁巳');
   });
 });
+
+import { plainFromFactors, plainFromPalace, plainFromBazi } from '../src/lib/plain';
+import { analyzePalaceSchools } from '../src/lib/schools/ziwei';
+import { analyzeBaziSchools } from '../src/lib/schools/bazi';
+describe('白話分析', () => {
+  const scary = /災禍|身亡|必死|一生不順|終身乞丐|破敗不可|✅|⚠️|💡/;
+  it('每個運勢類別都產出非空白話，且不用表情符號或宿命字句', () => {
+    const cases: [any, any, any][] = [
+      ['day', { date: '2026-12-5' }, undefined],
+      ['month', { year: 2026, lunarMonth: 10 }, undefined],
+      ['year', { year: 2026 }, ['總運', '工作', '財運', '愛情', '健康', '人際', '出行', '父母', '子女']],
+      ['decade', { decadeIndex: 9 }, ['總運', '工作', '財運', '愛情', '健康']],
+    ];
+    for (const [k, o, cats] of cases) {
+      const r = fortune(zw, bz, k, o, cats as any);
+      expect(r.cats.length).toBeGreaterThan(0);
+      for (const c of r.cats) {
+        expect(c.plain.good.length, c.key + ' good').toBeGreaterThan(8);
+        expect(c.plain.caution.length, c.key + ' caution').toBeGreaterThan(8);
+        expect(c.plain.advice.length, c.key + ' advice').toBeGreaterThan(8);
+        const all = c.plain.good + c.plain.caution + c.plain.advice + c.plain.headline;
+        expect(all).not.toMatch(scary);
+      }
+    }
+  });
+  it('今年／明年／大運報告有一句話總結、重點提醒，各類別有白話與命理依據', () => {
+    const rs = [yearReport(zw, bz, 2026, 'thisyear', '今年報告'), yearReport(zw, bz, 2027, 'nextyear', '明年報告'), decadeReport(zw, bz, 9)];
+    for (const r of rs) {
+      expect(r.headline!.length).toBeGreaterThan(12);
+      expect(r.reminders!.length).toBeGreaterThan(2);
+      expect(r.remindTitle!.length).toBeGreaterThan(3);
+      const scored = r.sections.filter((s) => s.plain && s.factors && s.factors.length);
+      expect(scored.length).toBeGreaterThanOrEqual(4);
+      for (const s of scored) {
+        expect(s.plain!.good.length).toBeGreaterThan(8);
+        expect(s.plain!.caution.length).toBeGreaterThan(8);
+        expect(s.plain!.advice.length).toBeGreaterThan(8);
+      }
+    }
+  });
+  it('先天與姻緣報告也有白話總結', () => {
+    for (const r of [natalReport(zw, bz), marriageReport(zw, bz)]) {
+      expect(r.headline!.length).toBeGreaterThan(8);
+      expect(r.reminders!.length).toBeGreaterThan(1);
+      expect(r.sections.some((s) => s.plain && s.plain.good.length > 8)).toBe(true);
+    }
+  });
+  it('十二宮分析都有非空白話', () => {
+    for (let i = 0; i < 12; i++) {
+      const b = analyzePalaceSchools(zw, i);
+      expect(b.plain!.good.length, 'palace ' + i).toBeGreaterThan(8);
+      expect(b.plain!.caution.length).toBeGreaterThan(8);
+      expect(b.plain!.advice.length).toBeGreaterThan(8);
+    }
+  });
+  it('細盤運歲白話非空', () => {
+    const p = plainFromBazi(bz, { dayunGz: '乙卯', yearGz: '丁未' });
+    expect(p.good.length).toBeGreaterThan(8);
+    expect(p.caution.length).toBeGreaterThan(8);
+    expect(p.advice.length).toBeGreaterThan(8);
+    expect(analyzeBaziSchools(bz, { dayunGz: '乙卯', yearGz: '丁未' }).plain!.good.length).toBeGreaterThan(8);
+  });
+  it('巨門化忌入官祿談到溝通、合約或把話寫下來', () => {
+    const p = plainFromFactors([{ label: '流年巨門化忌入流官祿', value: -3.5, why: '流年天干丁使巨門化忌，正落流官祿。' }], '工作');
+    expect(p.caution + p.advice).toMatch(/溝通|合約|寫下來|會議|閒話/);
+    expect(plainFromPalace(zw, zw.soulIndex).good.length).toBeGreaterThan(8);
+  });
+});
