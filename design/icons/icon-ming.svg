@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="紫微八字">
   <defs>
-    <linearGradient id="gold" x1="0.3" y1="0.05" x2="0.75" y2="1">
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="140" y1="70" x2="380" y2="450">
       <stop offset="0" stop-color="#E3C77E"/>
       <stop offset="0.55" stop-color="#D1B066"/>
       <stop offset="1" stop-color="#C9A45C"/>
@@ -19,14 +19,10 @@
   </defs>
   <rect width="512" height="512" fill="url(#field)" filter="url(#grain)"/>
   
-  <g fill="none" stroke="url(#gold)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">
-    <!-- 亼：入（圓角Λ）＋一（短橫浮在兩腳之間，靠近屋頂下方留出空隙） -->
-    <path d="M 116 236 L 256 102 L 396 236"/>
-    <path d="M 202 200 L 310 200"/>
-    <!-- 口 -->
-    <rect x="114" y="292" width="118" height="126" rx="26"/>
-    <!-- 卩：右上圓環＋豎筆下垂、末端微向左（跪坐之形） -->
-    <rect x="302" y="292" width="108" height="108" rx="30"/>
-    <path d="M 302 360 L 302 430 Q 302 444 286 448"/>
+  <g fill="none" stroke="url(#gold)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 139.12 235.76 Q 183.7 145.6 256 72 Q 328.3 140.08 372.88 224.72"/>
+    <path d="M 213.82 182.4 L 289.74 182.4"/>
+    <rect x="172.85" y="237.6" width="64.59" height="92" rx="12"/>
+    <path d="M 293.36 237.6 L 305.4 414.24 Q 307.81 438.16 290.94 438.16 M 293.36 237.6 C 318.66 233.18 342.76 236.86 348.78 263.36 C 353.61 283.6 349.99 300.16 330.71 307.52 C 312.63 313.04 298.18 306.78 293.36 298.32"/>
   </g>
 </svg>
