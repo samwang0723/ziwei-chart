@@ -40,6 +40,12 @@ export function normalizeBirth(p: Pick<Profile, 'calendar' | 'year' | 'month' | 
     const s = lu.getSolar();
     y = s.getYear(); m = s.getMonth(); d = s.getDay();
   }
+  const dt = new Date(y, m - 1, d);
+  if (!(y >= 1900 && y <= 2100) || dt.getMonth() !== m - 1 || dt.getDate() !== d) throw new Error('invalid date');
+  if (p.calendar === 'lunar') {
+    const back = Solar.fromYmd(y, m, d).getLunar();
+    if (back.getDay() !== p.day || Math.abs(back.getMonth()) !== p.month) throw new Error('invalid lunar date');
+  }
   let h = p.hour, mi = p.minute;
   let timeIndex = hourToTimeIndex(h);
   if (p.timeIndexOverride != null && p.timeIndexOverride !== timeIndex) {

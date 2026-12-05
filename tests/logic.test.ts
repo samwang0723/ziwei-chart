@@ -53,3 +53,10 @@ describe('定盤', () => {
     for (const x of c) { expect(x.events).toHaveLength(2); expect(x.consistency).toBeGreaterThanOrEqual(0); }
   });
 });
+import { natalReport, yearReport, decadeReport, marriageReport } from '../src/lib/reports';
+describe('報告', () => {
+  it('四類報告皆可產生', () => {
+    const rs = [natalReport(zw, bz), yearReport(zw, bz, 2026, 'thisyear', '今年報告'), yearReport(zw, bz, 2027, 'nextyear', '明年報告'), decadeReport(zw, bz, 9), marriageReport(zw, bz)];
+    for (const r of rs) { expect(r.sections.length).toBeGreaterThan(3); expect(JSON.stringify(r)).toContain('紫微斗數全書'); }
+  });
+});
