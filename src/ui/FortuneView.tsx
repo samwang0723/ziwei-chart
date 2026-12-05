@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ZChart } from '../lib/ziwei';
 import type { BaZi } from '../lib/bazi';
-import { fortune, weekDays, dominantText, type CatKey, type CatResult, type FortuneResult } from '../lib/fortune';
+import { fortune, fortuneSpan, weekDays, dominantText, ziweiDecades, intersectedPeriods, loadFortuneWeight, saveFortuneWeight, DEFAULT_WEIGHT, type CatKey, type CatResult, type FortuneResult } from '../lib/fortune';
 import { withTiming, timingFromScores, monthNames } from '../lib/plain';
 import { LUNAR_MONTH_CN } from '../lib/consts';
 import { Donut, CiteBox, PlainBlock } from './common';
@@ -9,7 +9,7 @@ import { IconBtn, IconChevronLeft, IconChevronRight, IconChevronDown, IconChevro
 import L from 'lunar-javascript';
 const { Solar } = L as any;
 
-const TABS = ['昨日', '今日', '明日', '周運', '月運', '年運', '大運'] as const;
+const TABS = ['昨日', '今日', '明日', '周運', '月運', '年運', '十年'] as const;
 type Tab = (typeof TABS)[number];
 const ymd = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const shift = (s: string, n: number) => { const [y, m, d] = s.split('-').map(Number); const x = Solar.fromYmd(y, m, d).next(n); return `${x.getYear()}-${x.getMonth()}-${x.getDay()}`; };
@@ -18,15 +18,36 @@ export function FortuneView({ c, bz, onEnter }: { c: ZChart; bz: BaZi; onEnter: 
   const today = ymd(new Date());
   const [tab, setTab] = useState<Tab>('今日');
   const [base, setBase] = useState(today);
+  const [weight, setWeight] = useState(loadFortuneWeight);
+  const [detail, setDetail] = useState<'all' | '紫微' | '八字'>('all');
+  const setW = (w: number) => setWeight(saveFortuneWeight(w));
   return <div class="fortune">
     <div class="ftabs">{TABS.map((t) => <button key={t} class={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
-    <DateStrip base={base} setBase={setBase} />
-    {(tab === '昨日' || tab === '今日' || tab === '明日') && <DayPanel c={c} bz={bz} date={shift(base, tab === '昨日' ? -1 : tab === '明日' ? 1 : 0)} />}
-    {tab === '周運' && <WeekPanel c={c} bz={bz} date={base} />}
-    {tab === '月運' && <MonthPanel c={c} bz={bz} date={base} onEnter={onEnter} />}
-    {tab === '年運' && <YearPanel c={c} bz={bz} date={base} onEnter={onEnter} />}
-    {tab === '大運' && <DecadePanel c={c} bz={bz} onEnter={onEnter} />}
-    <p class="note">評分模型完全透明：每個分數都由「哪顆星、哪個化、哪組干支」加減而來，點各類別卡片可看明細。模型說明見「說明」頁。</p>
+    <WeightBar weight={weight} setWeight={setW} detail={detail} setDetail={setDetail} />
+    {tab !== '十年' && <DateStrip base={base} setBase={setBase} />}
+    {(tab === '昨日' || tab === '今日' || tab === '明日') && <DayPanel c={c} bz={bz} date={shift(base, tab === '昨日' ? -1 : tab === '明日' ? 1 : 0)} weight={weight} detail={detail} />}
+    {tab === '周運' && <WeekPanel c={c} bz={bz} date={base} weight={weight} detail={detail} />}
+    {tab === '月運' && <MonthPanel c={c} bz={bz} date={base} onEnter={onEnter} weight={weight} detail={detail} />}
+    {tab === '年運' && <YearPanel c={c} bz={bz} date={base} onEnter={onEnter} weight={weight} detail={detail} />}
+    {tab === '十年' && <DecadePanel c={c} bz={bz} onEnter={onEnter} weight={weight} detail={detail} />}
+    <p class="note">每個分數都是「紫微＋八字」的綜合分，預設各半，可在上方調整比重。點類別卡片可看兩邊明細與命理依據。模型說明見「說明」頁。</p>
+  </div>;
+}
+
+function WeightBar({ weight, setWeight, detail, setDetail }: { weight: number; setWeight: (w: number) => void; detail: 'all' | '紫微' | '八字'; setDetail: (d: 'all' | '紫微' | '八字') => void }) {
+  const z = Math.round(weight * 100), b = 100 - z;
+  return <div class="wbar">
+    <div class="wbar-row">
+      <span class="wbar-l">評分比重</span>
+      <span class="wbar-t">紫微 {z}%</span>
+      <input class="wbar-range" type="range" min="20" max="80" step="5" value={z} aria-label="紫微評分比重" onInput={(e) => setWeight(Number((e.target as HTMLInputElement).value) / 100)} />
+      <span class="wbar-t">八字 {b}%</span>
+      {weight !== DEFAULT_WEIGHT && <button class="wbar-reset" onClick={() => setWeight(DEFAULT_WEIGHT)}>恢復各半</button>}
+    </div>
+    <div class="wbar-row">
+      <span class="wbar-l">明細</span>
+      {([['all', '綜合'], ['紫微', '只看紫微'], ['八字', '只看八字']] as const).map(([k, lab]) => <button key={k} class={detail === k ? 'on' : ''} onClick={() => setDetail(k)}>{lab}</button>)}
+    </div>
   </div>;
 }
 
@@ -39,22 +60,33 @@ function DateStrip({ base, setBase }: { base: string; setBase: (s: string) => vo
   </div>;
 }
 
-function CatCard({ r, title }: { r: CatResult; title?: string }) {
+function ScoreBits({ r }: { r: CatResult }) {
+  return <span class="cc-scores">
+    <span class="cc-r">{r.rating}・{r.score}</span>
+    <span class="cc-split">紫微 {r.ziwei.score}・八字 {r.bazi.score}</span>
+  </span>;
+}
+
+function CatCard({ r, title, detail = 'all' }: { r: CatResult; title?: string; detail?: 'all' | '紫微' | '八字' }) {
   const [open, setOpen] = useState(false);
   const [fi, setFi] = useState<number | null>(null);
+  const factors = detail === 'all' ? r.factors : r.factors.filter((f) => (f.side ?? (detail === '紫微' ? '紫微' : '八字')) === detail);
   return <div class={`catcard t-${r.tone}`}>
     <div class="cc-h" onClick={() => setOpen(!open)}>
       <span class="cc-t">{title ?? r.key}</span>
       <span class={`elabel t-${r.tone}`}>{r.label}</span>
-      <span class="cc-r">{r.rating}・{r.score}</span>
+      <ScoreBits r={r} />
       <span class="chev">{open ? <IconChevronUp size={16} /> : <>命理依據<IconChevronDown size={16} /></>}</span>
     </div>
     <PlainBlock plain={r.plain} />
+    {r.diverge && <p class="diverge-note">{r.diverge}</p>}
     {open && <div class="factors">
-      <div class="fsum">命理依據　正能量 +{r.pos.toFixed(1)}　負能量 −{r.neg.toFixed(1)}</div>
+      <div class="fsum">綜合 {r.score}　＝　紫微 {Math.round(r.weight * 100)}% × {r.ziwei.score} ＋ 八字 {Math.round((1 - r.weight) * 100)}% × {r.bazi.score}</div>
+      {r.blendNote && <p class="cc-blend">{r.blendNote}</p>}
+      <div class="fsum side">紫微　正 +{r.ziwei.pos.toFixed(1)}　負 −{r.ziwei.neg.toFixed(1)}　　八字　正 +{r.bazi.pos.toFixed(1)}　負 −{r.bazi.neg.toFixed(1)}</div>
       <p class="cc-s">{r.summary}</p>
-      {r.factors.map((f, i) => <div key={i} class="factor" onClick={() => setFi(fi === i ? null : i)}>
-        <div class="f-row"><span class={f.value > 0 ? 'fv pos' : 'fv neg'}>{f.value > 0 ? '+' : ''}{f.value.toFixed(1)}</span><span>{f.label}</span></div>
+      {factors.map((f, i) => <div key={i} class="factor" onClick={() => setFi(fi === i ? null : i)}>
+        <div class="f-row"><span class={f.value > 0 ? 'fv pos' : 'fv neg'}>{f.value > 0 ? '+' : ''}{f.value.toFixed(1)}</span><span class="f-side">{f.side ?? ''}</span><span>{f.label}</span></div>
         {fi === i && <div class="f-why">{f.why}{f.cites?.map((c, k) => <CiteBox key={k} c={c} mine={`這一項在你這段時間的盤面上對應到：${f.label}。`} />)}</div>}
       </div>)}
     </div>}
@@ -62,23 +94,23 @@ function CatCard({ r, title }: { r: CatResult; title?: string }) {
 }
 
 function Donuts({ r }: { r: FortuneResult }) {
-  return <div class="donuts">{r.cats.map((x) => <Donut key={x.key} value={x.score} label={x.key} sub={x.rating} />)}</div>;
+  return <div class="donuts">{r.cats.map((x) => <div class="donut-wrap" key={x.key}><Donut value={x.score} label={x.key} sub={x.rating} /><span class="donut-split">紫微 {x.ziwei.score}・八字 {x.bazi.score}</span></div>)}</div>;
 }
 
-function DayPanel({ c, bz, date }: { c: ZChart; bz: BaZi; date: string }) {
-  const r = useMemo(() => fortune(c, bz, 'day', { date }), [c, bz, date]);
+function DayPanel({ c, bz, date, weight, detail }: { c: ZChart; bz: BaZi; date: string; weight: number; detail: 'all' | '紫微' | '八字' }) {
+  const r = useMemo(() => fortune(c, bz, 'day', { date, weight }), [c, bz, date, weight]);
   return <div class="fpanel">
-    <div class="fhead"><h3>{r.title}</h3><span>流日 {r.gz}</span></div>
+    <div class="fhead"><h3>{r.title}</h3><span>{r.zwLabel}　{r.bzLabel}</span></div>
     <Donuts r={r} />
     <p class="dom">{dominantText(r)}</p>
-    {r.cats.map((x) => <CatCard key={x.key} r={x} />)}
+    {r.cats.map((x) => <CatCard key={x.key} r={x} detail={detail} />)}
   </div>;
 }
 
 const SUB: { k: CatKey; t: string }[] = [{ k: '總運', t: '總體' }, { k: '工作', t: '工作' }, { k: '財運', t: '財運' }, { k: '愛情', t: '愛情' }];
-function WeekPanel({ c, bz, date }: { c: ZChart; bz: BaZi; date: string }) {
+function WeekPanel({ c, bz, date, weight, detail }: { c: ZChart; bz: BaZi; date: string; weight: number; detail: 'all' | '紫微' | '八字' }) {
   const days = weekDays(date);
-  const res = useMemo(() => days.map((d) => fortune(c, bz, 'day', { date: d.date })), [c, bz, date]);
+  const res = useMemo(() => days.map((d) => fortune(c, bz, 'day', { date: d.date, weight })), [c, bz, date, weight]);
   const [sub, setSub] = useState<CatKey>('總運');
   const ci = SUB.findIndex((s) => s.k === sub);
   return <div class="fpanel">
@@ -87,60 +119,92 @@ function WeekPanel({ c, bz, date }: { c: ZChart; bz: BaZi; date: string }) {
     <div class="bars">{res.map((r, i) => { const x = r.cats[ci]; return <div class="bar" key={i}><span class={`blabel t-${x.tone}`}>{x.label}</span><div class="bwrap"><div class={`bfill t-${x.tone}`} style={{ height: `${Math.max(6, x.score)}%` }} /></div><small>週{days[i].wd}</small><small class="bd">{days[i].md}</small></div>; })}</div>
     <div class="blegend"><span><i class="t-pos" />正能量</span><span><i class="t-neg" />負能量</span><span><i class="t-mix" />正負能量</span></div>
     {SUB.map((s, k) => { const best = res.reduce((a, r, i) => (r.cats[k].score > res[a].cats[k].score ? i : a), 0); const worst = res.reduce((a, r, i) => (r.cats[k].score < res[a].cats[k].score ? i : a), 0); return <div key={s.k}>
-      <CatCard r={res[best].cats[k]} title={`${s.k === '總運' ? '總運' : s.t} 週${days[best].wd}最強`} />
-      {s.k === sub && <p class="note">最弱：週{days[worst].wd}（{res[worst].cats[k].rating}・{res[worst].cats[k].factors[0]?.label ?? ''}）</p>}
+      <CatCard r={res[best].cats[k]} title={`${s.k === '總運' ? '總運' : s.t} 週${days[best].wd}最強`} detail={detail} />
+      {s.k === sub && <p class="note">最弱：週{days[worst].wd}（{res[worst].cats[k].rating}・{res[worst].cats[k].score}，紫微 {res[worst].cats[k].ziwei.score}・八字 {res[worst].cats[k].bazi.score}）</p>}
     </div>; })}
   </div>;
 }
 
-function MonthPanel({ c, bz, date, onEnter }: { c: ZChart; bz: BaZi; date: string; onEnter: (t: any) => void }) {
+function MonthPanel({ c, bz, date, onEnter, weight, detail }: { c: ZChart; bz: BaZi; date: string; onEnter: (t: any) => void; weight: number; detail: 'all' | '紫微' | '八字' }) {
   const [y, m, d] = date.split('-').map(Number);
   const lun = Solar.fromYmd(y, m, d).getLunar();
   const [ly, setLy] = useState(lun.getYear());
   const [lm, setLm] = useState(Math.abs(lun.getMonth()));
-  const r = useMemo(() => fortune(c, bz, 'month', { year: ly, lunarMonth: lm }), [c, bz, ly, lm]);
-  const list = useMemo(() => Array.from({ length: 12 }, (_, i) => fortune(c, bz, 'month', { year: ly, lunarMonth: i + 1 }, ['總運'])), [c, bz, ly]);
+  const r = useMemo(() => fortune(c, bz, 'month', { year: ly, lunarMonth: lm, weight }), [c, bz, ly, lm, weight]);
+  const list = useMemo(() => Array.from({ length: 12 }, (_, i) => fortune(c, bz, 'month', { year: ly, lunarMonth: i + 1, weight }, ['總運'])), [c, bz, ly, weight]);
   return <div class="fpanel">
-    <div class="fhead"><h3>{ly}年 農曆{LUNAR_MONTH_CN[lm - 1]}（{r.range}）</h3><span>流月 {r.gz}</span></div>
+    <div class="fhead"><h3>{ly}年 農曆{LUNAR_MONTH_CN[lm - 1]}（{r.range}）</h3><span>{r.zwLabel}　{r.bzLabel}</span></div>
     <div class="msel"><button onClick={() => setLy(ly - 1)} aria-label="上一年"><IconChevronLeft size={16} />{ly - 1}</button>{list.map((x, i) => <button key={i} class={i + 1 === lm ? 'on' : ''} onClick={() => setLm(i + 1)}><b>{LUNAR_MONTH_CN[i]}</b><small>{x.range}</small></button>)}<button onClick={() => setLy(ly + 1)} aria-label="下一年">{ly + 1}<IconChevronRight size={16} /></button></div>
     <Donuts r={r} />
     <button class="enter" onClick={() => onEnter({ year: ly, month: lm })}>進入流月盤 <IconChevronRight size={16} /></button>
     <p class="dom">本月{dominantText(r)}</p>
-    {r.cats.map((x) => <CatCard key={x.key} r={x} />)}
+    {r.cats.map((x) => <CatCard key={x.key} r={x} detail={detail} />)}
   </div>;
 }
 
-function YearPanel({ c, bz, date, onEnter }: { c: ZChart; bz: BaZi; date: string; onEnter: (t: any) => void }) {
+function YearPanel({ c, bz, date, onEnter, weight, detail }: { c: ZChart; bz: BaZi; date: string; onEnter: (t: any) => void; weight: number; detail: 'all' | '紫微' | '八字' }) {
   const [y0] = date.split('-').map(Number);
   const [y, setY] = useState(y0);
   const all: CatKey[] = ['總運', '工作', '財運', '愛情', '健康', '人際', '出行', '父母', '子女'];
-  const r = useMemo(() => fortune(c, bz, 'year', { year: y }, all), [c, bz, y]);
-  const months = useMemo(() => Array.from({ length: 12 }, (_, i) => fortune(c, bz, 'month', { year: y, lunarMonth: i + 1 }, all)), [c, bz, y]);
+  const r = useMemo(() => fortune(c, bz, 'year', { year: y, weight }, all), [c, bz, y, weight]);
+  const months = useMemo(() => Array.from({ length: 12 }, (_, i) => fortune(c, bz, 'month', { year: y, lunarMonth: i + 1, weight }, all)), [c, bz, y, weight]);
   const cats = useMemo(() => r.cats.map((x) => ({ ...x, plain: withTiming(x.plain, timingFromScores(months.map((m, i) => ({ name: monthNames(i + 1), score: m.cats.find((c) => c.key === x.key)?.score ?? m.cats[0].score })))) })), [r, months]);
   return <div class="fpanel">
     <div class="msel">{[y0 - 2, y0 - 1, y0, y0 + 1, y0 + 2].map((x) => <button key={x} class={x === y ? 'on' : ''} onClick={() => setY(x)}><b>{x}</b></button>)}</div>
-    <div class="fhead"><h3>{y}年（農曆 {r.range}）</h3><span>流年 {r.gz}</span></div>
-    <div class="donuts nine">{cats.map((x) => <Donut key={x.key} value={x.score} label={x.key} sub={x.rating} size={68} />)}</div>
+    <div class="fhead"><h3>{y}年（農曆 {r.range}）</h3><span>{r.zwLabel}　{r.bzLabel}</span></div>
+    <div class="donuts nine">{cats.map((x) => <div class="donut-wrap" key={x.key}><Donut value={x.score} label={x.key} sub={x.rating} size={68} /><span class="donut-split">紫微 {x.ziwei.score}・八字 {x.bazi.score}</span></div>)}</div>
     <button class="enter" onClick={() => onEnter({ year: y })}>進入流年盤 <IconChevronRight size={16} /></button>
     <p class="dom">{dominantText(r)}</p>
-    {cats.map((x) => <CatCard key={x.key} r={x} />)}
+    {cats.map((x) => <CatCard key={x.key} r={x} detail={detail} />)}
   </div>;
 }
 
-function DecadePanel({ c, bz, onEnter }: { c: ZChart; bz: BaZi; onEnter: (t: any) => void }) {
-  const birthY = Number(c.solarDate.split('-')[0]); const now = new Date().getFullYear();
-  const decs = [...c.palaces].sort((a, b) => a.decadal[0] - b.decadal[0]).filter((p) => p.decadal[0] < 100);
-  const curI = Math.max(0, decs.findIndex((p) => now - birthY + 1 >= p.decadal[0] && now - birthY + 1 <= p.decadal[1]));
-  const [i, setI] = useState(curI);
-  const p = decs[i];
-  const r = useMemo(() => fortune(c, bz, 'decade', { decadeIndex: p.index }), [c, bz, p]);
-  const NUM = '一二三四五六七八九十';
+const NUM = '一二三四五六七八九十';
+function DecadePanel({ c, bz, onEnter, weight, detail }: { c: ZChart; bz: BaZi; onEnter: (t: any) => void; weight: number; detail: 'all' | '紫微' | '八字' }) {
+  const now = new Date().getFullYear();
+  const dalims = ziweiDecades(c);
+  const dayuns = bz.dayun;
+  const segs = useMemo(() => intersectedPeriods(c, bz), [c, bz]);
+  const dayunRow = useRef<HTMLDivElement>(null);
+  const curDalim = Math.max(0, dalims.findIndex((d) => now >= d.startYear && now <= d.endYear));
+  const [mode, setMode] = useState<'dalim' | 'dayun' | 'seg'>('dalim');
+  const [di, setDi] = useState(curDalim);
+  const [yi, setYi] = useState(Math.max(0, dayuns.findIndex((d) => now >= d.startYear && now <= d.endYear)));
+  const [si, setSi] = useState(Math.max(0, segs.findIndex((s) => now >= s.startYear && now <= s.endYear)));
+  const span = mode === 'dalim' ? { y0: dalims[di].startYear, y1: dalims[di].endYear }
+    : mode === 'dayun' ? { y0: dayuns[yi].startYear, y1: dayuns[yi].endYear }
+    : { y0: segs[si].startYear, y1: segs[si].endYear };
+  const cats: CatKey[] = ['總運', '工作', '財運', '愛情'];
+  const r = useMemo(() => fortuneSpan(c, bz, span.y0, span.y1, cats, weight, true), [c, bz, span.y0, span.y1, weight]);
+  useEffect(() => {
+    const el = dayunRow.current?.querySelector('button.on, button.dim') as HTMLElement | null;
+    el?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'instant' as ScrollBehavior });
+  }, [span.y0, span.y1, mode]);
+  const pickDalim = (k: number) => { setMode('dalim'); setDi(k); const hits = segs.map((s, i) => ({ s, i })).filter((x) => x.s.dalim.index === dalims[k].index); if (hits[0]) setSi(hits[0].i); const yk = dayuns.findIndex((d) => d.endYear >= dalims[k].startYear && d.startYear <= dalims[k].endYear); if (yk >= 0) setYi(yk); };
+  const pickDayun = (k: number) => { setMode('dayun'); setYi(k); const hits = segs.map((s, i) => ({ s, i })).filter((x) => x.s.dayun.gz === dayuns[k].gz && x.s.dayun.startYear === dayuns[k].startYear); if (hits[0]) setSi(hits[0].i); const dk = dalims.findIndex((d) => d.endYear >= dayuns[k].startYear && d.startYear <= dayuns[k].endYear); if (dk >= 0) setDi(dk); };
+  const pickSeg = (k: number) => { setMode('seg'); setSi(k); const s = segs[k]; const dk = dalims.findIndex((d) => d.index === s.dalim.index); if (dk >= 0) setDi(dk); const yk = dayuns.findIndex((d) => d.gz === s.dayun.gz && d.startYear === s.dayun.startYear); if (yk >= 0) setYi(yk); };
+  const overlap = (r.segments ?? []).filter((x) => x.span.endYear >= span.y0 && x.span.startYear <= span.y1);
   return <div class="fpanel">
-    <div class="carousel">{decs.map((d, k) => <button key={k} class={k === i ? 'on' : ''} onClick={() => setI(k)}><b>第{NUM[k] ?? k + 1}大運</b><small>{birthY + d.decadal[0] - 1}-{birthY + d.decadal[1] - 1}</small><small>{d.stem}{d.branch}・{d.name}</small></button>)}</div>
-    <div class="fhead"><h3>{r.title}（{r.range}）</h3><span>大限 {r.gz}</span></div>
+    <p class="row-lab">紫微大限</p>
+    <div class="carousel">{dalims.map((d, k) => <button key={k} class={mode === 'dalim' && k === di ? 'on' : (mode !== 'dalim' && d.startYear <= span.y1 && d.endYear >= span.y0 ? 'dim' : '')} onClick={() => pickDalim(k)}><b>第{NUM[k] ?? k + 1}大限</b><small>{d.startYear}–{d.endYear}</small><small>{d.gz}・{d.name}</small></button>)}</div>
+    <p class="row-lab">八字大運</p>
+    <div class="carousel" ref={dayunRow}>{dayuns.map((d, k) => <button key={k} class={mode === 'dayun' && k === yi ? 'on' : (mode !== 'dayun' && d.startYear <= span.y1 && d.endYear >= span.y0 ? 'dim' : '')} onClick={() => pickDayun(k)}><b>{d.gz}</b><small>{d.startYear}–{d.endYear}</small><small>{d.startAge}–{d.endAge}歲</small></button>)}</div>
+    {overlap.length > 0 && <>
+      <p class="row-lab">重疊時段（大限 × 大運）</p>
+      <div class="carousel segs">{overlap.map((x) => {
+        const k = segs.findIndex((s) => s.startYear === x.span.startYear && s.endYear === x.span.endYear && s.dalim.gz === x.span.dalim.gz);
+        const t = x.cats.find((c) => c.key === '總運');
+        return <button key={`${x.span.startYear}-${x.span.dalim.gz}`} class={mode === 'seg' && k === si ? 'on' : ''} onClick={() => k >= 0 && pickSeg(k)}>
+          <b>{x.span.startYear}–{x.span.endYear}</b>
+          <small>{x.span.dalim.gz}·{x.span.dalim.name} × {x.span.dayun.gz}</small>
+          <small>綜合 {t?.score}（紫微 {t?.ziwei.score}・八字 {t?.bazi.score}）</small>
+        </button>;
+      })}</div>
+    </>}
+    <div class="fhead"><h3>{r.title}</h3><span>{r.zwLabel}</span><span>{r.bzLabel}</span></div>
     <Donuts r={r} />
-    <button class="enter" onClick={() => onEnter({ decade: p.index })}>進入大運盤 <IconChevronRight size={16} /></button>
-    <div class="catcard"><div class="cc-h"><span class="cc-t">十年總結</span></div><p class="cc-s">{dominantText(r)}這十年以「{p.name}」為大限命宮。{r.cats.map((x) => `${x.key}${x.rating}`).join('、')}。最大的正面力量是「{r.cats.flatMap((x) => x.factors).filter((f) => f.value > 0).sort((a, b) => b.value - a.value)[0]?.label ?? '—'}」，最需要留意的是「{r.cats.flatMap((x) => x.factors).filter((f) => f.value < 0).sort((a, b) => a.value - b.value)[0]?.label ?? '—'}」。</p></div>
-    {r.cats.map((x) => <CatCard key={x.key} r={x} />)}
+    {mode !== 'dayun' && <button class="enter" onClick={() => onEnter({ decade: dalims[di].index })}>進入大限盤 <IconChevronRight size={16} /></button>}
+    <div class="catcard"><div class="cc-h"><span class="cc-t">這段總結</span></div><p class="cc-s">{dominantText(r)}分數是 {span.y0}–{span.y1} 各年綜合分的平均，{r.cats.map((x) => `${x.key}${x.rating} ${x.score}（紫微 ${x.ziwei.score}・八字 ${x.bazi.score}）`).join('、')}。{r.cats[0]?.diverge ?? ''}</p></div>
+    {r.cats.map((x) => <CatCard key={x.key} r={x} detail={detail} />)}
   </div>;
 }

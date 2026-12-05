@@ -65,7 +65,7 @@ export function yearReport(c: ZChart, b: BaZi, year: number, id: string, title: 
     { tone: 'info', text: `${dominantText(fr)}流年命宮在原局${palaceLabel(yp)}（${yp.stem}${yp.branch}），所在大限為${h.decadal.stem}${h.decadal.branch}（原局${palaceLabel(c.palaces[h.decadal.index])}），虛歲 ${h.age.nominalAge}。` },
   ] });
   for (const x of fr.cats) {
-    secs.push({ title: `${x.key}：${x.rating}（${x.score}）`, plain: x.plain, factors: x.factors, paras: [{ tone: x.score >= 55 ? 'good' : x.score < 45 ? 'bad' : 'mixed', text: x.summary }] });
+    secs.push({ title: `${x.key}：${x.rating}（${x.score}，紫微 ${x.ziwei.score}・八字 ${x.bazi.score}）`, plain: x.plain, factors: x.factors, paras: [{ tone: x.score >= 55 ? 'good' : x.score < 45 ? 'bad' : 'mixed', text: `${x.summary}${x.blendNote ? ' ' + x.blendNote : ''}${x.diverge ? ' ' + x.diverge : ''}` }] });
   }
   secs.push({ title: '流年四化落宮', paras: SIHUA[y.stem].map((star, k) => { const i = loc[star]; const hua = HUA[k]; const yn = y.palaceNames[i]; return { label: `${star}化${hua} → 流年${yn}（原局${c.palaces[i].name}）`, tone: hua === '忌' ? 'bad' : 'good', text: `${FLY_MEANING[hua][yn] ?? ''}同時影響原局${c.palaces[i].name}的事務：${FLY_MEANING[hua][c.palaces[i].name]}`, cites: k === 3 ? starQA('化忌', 1) : [] } as Para; }) });
   // 太歲
@@ -103,15 +103,26 @@ export function decadeReport(c: ZChart, b: BaZi, decadeIndex: number): Report {
   const timingOfD = (key: '總運' | '工作' | '財運' | '愛情' | '健康') => timingFromScores(yearFr.map((x) => ({ name: `${x.y}年`, score: x.r.cats.find((c) => c.key === key)?.score ?? x.r.cats[0].score })), '');
   for (const x of fr.cats) x.plain = withTiming(x.plain, ['總運', '工作', '財運', '愛情'].includes(x.key) ? timingOfD(x.key as any) : undefined);
   const ovD = overviewFromCats(fr.cats, '這十年');
-  secs.push({ title: `大限概要（${p.decadal[0]}–${p.decadal[1]}歲，${y0}–${y1}）`, paras: [{ tone: 'info', text: `${dominantText(fr)}大限命宮在原局${palaceLabel(p)}（${d.stem}${d.branch}）。` }] });
-  for (const x of fr.cats) secs.push({ title: `${x.key}：${x.rating}（${x.score}）`, plain: x.plain, factors: x.factors, paras: [{ tone: x.score >= 55 ? 'good' : x.score < 45 ? 'bad' : 'mixed', text: x.summary }] });
+  secs.push({ title: `紫微大限概要（${p.decadal[0]}–${p.decadal[1]}歲，${y0}–${y1}）`, paras: [{ tone: 'info', text: `${dominantText(fr)}這是紫微斗數的「大限」，不是八字的「大運」。大限命宮在原局${palaceLabel(p)}（${d.stem}${d.branch}）。分數為本段各年綜合分的平均。` }] });
+  for (const x of fr.cats) secs.push({ title: `${x.key}：${x.rating}（${x.score}，紫微 ${x.ziwei.score}・八字 ${x.bazi.score}）`, plain: x.plain, factors: x.factors, paras: [{ tone: x.score >= 55 ? 'good' : x.score < 45 ? 'bad' : 'mixed', text: `${x.summary}${x.blendNote ? ' ' + x.blendNote : ''}${x.diverge ? ' ' + x.diverge : ''}` }] });
   secs.push({ title: '大限四化', paras: SIHUA[d.stem].map((star, k) => { const i = loc[star]; const hua = HUA[k]; const dn = d.palaceNames[i]; return { label: `${star}化${hua} → 大限${dn}（原局${c.palaces[i].name}）`, tone: hua === '忌' ? 'bad' : 'good', text: `${FLY_MEANING[hua][dn] ?? ''}這十年的${hua === '忌' ? '壓力與功課' : '資源與機會'}集中在「${dn}」。` } as Para; }) });
   secs.push(...pickSections(analyzePalace(c, decadeIndex, h, { decadal: true, yearly: false }), ['主星解析', '格局']).map((s) => ({ ...s, title: '大限命宮・' + s.title })));
   const yrs: Para[] = [];
-  for (let y = y0; y <= y1; y++) { const r = fortune(c, b, 'year', { year: y }, ['總運', '工作', '財運', '愛情']); const t = r.cats[0]; yrs.push({ label: `${y}（${r.gz}）總運 ${t.rating} ${t.score}`, tone: t.score >= 55 ? 'good' : t.score < 45 ? 'bad' : 'mixed', text: `工作 ${r.cats[1].rating}、財運 ${r.cats[2].rating}、愛情 ${r.cats[3].rating}。${t.factors.slice(0, 2).map((f) => f.label).join('、')}。` }); }
+  for (let y = y0; y <= y1; y++) { const r = fortune(c, b, 'year', { year: y }, ['總運', '工作', '財運', '愛情']); const t = r.cats[0]; yrs.push({ label: `${y}（${r.gz}）總運 ${t.rating} ${t.score}（紫微 ${t.ziwei.score}・八字 ${t.bazi.score}）`, tone: t.score >= 55 ? 'good' : t.score < 45 ? 'bad' : 'mixed', text: `工作 ${r.cats[1].rating}、財運 ${r.cats[2].rating}、愛情 ${r.cats[3].rating}。${t.factors.slice(0, 2).map((f) => f.label).join('、')}。` }); }
+  const spanY0 = y0, spanY1 = y1;
+  const dayunCuts = b.dayun.filter((d) => d.endYear >= spanY0 && d.startYear <= spanY1);
+  const overlapParas: Para[] = dayunCuts.map((d) => {
+    const a = Math.max(d.startYear, spanY0), z = Math.min(d.endYear, spanY1);
+    const part = yearFr.filter((x) => x.y >= a && x.y <= z);
+    const avg = (k: number) => Math.round(part.reduce((s, x) => s + x.r.cats[k].score, 0) / (part.length || 1));
+    const zAvg = (k: number) => Math.round(part.reduce((s, x) => s + x.r.cats[k].ziwei.score, 0) / (part.length || 1));
+    const bAvg = (k: number) => Math.round(part.reduce((s, x) => s + x.r.cats[k].bazi.score, 0) / (part.length || 1));
+    return { label: `${a}–${z} 八字大運 ${d.gz}（${d.startAge}–${d.endAge}歲）`, tone: avg(0) >= 55 ? 'good' : avg(0) < 45 ? 'bad' : 'mixed', text: `這一段與本大限重疊。綜合總運 ${avg(0)}（紫微 ${zAvg(0)}・八字 ${bAvg(0)}）。工作 ${avg(1)}、財運 ${avg(2)}、愛情 ${avg(3)}。` } as Para;
+  });
+  if (overlapParas.length) secs.push({ title: '與八字大運的重疊時段', paras: overlapParas });
   secs.push({ title: '逐年重點', paras: yrs });
   const dy = b.dayun.find((x) => y0 + 2 >= x.startYear && y0 + 2 <= x.endYear);
-  return { id: 'decade', title: '大運報告', subtitle: '大運命盤分析', star: (p.major[0] ?? c.palaces[opposite(decadeIndex)].major[0])?.name ?? '大限', gradient: 'linear-gradient(135deg,#f6d365,#fda085)', sections: secs, schools: [analyzePalaceSchools(c, decadeIndex, h, { decadal: true, yearly: false }), dy ? analyzeBaziSchools(b, { dayunGz: dy.gz }) : analyzeBaziSchools(b)], headline: ovD.headline, reminders: ovD.reminders, remindTitle: '這十年重點提醒' };
+  return { id: 'decade', title: '大限報告', subtitle: '紫微大限與八字大運綜合', star: (p.major[0] ?? c.palaces[opposite(decadeIndex)].major[0])?.name ?? '大限', gradient: 'linear-gradient(135deg,#f6d365,#fda085)', sections: secs, schools: [analyzePalaceSchools(c, decadeIndex, h, { decadal: true, yearly: false }), dy ? analyzeBaziSchools(b, { dayunGz: dy.gz }) : analyzeBaziSchools(b)], headline: ovD.headline, reminders: ovD.reminders, remindTitle: '這十年重點提醒' };
 }
 
 export function marriageReport(c: ZChart, b: BaZi): Report {

@@ -22,7 +22,7 @@ const loaded = await pg.evaluate(() => [...document.fonts].filter((f) => f.famil
 console.log('LOADED_IANSUI', JSON.stringify(loaded));
 await pg.locator('header.top').screenshot({ path: `${OUT}/00-header.png` }); console.log('saved 00-header');
 await shot('01-fortune-today', true);
-for (const [t, n] of [['周運', '02-fortune-week'], ['月運', '03-fortune-month'], ['年運', '04-fortune-year'], ['大運', '05-fortune-decade']]) { await pg.locator('.ftabs button', { hasText: t }).click(); await shot(n, true); }
+for (const [t, n] of [['周運', '02-fortune-week'], ['月運', '03-fortune-month'], ['年運', '04-fortune-year'], ['十年', '05-fortune-decade']]) { await pg.locator('.ftabs button', { hasText: t }).click(); await shot(n, true); }
 await tab('紫微'); await pg.waitForSelector('.board'); await shot('06-chart', true);
 await pg.locator('.cell.ming').click(); await pg.waitForSelector('.sheet'); await shot('07-palace-analysis');
 await pg.locator('.sheet-body').evaluate((e) => e.scrollTop = 900); await shot('08-palace-analysis-scrolled');

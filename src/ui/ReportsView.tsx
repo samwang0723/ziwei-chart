@@ -11,7 +11,7 @@ const CARDS = [
   { id: 'natal', title: '先天報告', sub: '先天命盤分析', g: 'linear-gradient(135deg,#ff9a8b,#ff6a88 55%,#ff99ac)' },
   { id: 'thisyear', title: '今年報告', sub: '流年命盤分析', g: 'linear-gradient(135deg,#a18cd1,#fbc2eb)' },
   { id: 'nextyear', title: '明年報告', sub: '流年命盤分析', g: 'linear-gradient(135deg,#84fab0,#8fd3f4)' },
-  { id: 'decade', title: '大運報告', sub: '大運命盤分析', g: 'linear-gradient(135deg,#f6d365,#fda085)' },
+  { id: 'decade', title: '大限報告', sub: '紫微大限與八字大運綜合', g: 'linear-gradient(135deg,#f6d365,#fda085)' },
   { id: 'marriage', title: '姻緣報告', sub: '夫妻宮分析', g: 'linear-gradient(135deg,#fccb90,#d57eeb)' },
 ];
 
@@ -49,7 +49,7 @@ export function ReportsView({ c, bz, name }: { c: ZChart; bz: BaZi; name: string
         <div><h2>{rep.title}</h2><p>{rep.subtitle}・{name}</p><p class="rmeta">{c.solarDate} {c.time}・{c.gender}・{c.fiveElements}</p></div>
         <div class="ractions noprint"><button onClick={() => window.print()}><IconPrinter size={16} /> 列印／存 PDF</button><button onClick={() => share(rep)}><IconShare size={16} /> 分享</button></div>
       </div>
-      {open === 'decade' && <div class="msel noprint">{decs.map((p) => <button key={p.index} class={p.index === dec ? 'on' : ''} onClick={() => setDec(p.index)}><b>{p.decadal[0]}-{p.decadal[1]}</b><small>{p.stem}{p.branch}</small></button>)}</div>}
+      {open === 'decade' && <div class="msel noprint">{decs.map((p) => <button key={p.index} class={p.index === dec ? 'on' : ''} onClick={() => setDec(p.index)}><b>大限 {p.decadal[0]}-{p.decadal[1]}</b><small>{p.stem}{p.branch}・{p.name}</small></button>)}</div>}
       {rep.headline && <section class="plain-lead"><h3>一句話總結</h3><p>{rep.headline}</p></section>}
       {rep.reminders && rep.reminders.length > 0 && <section class="plain-remind"><h3>{rep.remindTitle || '重點提醒'}</h3><ul>{rep.reminders.map((x, i) => <li key={i}>{x}</li>)}</ul></section>}
       {rep.trends && <TrendSection trends={rep.trends} />}
