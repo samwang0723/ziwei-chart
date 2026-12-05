@@ -230,6 +230,10 @@ function applyHua(base: Snip, hua: string, rel: string): Snip {
 
 export function parseFactor(f: Factor): { snips: Snip; catHint?: CatKey } {
   const l = f.label;
+  if (f.snip) {
+    const pm = l.match(/(?:入|沖|會)(.*)$/);
+    return { snips: f.snip, catHint: pm ? PALACE_TO_CAT[palaceNameOf(pm[1])] : undefined };
+  }
   let m = l.match(/^(流年|流月|流日|大限|生年|大運)?(.+?)化([祿權科忌])(入|沖|照|會)(.*)$/);
   if (m) {
     const star = m[2].replace(/^(流年|流月|流日|大限|生年)/, '');
@@ -285,6 +289,7 @@ export function plainFromFactors(factors: Factor[], cat: CatKey, opts?: { timing
   const ranked = [...factors].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   for (const f of ranked) {
     const { snips } = parseFactor(f);
+    if (f.snip) { if (snips.good) goods.push(snips.good); if (snips.caution) cautions.push(snips.caution); if (snips.tip) tips.push(snips.tip); continue; }
     if (f.value >= 0 && snips.good) goods.push(snips.good);
     if (f.value < 0 && snips.caution) cautions.push(snips.caution);
     if (snips.caution && f.value >= 0 && !snips.good) cautions.push(snips.caution);

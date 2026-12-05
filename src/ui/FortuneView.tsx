@@ -86,7 +86,8 @@ function CatCard({ r, title, detail = 'all' }: { r: CatResult; title?: string; d
       <div class="fsum side">紫微　正 +{r.ziwei.pos.toFixed(1)}　負 −{r.ziwei.neg.toFixed(1)}　　八字　正 +{r.bazi.pos.toFixed(1)}　負 −{r.bazi.neg.toFixed(1)}</div>
       <p class="cc-s">{r.summary}</p>
       {factors.map((f, i) => <div key={i} class="factor" onClick={() => setFi(fi === i ? null : i)}>
-        <div class="f-row"><span class={f.value > 0 ? 'fv pos' : 'fv neg'}>{f.value > 0 ? '+' : ''}{f.value.toFixed(1)}</span><span class="f-side">{f.side ?? ''}</span><span>{f.label}</span></div>
+        <div class="f-row"><span class={f.value > 0 ? 'fv pos' : 'fv neg'}>{f.value > 0 ? '+' : ''}{Math.abs(f.value) < 1 ? f.value.toFixed(2) : f.value.toFixed(1)}</span><span class="f-side">{f.side ?? ''}</span><span>{f.label}</span></div>
+        {f.plain && <div class="f-plain">{f.plain}</div>}
         {fi === i && <div class="f-why">{f.why}{f.cites?.map((c, k) => <CiteBox key={k} c={c} mine={`這一項在你這段時間的盤面上對應到：${f.label}。`} />)}</div>}
       </div>)}
     </div>}

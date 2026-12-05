@@ -46,6 +46,7 @@ import { STARS } from '../kb/stars';
 import { HUA_CITE } from '../kb/sihua';
 import type { Cite } from './analysis/types';
 import { plainFromFactors, type PlainTalk } from './plain';
+import { jiFactors } from './ji';
 import L from 'lunar-javascript';
 const { Solar, Lunar } = L as any;
 
@@ -57,7 +58,7 @@ export const CAT_PALACES: Record<CatKey, [string, number][]> = {
 };
 export const CORE_CATS: CatKey[] = ['工作', '財運', '愛情', '健康'];
 export type ScopeKind = 'day' | 'month' | 'year' | 'decade';
-export interface Factor { label: string; value: number; why: string; cites?: Cite[]; side?: '紫微' | '八字'; }
+export interface Factor { label: string; value: number; why: string; cites?: Cite[]; side?: '紫微' | '八字'; /** 白話一句話（目前用於化忌） */ plain?: string; /** 給「好的地方／要注意／建議」用的片段 */ snip?: { good?: string; caution?: string; tip?: string }; /** 十年檢視時，這條因子出現在哪些年 */ years?: number[]; }
 export interface SideScore { score: number; pos: number; neg: number; net?: number; factors: Factor[]; }
 export interface CatResult {
   key: CatKey; score: number; pos: number; neg: number; label: string; tone: 'pos' | 'neg' | 'mix';
@@ -90,38 +91,38 @@ export const SCORE_CEIL = 98;
 /** Mild stretch after 紫微+八字 averaging, so the mean does not collapse to the middle. */
 export const COMBINE_STRETCH = 1.18;
 /** Extra stretch for a 10-year mean of already-calibrated yearly scores. Shorter spans interpolate toward 1. */
-export const DECADE_STRETCH = 2.4;
+export const DECADE_STRETCH = 2.7;
 /** 總運 net = this share of the 命宮/日主 net, plus the rest from the four core categories. */
 export const TOTAL_PALACE_W = 0.75;
 
 export type CalSide = 'ziwei' | 'bazi';
-/** Asymmetric tanh calibration fitted on 31 charts × many periods, targeting P10≈25, P50≈55, P90≈85. */
+/** Asymmetric tanh calibration fitted on 31 charts × many periods, targeting P10≈25, P50≈55, P90≈85. 紫微列在「化忌依情況評分」改版後重新擬合（總運用混合後淨分）；八字列未變。 */
 const CAL: Record<string, { mid: number; lo: number; hi: number }> = {
-  'day:總運:ziwei': { mid: 1.900, lo: 4.905, hi: 4.977 },
-  'day:工作:ziwei': { mid: 1.070, lo: 3.895, hi: 4.487 },
-  'day:財運:ziwei': { mid: 1.310, lo: 3.621, hi: 4.155 },
-  'day:愛情:ziwei': { mid: 1.100, lo: 3.607, hi: 4.819 },
-  'day:健康:ziwei': { mid: 1.210, lo: 3.390, hi: 3.708 },
+  'day:總運:ziwei': { mid: 2.960, lo: 3.333, hi: 3.506 },
+  'day:工作:ziwei': { mid: 1.880, lo: 3.563, hi: 4.501 },
+  'day:財運:ziwei': { mid: 2.310, lo: 3.506, hi: 4.472 },
+  'day:愛情:ziwei': { mid: 1.990, lo: 3.563, hi: 4.703 },
+  'day:健康:ziwei': { mid: 1.880, lo: 3.217, hi: 3.910 },
   'day:總運:bazi': { mid: -0.960, lo: 3.001, hi: 3.838 },
   'day:工作:bazi': { mid: 0.700, lo: 1.529, hi: 1.472 },
   'day:財運:bazi': { mid: 0.580, lo: 1.154, hi: 0.894 },
   'day:愛情:bazi': { mid: 1.000, lo: 1.443, hi: 1.154 },
   'day:健康:bazi': { mid: -0.480, lo: 1.500, hi: 1.457 },
-  'month:總運:ziwei': { mid: 1.700, lo: 5.107, hi: 4.862 },
-  'month:工作:ziwei': { mid: 1.100, lo: 3.953, hi: 4.660 },
-  'month:財運:ziwei': { mid: 1.300, lo: 3.448, hi: 3.953 },
-  'month:愛情:ziwei': { mid: 1.090, lo: 3.636, hi: 5.223 },
-  'month:健康:ziwei': { mid: 1.130, lo: 3.246, hi: 3.895 },
+  'month:總運:ziwei': { mid: 2.630, lo: 3.434, hi: 3.823 },
+  'month:工作:ziwei': { mid: 1.950, lo: 3.607, hi: 4.415 },
+  'month:財運:ziwei': { mid: 2.230, lo: 3.419, hi: 4.126 },
+  'month:愛情:ziwei': { mid: 1.810, lo: 3.491, hi: 5.425 },
+  'month:健康:ziwei': { mid: 1.800, lo: 3.260, hi: 3.881 },
   'month:總運:bazi': { mid: -0.660, lo: 3.073, hi: 3.030 },
   'month:工作:bazi': { mid: 0.820, lo: 1.529, hi: 1.298 },
   'month:財運:bazi': { mid: 0.400, lo: 1.183, hi: 1.068 },
   'month:愛情:bazi': { mid: 1.000, lo: 1.587, hi: 1.154 },
   'month:健康:bazi': { mid: -0.320, lo: 1.876, hi: 1.154 },
-  'year:總運:ziwei': { mid: 1.560, lo: 5.021, hi: 5.223 },
-  'year:工作:ziwei': { mid: 1.120, lo: 3.563, hi: 4.040 },
-  'year:財運:ziwei': { mid: 1.160, lo: 3.549, hi: 3.607 },
-  'year:愛情:ziwei': { mid: 0.840, lo: 3.866, hi: 4.343 },
-  'year:健康:ziwei': { mid: 1.110, lo: 2.914, hi: 3.809 },
+  'year:總運:ziwei': { mid: 2.440, lo: 3.462, hi: 4.112 },
+  'year:工作:ziwei': { mid: 1.940, lo: 3.664, hi: 3.982 },
+  'year:財運:ziwei': { mid: 2.210, lo: 3.780, hi: 3.289 },
+  'year:愛情:ziwei': { mid: 1.540, lo: 3.895, hi: 4.227 },
+  'year:健康:ziwei': { mid: 1.610, lo: 2.914, hi: 4.285 },
   'year:總運:bazi': { mid: -1.000, lo: 4.040, hi: 4.472 },
   'year:工作:bazi': { mid: 1.000, lo: 1.876, hi: 2.164 },
   'year:財運:bazi': { mid: 0.700, lo: 1.443, hi: 1.298 },
@@ -201,14 +202,15 @@ export function divergeText(z: number, b: number): string | undefined {
 
 interface Layer { stem: string; weight: number; name: string; stars?: any[][]; prefix?: string }
 
-function palaceFactors(c: ZChart, natalIdx: number, palName: string, cat: CatKey, layers: Layer[]): Factor[] {
+function palaceFactors(c: ZChart, natalIdx: number, palName: string, cat: CatKey, layers: Layer[], pn: string): Factor[] {
   const f: Factor[] = []; const loc = starLocator(c); const p = c.palaces[natalIdx];
   for (const L of layers) {
     SIHUA[L.stem].forEach((star, k) => {
       const hua = HUA[k], at = loc[star]; if (at == null) return;
+      if (hua === '忌') return; // 化忌依情況另算（見 ji.ts）
       const base = HUA_W[hua] * L.weight;
       if (at === natalIdx) f.push({ label: `${L.name}${star}化${hua}入${palName}`, value: base, why: `${L.name}天干${L.stem}使${star}化${hua}，正落${palName}（原局${p.name}位）。`, cites: Math.abs(base) >= 1.5 && HUA_CITE[hua] ? [HUA_CITE[hua]] : undefined, side: '紫微' });
-      else if (at === opposite(natalIdx) && (hua === '忌' || hua === '祿')) f.push({ label: `${L.name}${star}化${hua}${hua === '忌' ? '沖' : '照'}${palName}`, value: (hua === '忌' ? -2 : 1) * L.weight, why: `${star}化${hua}落在${palName}的對宮，${hua === '忌' ? '形成「忌沖」，壓力從外而來' : '從對宮照入，有外來助力'}。`, side: '紫微' });
+      else if (at === opposite(natalIdx) && hua === '祿') f.push({ label: `${L.name}${star}化祿照${palName}`, value: 1 * L.weight, why: `${star}化祿落在${palName}的對宮，從對宮照入，有外來助力。`, side: '紫微' });
       else if (sanfang(natalIdx).slice(1, 3).includes(at)) f.push({ label: `${L.name}${star}化${hua}會${palName}`, value: base * 0.4, why: `${star}化${hua}落在${palName}的三合宮，間接影響。`, side: '紫微' });
     });
     if (L.stars && L.prefix) for (const s of L.stars[natalIdx] || []) {
@@ -226,9 +228,9 @@ function palaceFactors(c: ZChart, natalIdx: number, palName: string, cat: CatKey
   for (const s of p.major) {
     if (['廟', '旺'].includes(s.brightness)) f.push({ label: `${s.name}${s.brightness}（底盤）`, value: 0.6, why: `${palName}所在原局宮位的主星${s.name}${s.brightness}，先天條件較佳。`, side: '紫微' });
     if (['陷', '不'].includes(s.brightness)) f.push({ label: `${s.name}${s.brightness}（底盤）`, value: -0.6, why: `原局主星${s.name}${s.brightness}，先天力量較弱。`, side: '紫微' });
-    if (s.birthHua === '忌' && !layers.some((l) => l.name === '生年')) f.push({ label: `生年${s.name}化忌（底盤）`, value: -0.8, why: '原局生年化忌在此，屬於一生反覆在意的課題。', side: '紫微' });
     if (s.birthHua === '祿' && !layers.some((l) => l.name === '生年')) f.push({ label: `生年${s.name}化祿（底盤）`, value: 0.8, why: '原局生年化祿在此，先天有福。', side: '紫微' });
   }
+  f.push(...jiFactors(c, natalIdx, pn, palName, layers));
   const g = p.minor.filter((s) => LUCKY.includes(s.name)), b = p.minor.filter((s) => SHA.includes(s.name));
   if (g.length) f.push({ label: `${g.map((s) => s.name).join('')}（底盤）`, value: 0.3 * g.length, why: '原局六吉星在此，有助力。', side: '紫微' });
   if (b.length) f.push({ label: `${b.map((s) => s.name).join('')}（底盤）`, value: -0.5 * b.length, why: '原局六煞星在此，帶來壓力或波折。', side: '紫微' });
@@ -354,7 +356,13 @@ export function intersectedPeriods(c: ZChart, bz: BaZi): PeriodSeg[] {
   return segs.sort((a, b) => a.startYear - b.startYear);
 }
 
-function avgCat(key: CatKey, list: CatResult[], weight: number): CatResult {
+function yearTag(ys: number[], n: number): string {
+  if (ys.length === 1) return `（${ys[0]}年）`;
+  if (ys.length <= 3) return `（${ys.join('、')}年）`;
+  return ys.length >= n ? `（每年）` : `（${ys.length} 年有）`;
+}
+
+function avgCat(key: CatKey, list: CatResult[], weight: number, yrs?: number[]): CatResult {
   const n = list.length || 1;
   const k = spanStretchFactor(n);
   const rawC = list.reduce((a, x) => a + x.score, 0) / n;
@@ -370,12 +378,27 @@ function avgCat(key: CatKey, list: CatResult[], weight: number): CatResult {
   const bp = +(list.reduce((a, x) => a + x.bazi.pos, 0) / n).toFixed(2);
   const bn = +(list.reduce((a, x) => a + x.bazi.neg, 0) / n).toFixed(2);
   const el = energyLabel(pos, neg);
+  // 十年清單：每條因子只列一次，標上出現的年份；各年的流年忌已算在當年分數裡，不在這裡疊加
   const freq = new Map<string, Factor>();
-  for (const x of list) for (const f of x.factors) {
-    const cur = freq.get(f.label);
-    if (!cur || Math.abs(f.value) > Math.abs(cur.value)) freq.set(f.label, f);
-  }
-  const factors = [...freq.values()].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 16);
+  const seenYears = new Map<string, number[]>();
+  list.forEach((x, idx) => {
+    const y = yrs?.[idx];
+    for (const f of x.factors) {
+      const cur = freq.get(f.label);
+      if (!cur || Math.abs(f.value) > Math.abs(cur.value)) freq.set(f.label, f);
+      if (y != null) seenYears.set(f.label, [...(seenYears.get(f.label) ?? []), y]);
+    }
+  });
+  const byAbs = (a: Factor, b: Factor) => Math.abs(b.value) - Math.abs(a.value);
+  const allF = [...freq.values()].sort(byAbs);
+  // 十年清單裡，每個化忌因子都要列出（各年的忌各一條、附年份），其餘因子取份量最大的前幾項
+  const picked = yrs ? [...allF.filter((f) => !/化忌/.test(f.label)).slice(0, 20), ...allF.filter((f) => /化忌/.test(f.label))].sort(byAbs) : allF.slice(0, 16);
+  const factors = picked.map((f) => {
+    const ys = seenYears.get(f.label);
+    if (!yrs || !ys) return f;
+    const tw = ys.length === 1 ? `${ys[0]}年` : ys.length >= n ? '這段期間每年' : '這幾年';
+    return { ...f, label: f.label + yearTag(ys, n), years: ys, plain: f.plain?.replace(/^(〔[^〕]*〕)今年/, `$1${tw}`) };
+  });
   const summary = `這段期間共 ${n} 年，標題分數是各年綜合分的平均再略為拉開，讓十年之間的高低還看得出差異。主要影響：${factors.slice(0, 3).map((x) => x.label).join('、') || '各年流年起伏為主'}。`;
   const ziwei: SideScore = { score: zwS, pos: zp, neg: zn, factors: factors.filter((f) => f.side !== '八字') };
   const bazi: SideScore = { score: bzS, pos: bp, neg: bn, factors: factors.filter((f) => f.side === '八字') };
@@ -393,13 +416,14 @@ export function fortuneSpan(c: ZChart, bz: BaZi, startYear: number, endYear: num
     yearly.push(fortune(c, bz, 'year', { year: y, weight: w }, cats));
   }
   const keys = cats;
-  const out = keys.map((k) => avgCat(k, yearly.map((r) => r.cats.find((x) => x.key === k)!).filter(Boolean), w));
+  const out = keys.map((k) => avgCat(k, yearly.map((r) => r.cats.find((x) => x.key === k)!), w, years));
   const mid = yearly[Math.floor(yearly.length / 2)] ?? yearly[0];
   const segs = attachSegments ? intersectedPeriods(c, bz).filter((s) => s.endYear >= startYear && s.startYear <= endYear) : [];
   const segments = segs.length > 1 ? segs.map((span) => {
     const y0 = Math.max(span.startYear, startYear), y1 = Math.min(span.endYear, endYear);
     const part = yearly.filter((r, i) => years[i] >= y0 && years[i] <= y1);
-    return { span: { ...span, startYear: y0, endYear: y1 }, cats: keys.map((k) => avgCat(k, part.map((r) => r.cats.find((x) => x.key === k)!).filter(Boolean), w)) };
+    const partYears = years.filter((y) => y >= y0 && y <= y1);
+    return { span: { ...span, startYear: y0, endYear: y1 }, cats: keys.map((k) => avgCat(k, part.map((r) => r.cats.find((x) => x.key === k)!), w, partYears)) };
   }) : undefined;
   const dl = ziweiDecades(c).find((d) => mid && mid.horoDate && Number(mid.horoDate.split('-')[0]) >= d.startYear && Number(mid.horoDate.split('-')[0]) <= d.endYear) ?? ziweiDecades(c).find((d) => startYear <= d.endYear && endYear >= d.startYear);
   const dy = bz.dayun.filter((d) => d.endYear >= startYear && d.startYear <= endYear);
@@ -456,7 +480,7 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
     const zwF: Factor[] = [];
     for (const [pn, pw] of CAT_PALACES[key]) {
       const ni = palaceIndexFrom(mingIdx, pn);
-      zwF.push(...palaceFactors(c, ni, `${SCOPE_NAME[kind][0]}${pn}`, key, layers).map((x) => ({ ...x, value: x.value * pw })));
+      zwF.push(...palaceFactors(c, ni, `${SCOPE_NAME[kind][0]}${pn}`, key, layers, pn).map((x) => ({ ...x, value: x.value * pw })));
     }
     const bzF = baziFactors(bz, gzs, key);
     const ni = palaceIndexFrom(mingIdx, CAT_PALACES[key][0][0]);

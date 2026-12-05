@@ -42,7 +42,7 @@ function Sec({ s, open }: { s: Section; open: boolean }) {
   const [o, setO] = useState(open);
   const factors = s.factors && s.factors.length ? <>
     <div class="fsum">下列是分數怎麼來的，方便對照。共 {s.factors.length} 項。</div>
-    {s.factors.map((f, i) => <div key={i} class="factor"><div class="f-row"><span class={f.value > 0 ? 'fv pos' : 'fv neg'}>{f.value > 0 ? '+' : ''}{f.value.toFixed(1)}</span><span>{f.label}</span></div><div class="f-why">{f.why}</div></div>)}
+    {s.factors.map((f, i) => <div key={i} class="factor"><div class="f-row"><span class={f.value > 0 ? 'fv pos' : 'fv neg'}>{f.value > 0 ? '+' : ''}{Math.abs(f.value) < 1 ? f.value.toFixed(2) : f.value.toFixed(1)}</span><span>{f.label}</span></div>{f.plain && <div class="f-plain">{f.plain}</div>}<div class="f-why">{f.why}</div></div>)}
   </> : null;
   const paras = s.paras.map((p, i) => <ParaView key={i} p={p} />);
   return <section class={`sec ${o ? 'open' : ''}`}>
