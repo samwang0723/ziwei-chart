@@ -27,7 +27,7 @@ export function Donut({ value, label, sub, size = 74, color }: { value: number; 
   const r = size / 2 - 7, C = 2 * Math.PI * r, v = Math.max(0, Math.min(100, value));
   const col = color ?? (v >= 65 ? '#e0533d' : v >= 45 ? '#e6a700' : '#2a9d8f');
   return <div class="donut" style={{ width: size + 'px' }}>
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ fontFamily: "Iansui, cursive, serif" }}>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#eee6dc" stroke-width="7" />
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={col} stroke-width="7" stroke-linecap="round" stroke-dasharray={`${(C * v) / 100} ${C}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       <text x="50%" y="48%" text-anchor="middle" font-size={size / 4.2} font-weight="700" fill="#3a2a22">{v}</text>

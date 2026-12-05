@@ -51,6 +51,48 @@ export interface BaZi {
   birthYear: number; lunarMonth: number; monthBranch: string; solar: { y: number; m: number; d: number; h: number; mi: number };
 }
 
+
+/**
+ * 八字命宮以中氣（太陽過宮）定月，不用節氣月。
+ *
+ * 出處：《五行精紀》「起命宮例」：「凡起命宮，看當生太陽在何宮，以本生時加太陽順數見卯為命宮。」
+ * 《三命通會》「論坐命宮」同法：從子上起正月，生時加於生月，順行逢卯即安命；天干按年干五虎遁。
+ * 太陽黃經每 30° 一宮，交宮點是中氣（春分 0°、夏至 90°、大暑 120°…），不是節（立春、小暑）。
+ * 故中氣月自該中氣起算：雨水→寅、春分→卯、穀雨→辰、小滿→巳、夏至→午、大暑→未…。
+ * 心訣：月數、時數皆從寅起（寅 1…丑 12），和 < 14 用 14 減、否則用 26 減。
+ *
+ * 袁樹珊《命理探源》「交過中氣即作次月」（大寒後即作正月）是另一種切法，
+ * 會把夏至～大暑算作未月，與太陽過宮（夏至起午）不同，本站不採用。
+ *
+ * 身宮、胎元、胎息仍依月柱（節氣月）：身宮用節氣月支加時支，胎元為月柱干進一、支進三，胎息為日干五合、日支六合。
+ */
+const QI_MONTH: Record<string, string> = {
+  雨水: '寅', 春分: '卯', 穀雨: '辰', 谷雨: '辰', 小滿: '巳', 小满: '巳',
+  夏至: '午', 大暑: '未', 處暑: '申', 处暑: '申', 秋分: '酉', 霜降: '戌',
+  小雪: '亥', 冬至: '子', 大寒: '丑',
+};
+const MONTH_NUM = ['', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥', '子', '丑'];
+/** 五虎遁：甲己丙、乙庚戊、丙辛庚、丁壬壬、戊癸甲 */
+const YIN_STEM = [2, 4, 6, 8, 0];
+
+/** 出生時刻已交的上一個中氣所對應的月支（精確到時分，不用「整天」）。 */
+export function zhongQiMonthZhi(lunar: any): string {
+  const qi = lunar.getPrevQi();
+  const z = QI_MONTH[qi.getName()];
+  if (!z) throw new Error('未知中氣：' + qi.getName());
+  return z;
+}
+
+/** 《三命通會》心訣 + 五虎遁。 */
+export function calcMingGong(yearGan: string, monthZhi: string, timeZhi: string): string {
+  const mi = MONTH_NUM.indexOf(monthZhi), ti = MONTH_NUM.indexOf(timeZhi);
+  if (mi < 1 || ti < 1) throw new Error('命宮干支無效');
+  let offset = mi + ti;
+  offset = (offset >= 14 ? 26 : 14) - offset;
+  const yin = YIN_STEM[STEMS.indexOf(yearGan as any) % 5];
+  return STEMS[(yin + offset - 1 + 10) % 10] + MONTH_NUM[offset];
+}
+
 export function buildBazi(y: number, m: number, d: number, h: number, mi: number, gender: Gender, ziRule: 'zi23' | 'zi00' = 'zi23'): BaZi {
   const solar = Solar.fromYmdHms(y, m, d, h, mi, 0);
   const lunar = solar.getLunar();
@@ -70,7 +112,7 @@ export function buildBazi(y: number, m: number, d: number, h: number, mi: number
   const yongshen = calcYongshen(strength, dm, pillars);
   return {
     pillars, dayMaster: dm, dmElement: STEM_ELEMENT[dm], gender,
-    mingGong: ec.getMingGong(), shenGong: ec.getShenGong(), taiYuan: ec.getTaiYuan(), taiXi: ec.getTaiXi(),
+    mingGong: calcMingGong(ec.getYearGan(), zhongQiMonthZhi(lunar), pillars[3].zhi), shenGong: ec.getShenGong(), taiYuan: ec.getTaiYuan(), taiXi: ec.getTaiXi(),
     forward: yun.isForward(), startText: `出生後${startYMDH[0]}年${startYMDH[1]}個月${startYMDH[2]}天${startYMDH[3] ? startYMDH[3] + '小時' : ''}起運`,
     startSolar: yun.getStartSolar().toYmd(), startYMDH, dayun, strength, relations: calcRelations(pillars), shensha: calcShensha(pillars),
     geju, yongshen, birthYear: y, lunarMonth: Math.abs(lunar.getMonth()), monthBranch: pillars[1].zhi, solar: { y, m, d, h, mi },

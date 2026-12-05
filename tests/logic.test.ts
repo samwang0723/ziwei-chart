@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { normalizeBirth, hourToTimeIndex } from '../src/lib/input';
 import { buildZiwei } from '../src/lib/ziwei';
-import { buildBazi } from '../src/lib/bazi';
+import { buildBazi, calcMingGong, zhongQiMonthZhi } from '../src/lib/bazi';
+import L from 'lunar-javascript';
+const { Solar } = L as any;
 import { fortune, energyLabel, weekDays } from '../src/lib/fortune';
 import { rectify } from '../src/lib/rectify';
 import { analyzePalace } from '../src/lib/analysis/ziwei';
@@ -58,5 +60,20 @@ describe('報告', () => {
   it('四類報告皆可產生', () => {
     const rs = [natalReport(zw, bz), yearReport(zw, bz, 2026, 'thisyear', '今年報告'), yearReport(zw, bz, 2027, 'nextyear', '明年報告'), decadeReport(zw, bz, 9), marriageReport(zw, bz)];
     for (const r of rs) { expect(r.sections.length).toBeGreaterThan(3); expect(JSON.stringify(r)).toContain('紫微斗數全書'); }
+  });
+});
+
+describe('中氣命宮', () => {
+  const qiZhi = (y: number, m: number, d: number, h: number, mi: number) => zhongQiMonthZhi(Solar.fromYmdHms(y, m, d, h, mi, 0).getLunar());
+  it('1983-07-23 08:30 尚未交大暑，中氣月為午', () => expect(qiZhi(1983, 7, 23, 8, 30)).toBe('午'));
+  it('1983-07-23 18:05 已交大暑，中氣月為未', () => expect(qiZhi(1983, 7, 23, 18, 5)).toBe('未'));
+  it('午月辰時五虎遁為己未，未月辰時為戊午', () => {
+    expect(calcMingGong('癸', '午', '辰')).toBe('己未');
+    expect(calcMingGong('癸', '未', '辰')).toBe('戊午');
+  });
+  it('1983-07-24 08:30（大暑後、立秋前）命宮戊午', () => expect(buildBazi(1983, 7, 24, 8, 30, '男').mingGong).toBe('戊午'));
+  it('1985-03-12 17:30 未交春分，中氣月寅、命宮壬午', () => {
+    expect(qiZhi(1985, 3, 12, 17, 30)).toBe('寅');
+    expect(buildBazi(1985, 3, 12, 17, 30, '男').mingGong).toBe('壬午');
   });
 });

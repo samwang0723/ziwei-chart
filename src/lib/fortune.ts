@@ -21,7 +21,7 @@ import { SIHUA, HUA, LUCKY, SHA, STEM_ELEMENT, BRANCH_ELEMENT, BRANCHES } from '
 import type { BaZi } from './bazi';
 import { tenGod, tenGodOfBranch, GOD_GROUP, ganzhiOf } from './bazi';
 import { STARS } from '../kb/stars';
-import { starQA } from './analysis/classics';
+import { HUA_CITE } from '../kb/sihua';
 import type { Cite } from './analysis/types';
 import L from 'lunar-javascript';
 const { Solar, Lunar } = L as any;
@@ -58,7 +58,7 @@ function palaceFactors(c: ZChart, natalIdx: number, palName: string, cat: CatKey
     SIHUA[L.stem].forEach((star, k) => {
       const hua = HUA[k], at = loc[star]; if (at == null) return;
       const base = HUA_W[hua] * L.weight;
-      if (at === natalIdx) f.push({ label: `${L.name}${star}化${hua}入${palName}`, value: base, why: `${L.name}天干${L.stem}使${star}化${hua}，正落${palName}（原局${p.name}位）。`, cites: Math.abs(base) >= 1.5 ? starQA('化' + hua, 1) : undefined });
+      if (at === natalIdx) f.push({ label: `${L.name}${star}化${hua}入${palName}`, value: base, why: `${L.name}天干${L.stem}使${star}化${hua}，正落${palName}（原局${p.name}位）。`, cites: Math.abs(base) >= 1.5 && HUA_CITE[hua] ? [HUA_CITE[hua]] : undefined });
       else if (at === opposite(natalIdx) && (hua === '忌' || hua === '祿')) f.push({ label: `${L.name}${star}化${hua}${hua === '忌' ? '沖' : '照'}${palName}`, value: (hua === '忌' ? -2 : 1) * L.weight, why: `${star}化${hua}落在${palName}的對宮，${hua === '忌' ? '形成「忌沖」，壓力從外而來' : '從對宮照入，有外來助力'}。` });
       else if (sanfang(natalIdx).slice(1, 3).includes(at)) f.push({ label: `${L.name}${star}化${hua}會${palName}`, value: base * 0.4, why: `${star}化${hua}落在${palName}的三合宮，間接影響。` });
     });

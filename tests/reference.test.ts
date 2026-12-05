@@ -79,7 +79,7 @@ describe('八字 (lunar-javascript) matches reference', () => {
     expect([bz.dayun[0].startAge, bz.dayun[0].endAge, bz.dayun[1].startAge, bz.dayun[1].endAge]).toEqual([6, 15, 16, 25]);
   });
   it('身宮甲子 胎元庚戌 胎息丁丑', () => { expect(bz.shenGong).toBe('甲子'); expect(bz.taiYuan).toBe('庚戌'); expect(bz.taiXi).toBe('丁丑'); });
-  it('命宮：lunar-javascript 算法為戊午（萬象有序顯示丁巳，已知差異，見 README）', () => expect(bz.mingGong).toBe('戊午'));
+  it('八字命宮己未（中氣仍在夏至／午，午月辰時，《三命通會》心訣）', () => expect(bz.mingGong).toBe('己未'));
   it('合沖：五合甲己、子未害、子辰半合水、亥未拱木', () => {
     const d = bz.relations.map((r) => r.desc);
     expect(d).toContain('甲己合（化土）');

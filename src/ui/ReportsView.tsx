@@ -15,7 +15,7 @@ const CARDS = [
 export function StarBadge({ star, size = 64 }: { star: string; size?: number }) {
   // 純 SVG 裝飾：星芒＋星名徽章（無任何版權角色圖）
   const pts = Array.from({ length: 16 }, (_, i) => { const a = (Math.PI * 2 * i) / 16, r = i % 2 ? size * 0.28 : size * 0.48; return `${size / 2 + r * Math.cos(a)},${size / 2 + r * Math.sin(a)}`; }).join(' ');
-  return <svg class="badge" width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+  return <svg class="badge" width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ fontFamily: "Iansui, cursive, serif" }}>
     <polygon points={pts} fill="rgba(255,255,255,.35)" />
     <circle cx={size / 2} cy={size / 2} r={size * 0.3} fill="rgba(255,255,255,.9)" />
     <text x="50%" y="56%" text-anchor="middle" font-size={size * 0.2} font-weight="700" fill="#7a2e2e">{star.slice(0, 2)}</text>

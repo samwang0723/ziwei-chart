@@ -1,20 +1,23 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { lazy, Suspense } from 'preact/compat';
 import type { Profile } from '../lib/input';
 import { normalizeBirth } from '../lib/input';
-import { buildZiwei, horoscope } from '../lib/ziwei';
+import { buildZiwei } from '../lib/ziwei';
 import { buildBazi } from '../lib/bazi';
-import { analyzePalace, palaceLabel } from '../lib/analysis/ziwei';
 import { loadProfiles, saveProfiles, loadCurrent, saveCurrent, exportJSON, importJSON, DEMO } from './store';
-import { ChartView, Timeline, type Sel, type Layers } from './ChartView';
-import { BaziView } from './BaziView';
-import { FortuneView } from './FortuneView';
-import { ReportsView } from './ReportsView';
-import { RectifyView } from './RectifyView';
+import type { Sel, Layers } from './ChartView';
 import { ProfileForm } from './ProfileForm';
-import { About } from './About';
-import { Sections, Sheet } from './common';
+import { Sheet } from './common';
 import L from 'lunar-javascript';
 const { Lunar } = L as any;
+
+const FortuneView = lazy(() => import('./FortuneView').then((m) => ({ default: m.FortuneView })));
+const ChartTab = lazy(() => import('./ChartTab').then((m) => ({ default: m.ChartTab })));
+const BaziView = lazy(() => import('./BaziView').then((m) => ({ default: m.BaziView })));
+const ReportsView = lazy(() => import('./ReportsView').then((m) => ({ default: m.ReportsView })));
+const RectifyView = lazy(() => import('./RectifyView').then((m) => ({ default: m.RectifyView })));
+const About = lazy(() => import('./About').then((m) => ({ default: m.About })));
+const fallback = <div class="loading">載入中…</div>;
 
 type Tab = '運勢' | '紫微' | '八字' | '報告' | '定盤' | '說明';
 const TABS: Tab[] = ['運勢', '紫微', '八字', '報告', '定盤', '說明'];
@@ -36,22 +39,12 @@ export function App() {
   const initSel = (): Sel => { const age = nowY - birthY + 1; const d = zw.palaces.find((x) => age >= x.decadal[0] && age <= x.decadal[1]); const l = Lunar.fromDate(now); return { decade: d?.index ?? zw.soulIndex, year: nowY, month: Math.abs(l.getMonth()) }; };
   const [sel, setSel] = useState<Sel>(initSel);
   useEffect(() => { setSel(initSel()); setSelected(null); }, [zw]);
-  const horo = useMemo(() => {
-    if (sel.decade == null) return null;
-    let ds: string;
-    if (sel.year && sel.month) { const s = Lunar.fromYmd(sel.year, sel.month, 15).getSolar(); ds = `${s.getYear()}-${s.getMonth()}-${s.getDay()}`; }
-    else if (sel.year) ds = `${sel.year}-7-1`;
-    else ds = `${birthY + zw.palaces[sel.decade].decadal[0]}-7-1`;
-    return horoscope(zw, ds);
-  }, [zw, sel]);
-  const analysis = useMemo(() => (selected != null ? analyzePalace(zw, selected, horo, { decadal: layers.decadal, yearly: layers.yearly && !!sel.year, monthly: layers.monthly && !!sel.month }) : null), [zw, selected, horo, layers, sel]);
-  const update = (np: Profile) => setProfiles(profiles.map((x) => (x.id === np.id ? np : x)));
+const update = (np: Profile) => setProfiles(profiles.map((x) => (x.id === np.id ? np : x)));
   const enter = (t: { year?: number; month?: number; decade?: number }) => {
     if (t.decade != null) setSel({ decade: t.decade, year: null, month: null });
     else { const y = t.year!; const age = y - birthY + 1; const d = zw.palaces.find((x) => age >= x.decadal[0] && age <= x.decadal[1]); setSel({ decade: d?.index ?? null, year: y, month: t.month ?? null }); }
     setTab('紫微'); window.scrollTo(0, 0);
   };
-  const isDesktop = typeof window !== 'undefined' && window.matchMedia('(min-width: 1100px)').matches;
   const eventYears = new Set(p.events.map((e) => Number(e.date.split('-')[0])));
 
   return <div class="app">
@@ -68,20 +61,14 @@ export function App() {
     </header>
     <nav class="tabs noprint">{TABS.map((t) => <button key={t} class={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</nav>
     <main>
-      {tab === '運勢' && <FortuneView c={zw} bz={bz} onEnter={enter} />}
-      {tab === '紫微' && <div class={`zwlayout ${selected != null && isDesktop ? 'split' : ''}`}>
-        <div>
-          <ChartView c={zw} bz={bz} horo={horo} sel={sel} layers={layers} selected={selected} onSelect={(i) => setSelected(i)} name={p.name} />
-          <Timeline c={zw} bz={bz} sel={sel} setSel={setSel} layers={layers} setLayers={setLayers} eventYears={eventYears} />
-        </div>
-        {selected != null && analysis && (isDesktop
-          ? <aside class="side"><div class="side-h"><h2>{palaceLabel(zw.palaces[selected])}分析</h2><button class="x" onClick={() => setSelected(null)}>✕</button></div><Sections sections={analysis} /></aside>
-          : <Sheet title={`${palaceLabel(zw.palaces[selected])}・${zw.palaces[selected].stem}${zw.palaces[selected].branch} 分析`} onClose={() => setSelected(null)}><Sections sections={analysis} /></Sheet>)}
-      </div>}
-      {tab === '八字' && <BaziView bz={bz} nowYear={nowY} />}
-      {tab === '報告' && <ReportsView c={zw} bz={bz} name={p.name} />}
-      {tab === '定盤' && <RectifyView p={p} update={update} />}
-      {tab === '說明' && <About />}
+      <Suspense fallback={fallback}>
+        {tab === '運勢' && <FortuneView c={zw} bz={bz} onEnter={enter} />}
+        {tab === '紫微' && <ChartTab c={zw} bz={bz} name={p.name} sel={sel} setSel={setSel} layers={layers} setLayers={setLayers} selected={selected} setSelected={setSelected} eventYears={eventYears} birthY={birthY} />}
+        {tab === '八字' && <BaziView bz={bz} nowYear={nowY} />}
+        {tab === '報告' && <ReportsView c={zw} bz={bz} name={p.name} />}
+        {tab === '定盤' && <RectifyView p={p} update={update} />}
+        {tab === '說明' && <About />}
+      </Suspense>
     </main>
     {editing && <Sheet title={editing === 'new' ? '新增命盤' : '編輯命盤'} onClose={() => setEditing(null)}>
       <ProfileForm init={editing === 'new' ? undefined : editing} onCancel={() => setEditing(null)} onSave={(np) => { if (editing === 'new') { setProfiles([...profiles, np]); setCur(np.id); } else update(np); setEditing(null); }} />

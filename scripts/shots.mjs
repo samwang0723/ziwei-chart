@@ -9,7 +9,17 @@ pg.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
 pg.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
 const shot = async (n, full = false) => { await pg.waitForTimeout(400); await pg.screenshot({ path: `${OUT}/${n}.png`, fullPage: full }); console.log('saved', n); };
 const tab = (t) => pg.locator('nav.tabs button', { hasText: t }).click();
-await pg.goto(BASE); await pg.waitForSelector('.fortune');
+await pg.goto(BASE);
+await pg.waitForSelector('.fortune');
+await pg.evaluate(async () => { await document.fonts.ready; });
+await pg.waitForTimeout(800);
+const fonts = await pg.evaluate(() => {
+  const pick = (sel) => getComputedStyle(document.querySelector(sel) || document.body).fontFamily;
+  return { body: pick('body'), brand: pick('.brand'), btn: pick('button'), input: pick('select'), tab: pick('.tabs button') };
+});
+console.log('FONTS', JSON.stringify(fonts));
+const loaded = await pg.evaluate(() => [...document.fonts].filter((f) => f.family.includes('Iansui') && f.status === 'loaded').map((f) => f.family + ' ' + f.weight + ' ' + f.status));
+console.log('LOADED_IANSUI', JSON.stringify(loaded));
 await shot('01-fortune-today', true);
 for (const [t, n] of [['周運', '02-fortune-week'], ['月運', '03-fortune-month'], ['年運', '04-fortune-year'], ['大運', '05-fortune-decade']]) { await pg.locator('.ftabs button', { hasText: t }).click(); await shot(n, true); }
 await tab('紫微'); await pg.waitForSelector('.board'); await shot('06-chart', true);
