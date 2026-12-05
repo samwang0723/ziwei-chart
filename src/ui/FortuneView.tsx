@@ -204,7 +204,7 @@ function DecadePanel({ c, bz, onEnter, weight, detail }: { c: ZChart; bz: BaZi; 
     <div class="fhead"><h3>{r.title}</h3><span>{r.zwLabel}</span><span>{r.bzLabel}</span></div>
     <Donuts r={r} />
     {mode !== 'dayun' && <button class="enter" onClick={() => onEnter({ decade: dalims[di].index })}>進入大限盤 <IconChevronRight size={16} /></button>}
-    <div class="catcard"><div class="cc-h"><span class="cc-t">這段總結</span></div><p class="cc-s">{dominantText(r)}分數是 {span.y0}–{span.y1} 各年綜合分的平均，{r.cats.map((x) => `${x.key}${x.rating} ${x.score}（紫微 ${x.ziwei.score}・八字 ${x.bazi.score}）`).join('、')}。{r.cats[0]?.diverge ?? ''}</p></div>
+    <div class="catcard"><div class="cc-h"><span class="cc-t">這段總結</span></div><p class="cc-s">{dominantText(r)}分數是 {span.y0}–{span.y1} 各年綜合分的平均，再依年數略為拉開，{r.cats.map((x) => `${x.key}${x.rating} ${x.score}（紫微 ${x.ziwei.score}・八字 ${x.bazi.score}）`).join('、')}。{r.bestYear && r.worstYear && r.bestYear.year !== r.worstYear.year ? `這段期間較旺的是 ${r.bestYear.year} 年（總運 ${r.bestYear.score}），較弱的是 ${r.worstYear.year} 年（總運 ${r.worstYear.score}）。` : ''}{r.cats[0]?.diverge ?? ''}</p></div>
     {r.cats.map((x) => <CatCard key={x.key} r={x} detail={detail} />)}
   </div>;
 }

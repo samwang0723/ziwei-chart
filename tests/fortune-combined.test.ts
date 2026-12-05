@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizeBirth } from '../src/lib/input';
 import { buildZiwei } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
-import { fortune, fortuneSpan, combineScore, scoreFromFactors, clampFactor, FACTOR_CAP, DEFAULT_WEIGHT, ziweiDecades, intersectedPeriods, type Factor } from '../src/lib/fortune';
+import { fortune, fortuneSpan, combineScore, scoreFromFactors, clampFactor, FACTOR_CAP, DEFAULT_WEIGHT, ziweiDecades, intersectedPeriods, finalizePair, spanStretchFactor, stretchScore, calibrateNet, type Factor } from '../src/lib/fortune';
 import { yearReport, decadeReport } from '../src/lib/reports';
 import { buildTrends } from '../src/lib/trend';
 
@@ -46,12 +46,13 @@ describe('綜合評分', () => {
     expect(all.length).toBeGreaterThan(0);
     for (const f of all) expect(Math.abs(f.value), f.label).toBeLessThanOrEqual(FACTOR_CAP + 1e-9);
   });
-  it('clampFactor 會裁切化忌原值', () => {
-    expect(clampFactor({ label: 'x', value: -3.5, why: '' }).value).toBe(-FACTOR_CAP);
-    expect(clampFactor({ label: 'x', value: 3, why: '' }).value).toBe(FACTOR_CAP);
+  it('clampFactor 只裁切超過 ±3.5 的因子，化忌原值可完整入列', () => {
+    expect(clampFactor({ label: 'x', value: -3.5, why: '' }).value).toBe(-3.5);
+    expect(clampFactor({ label: 'x', value: -4, why: '' }).value).toBe(-FACTOR_CAP);
+    expect(clampFactor({ label: 'x', value: 5, why: '' }).value).toBe(FACTOR_CAP);
     const s = scoreFromFactors([{ label: '化忌', value: -3.5, why: '' }]);
-    expect(s.neg).toBeCloseTo(FACTOR_CAP, 5);
-    expect(s.score).toBeGreaterThan(20);
+    expect(s.neg).toBeCloseTo(3.5, 5);
+    expect(s.score).toBeGreaterThan(15);
   });
   it('相差逾 20 分時有白話說明，否則沒有', () => {
     const far = fortune(zw, bz, 'year', { year: 2026, weight: 0.5 }, ['總運', '工作', '財運', '愛情', '健康']);
@@ -76,22 +77,32 @@ describe('十年運：大限與大運切法不同', () => {
     ]);
   });
 
-  it('選定大限時以各年平均，並露出 2038 轉折的重疊時段', () => {
+  it('選定大限時以各年平均再依年數拉伸，並露出 2038 轉折的重疊時段', () => {
     const r = fortune(zw, bz, 'decade', { decadeIndex: dalim.index, weight: 0.5 }, ['總運', '工作', '財運', '愛情']);
     expect(r.years).toEqual(Array.from({ length: 10 }, (_, i) => 2034 + i));
-    const yearly = r.years!.map((y) => fortune(zw, bz, 'year', { year: y, weight: 0.5 }, ['總運']).cats[0].score);
-    const avg = Math.round(yearly.reduce((a, b) => a + b, 0) / yearly.length);
-    expect(r.cats[0].score).toBe(avg);
+    const yearly = r.years!.map((y) => fortune(zw, bz, 'year', { year: y, weight: 0.5 }, ['總運']).cats[0]);
+    const n = yearly.length;
+    const k = spanStretchFactor(n);
+    const rawZ = yearly.reduce((a, x) => a + x.ziwei.score, 0) / n;
+    const rawB = yearly.reduce((a, x) => a + x.bazi.score, 0) / n;
+    expect(r.cats[0].score).toBe(finalizePair(rawZ, rawB, 0.5, k).score);
+    expect(r.cats[0].score).not.toBe(Math.round(yearly.reduce((a, x) => a + x.score, 0) / n));
+    expect(r.yearScores!.map((x) => x.year)).toEqual(r.years);
+    expect(r.bestYear).toBeTruthy();
+    expect(r.worstYear).toBeTruthy();
+    expect(r.bestYear!.score).toBe(Math.max(...yearly.map((x) => x.score)));
+    expect(r.worstYear!.score).toBe(Math.min(...yearly.map((x) => x.score)));
     expect(r.segments!.map((s) => `${s.span.startYear}-${s.span.endYear}`)).toEqual(['2034-2037', '2038-2043']);
     const later = r.segments!.find((s) => s.span.startYear === 2038)!.cats[0];
     const earlier = r.segments!.find((s) => s.span.startYear === 2034)!.cats[0];
     expect(later.bazi.score, '癸丑段八字應高於甲寅段').toBeGreaterThan(earlier.bazi.score);
+    expect(later.score, '癸丑段綜合應高於甲寅段').toBeGreaterThan(earlier.score);
   });
 
   it('大限總運不會再被單一化忌壓到個位數，且落在合理區間', () => {
     const r = fortune(zw, bz, 'decade', { decadeIndex: dalim.index }, ['總運', '工作', '財運', '愛情']);
-    expect(r.cats[0].score).toBeGreaterThanOrEqual(30);
-    expect(r.cats[0].score).toBeLessThanOrEqual(80);
+    expect(r.cats[0].score).toBeGreaterThanOrEqual(15);
+    expect(r.cats[0].score).toBeLessThanOrEqual(90);
     expect(r.cats[0].blendNote || r.cats[0].summary).toMatch(/平均/);
   });
 

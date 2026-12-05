@@ -103,21 +103,20 @@ export function decadeReport(c: ZChart, b: BaZi, decadeIndex: number): Report {
   const timingOfD = (key: '總運' | '工作' | '財運' | '愛情' | '健康') => timingFromScores(yearFr.map((x) => ({ name: `${x.y}年`, score: x.r.cats.find((c) => c.key === key)?.score ?? x.r.cats[0].score })), '');
   for (const x of fr.cats) x.plain = withTiming(x.plain, ['總運', '工作', '財運', '愛情'].includes(x.key) ? timingOfD(x.key as any) : undefined);
   const ovD = overviewFromCats(fr.cats, '這十年');
-  secs.push({ title: `紫微大限概要（${p.decadal[0]}–${p.decadal[1]}歲，${y0}–${y1}）`, paras: [{ tone: 'info', text: `${dominantText(fr)}這是紫微斗數的「大限」，不是八字的「大運」。大限命宮在原局${palaceLabel(p)}（${d.stem}${d.branch}）。分數為本段各年綜合分的平均。` }] });
+  const peak = fr.bestYear && fr.worstYear && fr.bestYear.year !== fr.worstYear.year
+    ? `這十年裡較旺的是 ${fr.bestYear.year} 年（總運 ${fr.bestYear.score}），較弱的是 ${fr.worstYear.year} 年（總運 ${fr.worstYear.score}）。`
+    : '';
+  secs.push({ title: `紫微大限概要（${p.decadal[0]}–${p.decadal[1]}歲，${y0}–${y1}）`, paras: [{ tone: 'info', text: `${dominantText(fr)}這是紫微斗數的「大限」，不是八字的「大運」。大限命宮在原局${palaceLabel(p)}（${d.stem}${d.branch}）。標題分數是本段各年綜合分的平均，再依十年略為拉開，讓大限之間的高低還看得出差異。${peak}` }] });
   for (const x of fr.cats) secs.push({ title: `${x.key}：${x.rating}（${x.score}，紫微 ${x.ziwei.score}・八字 ${x.bazi.score}）`, plain: x.plain, factors: x.factors, paras: [{ tone: x.score >= 55 ? 'good' : x.score < 45 ? 'bad' : 'mixed', text: `${x.summary}${x.blendNote ? ' ' + x.blendNote : ''}${x.diverge ? ' ' + x.diverge : ''}` }] });
   secs.push({ title: '大限四化', paras: SIHUA[d.stem].map((star, k) => { const i = loc[star]; const hua = HUA[k]; const dn = d.palaceNames[i]; return { label: `${star}化${hua} → 大限${dn}（原局${c.palaces[i].name}）`, tone: hua === '忌' ? 'bad' : 'good', text: `${FLY_MEANING[hua][dn] ?? ''}這十年的${hua === '忌' ? '壓力與功課' : '資源與機會'}集中在「${dn}」。` } as Para; }) });
   secs.push(...pickSections(analyzePalace(c, decadeIndex, h, { decadal: true, yearly: false }), ['主星解析', '格局']).map((s) => ({ ...s, title: '大限命宮・' + s.title })));
   const yrs: Para[] = [];
   for (let y = y0; y <= y1; y++) { const r = fortune(c, b, 'year', { year: y }, ['總運', '工作', '財運', '愛情']); const t = r.cats[0]; yrs.push({ label: `${y}（${r.gz}）總運 ${t.rating} ${t.score}（紫微 ${t.ziwei.score}・八字 ${t.bazi.score}）`, tone: t.score >= 55 ? 'good' : t.score < 45 ? 'bad' : 'mixed', text: `工作 ${r.cats[1].rating}、財運 ${r.cats[2].rating}、愛情 ${r.cats[3].rating}。${t.factors.slice(0, 2).map((f) => f.label).join('、')}。` }); }
-  const spanY0 = y0, spanY1 = y1;
-  const dayunCuts = b.dayun.filter((d) => d.endYear >= spanY0 && d.startYear <= spanY1);
-  const overlapParas: Para[] = dayunCuts.map((d) => {
-    const a = Math.max(d.startYear, spanY0), z = Math.min(d.endYear, spanY1);
-    const part = yearFr.filter((x) => x.y >= a && x.y <= z);
-    const avg = (k: number) => Math.round(part.reduce((s, x) => s + x.r.cats[k].score, 0) / (part.length || 1));
-    const zAvg = (k: number) => Math.round(part.reduce((s, x) => s + x.r.cats[k].ziwei.score, 0) / (part.length || 1));
-    const bAvg = (k: number) => Math.round(part.reduce((s, x) => s + x.r.cats[k].bazi.score, 0) / (part.length || 1));
-    return { label: `${a}–${z} 八字大運 ${d.gz}（${d.startAge}–${d.endAge}歲）`, tone: avg(0) >= 55 ? 'good' : avg(0) < 45 ? 'bad' : 'mixed', text: `這一段與本大限重疊。綜合總運 ${avg(0)}（紫微 ${zAvg(0)}・八字 ${bAvg(0)}）。工作 ${avg(1)}、財運 ${avg(2)}、愛情 ${avg(3)}。` } as Para;
+  const overlapParas: Para[] = (fr.segments ?? []).map((seg) => {
+    const a = seg.span.startYear, z = seg.span.endYear;
+    const t = (k: string) => seg.cats.find((c) => c.key === k) ?? seg.cats[0];
+    const tot = t('總運');
+    return { label: `${a}–${z} 八字大運 ${seg.span.dayun.gz}（${seg.span.dayun.startAge}–${seg.span.dayun.endAge}歲）`, tone: tot.score >= 55 ? 'good' : tot.score < 45 ? 'bad' : 'mixed', text: `這一段與本大限重疊。綜合總運 ${tot.score}（紫微 ${tot.ziwei.score}・八字 ${tot.bazi.score}）。工作 ${t('工作').score}、財運 ${t('財運').score}、愛情 ${t('愛情').score}。` } as Para;
   });
   if (overlapParas.length) secs.push({ title: '與八字大運的重疊時段', paras: overlapParas });
   secs.push({ title: '逐年重點', paras: yrs });

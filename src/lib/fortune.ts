@@ -19,12 +19,19 @@
  *     人際看比劫，父母看印，出行看驛馬。
  *     本期地支沖日支 −1.5（健康、愛情加重）、合日支 +0.4～+1。
  *
- * 校正：單一因子寫入分數前先限制在 ±FACTOR_CAP（2.2），避免一顆化忌把總分壓到底。
- * 分數 = 50 + 50·tanh((正 − 負)/TANH_SCALE)，TANH_SCALE = 10。
- * 總運再與「工作、財運、愛情、健康」四類平均各半合成，讓命宮單點衝擊不會主導總評。
+ * 校正（避免分數擠在 50–60）：
+ *  單一因子上限放寬為 ±FACTOR_CAP（3.5，化忌原值正好入列）。
+ *  紫微、八字各自以「正−負」對照該期、該類、該側的樣本中位數與兩側尺度，
+ *  對應到中位數約 55、第 10 百分位約 25、第 90 百分位約 85：
+ *    分 = 55 + 50·tanh((淨分 − 中位) / 該側尺度)。
+ *  再以權重合成，並做輕微拉伸（COMBINE_STRETCH）以免 50/50 把兩端拉回中間。
+ *  總運淨分改為「命宮／日主 75% ＋ 工作、財運、愛情、健康平均 25%」，
+ *  避免一顆化忌主導，同時不再把總運平均成一灘水。
+ *  分數落在 5–98，只有真正極端才靠近兩端。
  *
- * 十年運：紫微大限與八字大運的起迄本來就不同。選定任一區間後，以該區間內
- * 「每一年的綜合分」平均作為標題分數，並把大限×大運的重疊時段列成時間軸，
+ * 十年運：先算各年已校正的綜合分，再取加權平均（預設各年等權），
+ * 並依年數做額外拉伸（十年約 DECADE_STRETCH），讓一生各段大限能拉開到約 30–85。
+ * 畫面上標出最好與最弱的年份。重疊時段（大限 × 大運）仍列成時間軸，
  * 避免把換運年份（例如 2038）平均進整段大限而看不見轉折。
  *
  * 標籤：正比例 ≥ 80% → 次強／強／暴強；負比例 ≥ 80% → 次弱／弱／暴弱；其餘顯示「正:負」比例。
@@ -51,7 +58,7 @@ export const CAT_PALACES: Record<CatKey, [string, number][]> = {
 export const CORE_CATS: CatKey[] = ['工作', '財運', '愛情', '健康'];
 export type ScopeKind = 'day' | 'month' | 'year' | 'decade';
 export interface Factor { label: string; value: number; why: string; cites?: Cite[]; side?: '紫微' | '八字'; }
-export interface SideScore { score: number; pos: number; neg: number; factors: Factor[]; }
+export interface SideScore { score: number; pos: number; neg: number; net?: number; factors: Factor[]; }
 export interface CatResult {
   key: CatKey; score: number; pos: number; neg: number; label: string; tone: 'pos' | 'neg' | 'mix';
   rating: string; factors: Factor[]; summary: string; plain: PlainTalk;
@@ -63,18 +70,86 @@ export interface PeriodSeg {
   dalim: DalimInfo;
   dayun: { gz: string; startYear: number; endYear: number; startAge: number; endAge: number };
 }
+export interface YearScore { year: number; score: number; ziwei: number; bazi: number; rating: string }
 export interface FortuneResult {
   kind: ScopeKind; title: string; range: string; mingIndex: number; stem: string; branch: string;
   gz: string; dominant: string[]; cats: CatResult[]; horoDate: string; weight: number;
   zwLabel?: string; bzLabel?: string; segments?: { span: PeriodSeg; cats: CatResult[] }[]; years?: number[];
+  yearScores?: YearScore[]; bestYear?: YearScore; worstYear?: YearScore;
 }
 export type FortuneOpt = { date?: string; year?: number; lunarMonth?: number; decadeIndex?: number; startYear?: number; endYear?: number; weight?: number };
 
-export const FACTOR_CAP = 2.2;
+export const FACTOR_CAP = 3.5;
+/** @deprecated kept for older notes; day/month/year scores no longer use a single tanh divisor. */
 export const TANH_SCALE = 10;
 export const DEFAULT_WEIGHT = 0.5;
 export const WEIGHT_KEY = 'zw.fortuneWeight.v1';
 export const DIVERGE_GAP = 20;
+export const SCORE_FLOOR = 5;
+export const SCORE_CEIL = 98;
+/** Mild stretch after 紫微+八字 averaging, so the mean does not collapse to the middle. */
+export const COMBINE_STRETCH = 1.18;
+/** Extra stretch for a 10-year mean of already-calibrated yearly scores. Shorter spans interpolate toward 1. */
+export const DECADE_STRETCH = 2.4;
+/** 總運 net = this share of the 命宮/日主 net, plus the rest from the four core categories. */
+export const TOTAL_PALACE_W = 0.75;
+
+export type CalSide = 'ziwei' | 'bazi';
+/** Asymmetric tanh calibration fitted on 31 charts × many periods, targeting P10≈25, P50≈55, P90≈85. */
+const CAL: Record<string, { mid: number; lo: number; hi: number }> = {
+  'day:總運:ziwei': { mid: 1.900, lo: 4.905, hi: 4.977 },
+  'day:工作:ziwei': { mid: 1.070, lo: 3.895, hi: 4.487 },
+  'day:財運:ziwei': { mid: 1.310, lo: 3.621, hi: 4.155 },
+  'day:愛情:ziwei': { mid: 1.100, lo: 3.607, hi: 4.819 },
+  'day:健康:ziwei': { mid: 1.210, lo: 3.390, hi: 3.708 },
+  'day:總運:bazi': { mid: -0.960, lo: 3.001, hi: 3.838 },
+  'day:工作:bazi': { mid: 0.700, lo: 1.529, hi: 1.472 },
+  'day:財運:bazi': { mid: 0.580, lo: 1.154, hi: 0.894 },
+  'day:愛情:bazi': { mid: 1.000, lo: 1.443, hi: 1.154 },
+  'day:健康:bazi': { mid: -0.480, lo: 1.500, hi: 1.457 },
+  'month:總運:ziwei': { mid: 1.700, lo: 5.107, hi: 4.862 },
+  'month:工作:ziwei': { mid: 1.100, lo: 3.953, hi: 4.660 },
+  'month:財運:ziwei': { mid: 1.300, lo: 3.448, hi: 3.953 },
+  'month:愛情:ziwei': { mid: 1.090, lo: 3.636, hi: 5.223 },
+  'month:健康:ziwei': { mid: 1.130, lo: 3.246, hi: 3.895 },
+  'month:總運:bazi': { mid: -0.660, lo: 3.073, hi: 3.030 },
+  'month:工作:bazi': { mid: 0.820, lo: 1.529, hi: 1.298 },
+  'month:財運:bazi': { mid: 0.400, lo: 1.183, hi: 1.068 },
+  'month:愛情:bazi': { mid: 1.000, lo: 1.587, hi: 1.154 },
+  'month:健康:bazi': { mid: -0.320, lo: 1.876, hi: 1.154 },
+  'year:總運:ziwei': { mid: 1.560, lo: 5.021, hi: 5.223 },
+  'year:工作:ziwei': { mid: 1.120, lo: 3.563, hi: 4.040 },
+  'year:財運:ziwei': { mid: 1.160, lo: 3.549, hi: 3.607 },
+  'year:愛情:ziwei': { mid: 0.840, lo: 3.866, hi: 4.343 },
+  'year:健康:ziwei': { mid: 1.110, lo: 2.914, hi: 3.809 },
+  'year:總運:bazi': { mid: -1.000, lo: 4.040, hi: 4.472 },
+  'year:工作:bazi': { mid: 1.000, lo: 1.876, hi: 2.164 },
+  'year:財運:bazi': { mid: 0.700, lo: 1.443, hi: 1.298 },
+  'year:愛情:bazi': { mid: 1.000, lo: 1.443, hi: 2.885 },
+  'year:健康:bazi': { mid: -0.500, lo: 2.308, hi: 1.659 },
+};
+
+export function calKey(kind: ScopeKind, cat: CatKey, side: CalSide) {
+  const k = kind === 'decade' ? 'year' : kind;
+  return `${k}:${cat}:${side}`;
+}
+export function calibrateNet(net: number, kind: ScopeKind, cat: CatKey, side: CalSide): number {
+  const c = CAL[calKey(kind, cat, side)] ?? CAL[calKey(kind, '總運', side)] ?? { mid: 0, lo: 4, hi: 4 };
+  const scale = net >= c.mid ? c.hi : c.lo;
+  return 55 + 50 * Math.tanh((net - c.mid) / scale);
+}
+export function stretchScore(score: number, k = COMBINE_STRETCH): number {
+  return Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, 55 + (score - 55) * k));
+}
+export function spanStretchFactor(nYears: number): number {
+  if (nYears <= 1) return 1;
+  const t = Math.min(1, (nYears - 1) / 9);
+  return 1 + (DECADE_STRETCH - 1) * Math.sqrt(t);
+}
+export function finalizePair(z: number, b: number, weight = DEFAULT_WEIGHT, k = COMBINE_STRETCH) {
+  const zs = stretchScore(z, k), bs = stretchScore(b, k);
+  return { ziwei: Math.round(zs), bazi: Math.round(bs), score: Math.round(zs * weight + bs * (1 - weight)) };
+}
 
 export function loadFortuneWeight(): number {
   try {
@@ -109,12 +184,13 @@ export function clampFactor(f: Factor): Factor {
   return v === f.value ? f : { ...f, value: +v.toFixed(3) };
 }
 
-export function scoreFromFactors(factors: Factor[]): SideScore {
+export function scoreFromFactors(factors: Factor[], opt?: { kind: ScopeKind; cat: CatKey; side: CalSide }): SideScore {
   const capped = factors.map(clampFactor).filter((x) => Math.abs(x.value) >= 0.05).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   const pos = capped.filter((x) => x.value > 0).reduce((a, b) => a + b.value, 0);
   const neg = -capped.filter((x) => x.value < 0).reduce((a, b) => a + b.value, 0);
-  const score = Math.round(50 + 50 * Math.tanh((pos - neg) / TANH_SCALE));
-  return { score, pos: +pos.toFixed(2), neg: +neg.toFixed(2), factors: capped };
+  const net = pos - neg;
+  const raw = opt ? calibrateNet(net, opt.kind, opt.cat, opt.side) : 55 + 50 * Math.tanh(net / 5);
+  return { score: Math.round(raw), pos: +pos.toFixed(2), neg: +neg.toFixed(2), net: +net.toFixed(2), factors: capped };
 }
 
 export function divergeText(z: number, b: number): string | undefined {
@@ -213,10 +289,12 @@ function elOf(dm: string, g: string) { const order = ['木', '火', '土', '金'
 
 const ymd = (s: any) => `${s.getYear()}-${s.getMonth()}-${s.getDay()}`;
 
-function assembleCat(key: CatKey, zwF: Factor[], bzF: Factor[], weight: number, summary: string): CatResult {
-  const ziwei = scoreFromFactors(zwF);
-  const bazi = scoreFromFactors(bzF);
-  const score = combineScore(ziwei.score, bazi.score, weight);
+function assembleCat(key: CatKey, zwF: Factor[], bzF: Factor[], weight: number, summary: string, kind: ScopeKind): CatResult {
+  const ziwei = scoreFromFactors(zwF, { kind, cat: key, side: 'ziwei' });
+  const bazi = scoreFromFactors(bzF, { kind, cat: key, side: 'bazi' });
+  const fin = finalizePair(ziwei.score, bazi.score, weight);
+  ziwei.score = fin.ziwei; bazi.score = fin.bazi;
+  const score = fin.score;
   const pos = +(ziwei.pos * weight + bazi.pos * (1 - weight)).toFixed(2);
   const neg = +(ziwei.neg * weight + bazi.neg * (1 - weight)).toFixed(2);
   const el = energyLabel(pos, neg);
@@ -225,23 +303,25 @@ function assembleCat(key: CatKey, zwF: Factor[], bzF: Factor[], weight: number, 
   return { key, score, pos, neg, label: el.label, tone: el.tone, rating: ratingOf(score), factors, summary, plain, ziwei, bazi, weight, diverge: divergeText(ziwei.score, bazi.score) };
 }
 
-function applyTotalBlend(cats: CatResult[], weight: number) {
+function applyTotalBlend(cats: CatResult[], weight: number, kind: ScopeKind) {
   const t = cats.find((c) => c.key === '總運');
   const parts = CORE_CATS.map((k) => cats.find((c) => c.key === k)).filter((x): x is CatResult => !!x);
   if (!t || parts.length < 4) return;
   const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const palaceZ = t.ziwei.net ?? (t.ziwei.pos - t.ziwei.neg);
+  const palaceB = t.bazi.net ?? (t.bazi.pos - t.bazi.neg);
+  const coreZ = avg(parts.map((p) => p.ziwei.net ?? (p.ziwei.pos - p.ziwei.neg)));
+  const coreB = avg(parts.map((p) => p.bazi.net ?? (p.bazi.pos - p.bazi.neg)));
+  const netZ = TOTAL_PALACE_W * palaceZ + (1 - TOTAL_PALACE_W) * coreZ;
+  const netB = TOTAL_PALACE_W * palaceB + (1 - TOTAL_PALACE_W) * coreB;
   const origZ = t.ziwei.score, origB = t.bazi.score;
-  const avgZ = Math.round(avg(parts.map((p) => p.ziwei.score)));
-  const avgB = Math.round(avg(parts.map((p) => p.bazi.score)));
-  const zw = Math.round(0.5 * origZ + 0.5 * avgZ);
-  const bz = Math.round(0.5 * origB + 0.5 * avgB);
-  const score = combineScore(zw, bz, weight);
-  t.ziwei = { ...t.ziwei, score: zw };
-  t.bazi = { ...t.bazi, score: bz };
-  t.score = score;
-  t.rating = ratingOf(score);
-  t.diverge = divergeText(zw, bz);
-  t.blendNote = `總運由命宮／日主題材與工作、財運、愛情、健康平均各半合成：紫微 ${zw}（宮位 ${origZ}、四類平均 ${avgZ}），八字 ${bz}（干支 ${origB}、四類平均 ${avgB}），再以紫微 ${Math.round(weight * 100)}%・八字 ${Math.round((1 - weight) * 100)}% 加權，得 ${score} 分。`;
+  const fin = finalizePair(calibrateNet(netZ, kind, '總運', 'ziwei'), calibrateNet(netB, kind, '總運', 'bazi'), weight);
+  t.ziwei = { ...t.ziwei, score: fin.ziwei, net: +netZ.toFixed(2) };
+  t.bazi = { ...t.bazi, score: fin.bazi, net: +netB.toFixed(2) };
+  t.score = fin.score;
+  t.rating = ratingOf(fin.score);
+  t.diverge = divergeText(fin.ziwei, fin.bazi);
+  t.blendNote = `總運淨分由命宮／日主題材 ${Math.round(TOTAL_PALACE_W * 100)}% 與工作、財運、愛情、健康平均 ${Math.round((1 - TOTAL_PALACE_W) * 100)}% 合成後再校正：紫微 ${fin.ziwei}（宮位題材原 ${origZ}），八字 ${fin.bazi}（干支題材原 ${origB}），以紫微 ${Math.round(weight * 100)}%・八字 ${Math.round((1 - weight) * 100)}% 加權並輕微拉伸，得 ${fin.score} 分。`;
   t.plain = plainFromFactors(t.factors, '總運', { rating: t.rating });
 }
 
@@ -276,9 +356,13 @@ export function intersectedPeriods(c: ZChart, bz: BaZi): PeriodSeg[] {
 
 function avgCat(key: CatKey, list: CatResult[], weight: number): CatResult {
   const n = list.length || 1;
-  const score = Math.round(list.reduce((a, x) => a + x.score, 0) / n);
-  const zwS = Math.round(list.reduce((a, x) => a + x.ziwei.score, 0) / n);
-  const bzS = Math.round(list.reduce((a, x) => a + x.bazi.score, 0) / n);
+  const k = spanStretchFactor(n);
+  const rawC = list.reduce((a, x) => a + x.score, 0) / n;
+  const rawZ = list.reduce((a, x) => a + x.ziwei.score, 0) / n;
+  const rawB = list.reduce((a, x) => a + x.bazi.score, 0) / n;
+  const fin = finalizePair(rawZ, rawB, weight, k);
+  // finalizePair stretches both sides with k; raw yearly scores are already combine-stretched, so this is the extra span stretch.
+  const score = fin.score, zwS = fin.ziwei, bzS = fin.bazi;
   const pos = +(list.reduce((a, x) => a + x.pos, 0) / n).toFixed(2);
   const neg = +(list.reduce((a, x) => a + x.neg, 0) / n).toFixed(2);
   const zp = +(list.reduce((a, x) => a + x.ziwei.pos, 0) / n).toFixed(2);
@@ -292,11 +376,11 @@ function avgCat(key: CatKey, list: CatResult[], weight: number): CatResult {
     if (!cur || Math.abs(f.value) > Math.abs(cur.value)) freq.set(f.label, f);
   }
   const factors = [...freq.values()].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 16);
-  const summary = `這段期間共 ${n} 年，分數為各年綜合分的平均。主要影響：${factors.slice(0, 3).map((x) => x.label).join('、') || '各年流年起伏為主'}。`;
+  const summary = `這段期間共 ${n} 年，標題分數是各年綜合分的平均再略為拉開，讓十年之間的高低還看得出差異。主要影響：${factors.slice(0, 3).map((x) => x.label).join('、') || '各年流年起伏為主'}。`;
   const ziwei: SideScore = { score: zwS, pos: zp, neg: zn, factors: factors.filter((f) => f.side !== '八字') };
   const bazi: SideScore = { score: bzS, pos: bp, neg: bn, factors: factors.filter((f) => f.side === '八字') };
   const plain = plainFromFactors(factors, key, { rating: ratingOf(score) });
-  const blendNote = key === '總運' ? `分數為區間內各年總運的平均（每年總運已含四類平均合成）。紫微平均 ${zwS}、八字平均 ${bzS}，以紫微 ${Math.round(weight * 100)}%・八字 ${Math.round((1 - weight) * 100)}% 加權得 ${score} 分。` : undefined;
+  const blendNote = key === '總運' ? `分數為區間內各年已校正綜合分的平均，再依 ${n} 年做拉伸（避免十年平均糊成中段）。拉伸前平均約 ${Math.round(rawC)}，紫微 ${Math.round(rawZ)}、八字 ${Math.round(rawB)}；拉伸後綜合 ${score}（紫微 ${zwS}・八字 ${bzS}）。` : undefined;
   return { key, score, pos, neg, label: el.label, tone: el.tone, rating: ratingOf(score), factors, summary, plain, ziwei, bazi, weight, diverge: divergeText(zwS, bzS), blendNote };
 }
 
@@ -321,12 +405,18 @@ export function fortuneSpan(c: ZChart, bz: BaZi, startYear: number, endYear: num
   const dy = bz.dayun.filter((d) => d.endYear >= startYear && d.startYear <= endYear);
   const zwLabel = segs.length === 1 ? `紫微大限 ${segs[0].dalim.gz}・${segs[0].dalim.name}（${segs[0].dalim.ages[0]}–${segs[0].dalim.ages[1]}歲）` : `紫微大限 ${[...new Set(segs.map((s) => `${s.dalim.gz}・${s.dalim.name}`))].join('、') || dl?.gz || ''}`;
   const bzLabel = dy.length === 1 ? `八字大運 ${dy[0].gz}（${dy[0].startYear}–${dy[0].endYear}，${dy[0].startAge}–${dy[0].endAge}歲）` : `八字大運 ${dy.map((d) => `${d.gz} ${d.startYear}–${d.endYear}`).join('、')}`;
+  const yearScores: YearScore[] = yearly.map((r, i) => {
+    const t = r.cats.find((c) => c.key === '總運') ?? r.cats[0];
+    return { year: years[i], score: t.score, ziwei: t.ziwei.score, bazi: t.bazi.score, rating: t.rating };
+  });
+  const bestYear = yearScores.reduce((a, x) => (x.score > a.score || (x.score === a.score && x.year < a.year) ? x : a), yearScores[0]);
+  const worstYear = yearScores.reduce((a, x) => (x.score < a.score || (x.score === a.score && x.year < a.year) ? x : a), yearScores[0]);
   return {
     kind: 'decade', title: `${startYear}–${endYear}年`, range: `${startYear}-${endYear}`,
     mingIndex: mid?.mingIndex ?? (dl?.index ?? 0), stem: mid?.stem ?? '', branch: mid?.branch ?? '',
     gz: segs.length === 1 ? segs[0].dalim.gz : (dy.length === 1 ? dy[0].gz : `${startYear}–${endYear}`),
     dominant: mid?.dominant ?? [], cats: out, horoDate: mid?.horoDate ?? `${startYear}-7-1`,
-    weight: w, zwLabel, bzLabel, segments, years,
+    weight: w, zwLabel, bzLabel, segments, years, yearScores, bestYear, worstYear,
   };
 }
 
@@ -373,9 +463,9 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
     const np = c.palaces[ni];
     const top = [...zwF, ...bzF].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 3).map((x) => x.label).join('、');
     const summary = `${SCOPE_NAME[kind]}${CAT_PALACES[key][0][0]}落在原局${np.name}（${np.stem}${np.branch}，${np.major.map((s) => s.name).join('、') || '無主星'}）。主要影響：${top || '無明顯引動'}。`;
-    return assembleCat(key, zwF, bzF, weight, summary);
+    return assembleCat(key, zwF, bzF, weight, summary, kind);
   });
-  applyTotalBlend(all, weight);
+  applyTotalBlend(all, weight, kind);
   const out = want.map((k) => all.find((x) => x.key === k)!);
   const mp = c.palaces[mingIdx];
   const zwName = SCOPE_NAME[kind];
