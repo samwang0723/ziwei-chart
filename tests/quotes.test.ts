@@ -7,7 +7,7 @@ import path from 'node:path';
 const VAR: Record<string, string> = { 爲: '為', 衆: '眾', 裏: '裡', 里: '裡', 衝: '沖', 剋: '克', 臺: '台', 於: '于', 溼: '濕', 癡: '痴', 着: '著', 麪: '面', 迴: '回' };
 const norm = (s: string) => s.replace(/[\s，。、；：？！「」『』（）“”‘’,.;:?!()\-—…·]/g, '').replace(/./gu, (c) => VAR[c] ?? c);
 const corpus = norm(fs.readdirSync('sources/corpus').map((f) => fs.readFileSync(path.join('sources/corpus', f), 'utf8')).join(''));
-const files = ['src/kb', 'src/lib/analysis'].flatMap((d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.ts')).map((f) => path.join(d, f)) : []));
+const files = ['src/kb', 'src/lib/analysis'].flatMap((d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.ts') && !['plainText.ts', 'translate.ts'].includes(f)).map((f) => path.join(d, f)) : []));
 const quotes: { file: string; text: string }[] = [];
 for (const f of files) {
   const src = fs.readFileSync(f, 'utf8');

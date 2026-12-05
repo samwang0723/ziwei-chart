@@ -1,41 +1,55 @@
 import { useState } from 'preact/hooks';
 import { IconClose, IconChevronDown, IconChevronUp, IconCheck, IconAlert, IconLightbulb } from './icons';
 import type { Section, Cite, PlainTalk } from '../lib/analysis/types';
+import { bai, inlineQuotes } from '../kb/translate';
+import { GlossText } from './Gloss';
 
-export function CiteBox({ c }: { c: Cite }) {
-  return <blockquote class="cite"><div class="cite-src">《{c.book}》{c.chapter ? `・${c.chapter}` : ''}</div><div class="cite-text">{c.text}</div></blockquote>;
+export function CiteBox({ c, mine }: { c: Cite; mine?: string }) {
+  const b = bai(c.text);
+  if (!b) return null; // 沒有白話翻譯的古文不顯示，避免出現讀不懂的引文
+  const my = c.mine ?? mine;
+  return <blockquote class="cite">
+    <div class="cite-src">《{c.book}》{c.chapter ? `・${c.chapter}` : ''}</div>
+    <div class="cite-text">{c.text}</div>
+    <div class="cite-bai"><b>白話</b><span><GlossText text={b} /></span></div>
+    {my && <div class="cite-mine"><b>對你的意思</b><span><GlossText text={my} /></span></div>}
+  </blockquote>;
 }
 
-export function PlainBlock({ plain }: { plain: PlainTalk }) {
+export function PlainBlock({ plain, lead = false }: { plain: PlainTalk; lead?: boolean }) {
   return <div class="plain-block">
-    <div class="plain-row good"><span class="plain-ico" aria-hidden="true"><IconCheck size={20} /></span><div><h4>好的地方</h4><p>{plain.good}</p></div></div>
-    <div class="plain-row caution"><span class="plain-ico" aria-hidden="true"><IconAlert size={20} /></span><div><h4>要注意</h4><p>{plain.caution}</p></div></div>
-    <div class="plain-row advice"><span class="plain-ico" aria-hidden="true"><IconLightbulb size={20} /></span><div><h4>建議</h4><p>{plain.advice}</p></div></div>
+    {lead && plain.headline && <div class="plain-one"><span class="plain-one-k">一句話總結</span><p><GlossText text={plain.headline} /></p></div>}
+    <div class="plain-row good"><span class="plain-ico" aria-hidden="true"><IconCheck size={20} /></span><div><h4>好的地方</h4><p><GlossText text={plain.good} /></p></div></div>
+    <div class="plain-row caution"><span class="plain-ico" aria-hidden="true"><IconAlert size={20} /></span><div><h4>要注意</h4><p><GlossText text={plain.caution} /></p></div></div>
+    <div class="plain-row advice"><span class="plain-ico" aria-hidden="true"><IconLightbulb size={20} /></span><div><h4>建議</h4><p><GlossText text={plain.advice} /></p></div></div>
   </div>;
 }
 
 export function Sections({ sections, openAll = false }: { sections: Section[]; openAll?: boolean }) {
   return <div class="sections">{sections.map((s, i) => <Sec key={s.title + i} s={s} open={openAll || i < 3} />)}</div>;
 }
+function ParaView({ p }: { p: Section['paras'][number] }) {
+  const iq = inlineQuotes(p.text);
+  const cites = (p.cites ?? []).filter(Boolean);
+  return <div class={`para tone-${p.tone ?? 'info'}`}>
+    {p.label && <div class="para-label">{p.label}</div>}
+    <div class="para-text">{p.text.split('\n').map((l, k) => <p key={k}><GlossText text={l} /></p>)}</div>
+    {iq.map((x, k) => <div key={'iq' + k} class="inline-bai"><span>「{x.q}」</span><b>白話</b>{x.bai}</div>)}
+    {cites.map((c, k) => <CiteBox key={k} c={c} mine={p.label ? `這一段在談「${p.label.replace(/（.*$/, '')}」。` : undefined} />)}
+  </div>;
+}
 function Sec({ s, open }: { s: Section; open: boolean }) {
   const [o, setO] = useState(open);
+  const factors = s.factors && s.factors.length ? <>
+    <div class="fsum">下列是分數怎麼來的，方便對照。共 {s.factors.length} 項。</div>
+    {s.factors.map((f, i) => <div key={i} class="factor"><div class="f-row"><span class={f.value > 0 ? 'fv pos' : 'fv neg'}>{f.value > 0 ? '+' : ''}{f.value.toFixed(1)}</span><span>{f.label}</span></div><div class="f-why">{f.why}</div></div>)}
+  </> : null;
+  const paras = s.paras.map((p, i) => <ParaView key={i} p={p} />);
   return <section class={`sec ${o ? 'open' : ''}`}>
     <h3 onClick={() => setO(!o)}><span>{s.title}</span><span class="chev" aria-hidden="true">{o ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}</span></h3>
     {o && <>
-      {s.plain && <PlainBlock plain={s.plain} />}
-      {(s.factors && s.factors.length) ? <details class="basis"><summary>命理依據</summary>
-        <div class="fsum">下列是分數怎麼來的，方便對照。共 {s.factors.length} 項。</div>
-        {s.factors.map((f, i) => <div key={i} class="factor"><div class="f-row"><span class={f.value > 0 ? 'fv pos' : 'fv neg'}>{f.value > 0 ? '+' : ''}{f.value.toFixed(1)}</span><span>{f.label}</span></div><div class="f-why">{f.why}</div></div>)}
-        {s.paras.map((p, i) => <div key={'p'+i} class={`para tone-${p.tone ?? 'info'}`}>
-          {p.label && <div class="para-label">{p.label}</div>}
-          <div class="para-text">{p.text.split('\n').map((l, k) => <p key={k}>{l}</p>)}</div>
-          {p.cites?.filter(Boolean).map((c, k) => <CiteBox key={k} c={c} />)}
-        </div>)}
-      </details> : s.paras.map((p, i) => <div key={i} class={`para tone-${p.tone ?? 'info'}`}>
-        {p.label && <div class="para-label">{p.label}</div>}
-        <div class="para-text">{p.text.split('\n').map((l, k) => <p key={k}>{l}</p>)}</div>
-        {p.cites?.filter(Boolean).map((c, k) => <CiteBox key={k} c={c} />)}
-      </div>)}
+      {s.plain && <PlainBlock plain={s.plain} lead />}
+      {(s.plain || factors) ? <details class="basis"><summary>命理依據</summary>{factors}{paras}</details> : paras}
     </>}
   </section>;
 }

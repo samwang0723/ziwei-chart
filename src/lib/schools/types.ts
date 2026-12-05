@@ -6,6 +6,7 @@ export interface SchoolBlock {
   verdict: string;
   tone?: 'good' | 'bad' | 'mixed' | 'info';
   sections: Section[];
+  plain?: PlainTalk;
 }
 export interface SchoolBundle {
   intro?: Section;

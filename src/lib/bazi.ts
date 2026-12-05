@@ -299,7 +299,7 @@ export function calcStrength(pillars: Pillar[], dm: string): Strength {
   return { score: support - (total - support), ratio, verdict, deLing, detail, reasons };
 }
 
-const ZP_CHAPTER: Record<string, string> = { 正官: '三十一、論正官', 七殺: '三十九、論偏官', 正財: '三十三、論財', 偏財: '三十三、論財', 正印: '三十五、論印綬', 偏印: '三十五、論印綬', 食神: '三十七、論食神', 傷官: '四十一、論傷官', 比肩: '四十五、論建祿月劫', 劫財: '四十五、論建祿月劫' };
+export const ZP_CHAPTER: Record<string, string> = { 正官: '三十一、論正官', 七殺: '三十九、論偏官', 正財: '三十三、論財', 偏財: '三十三、論財', 正印: '三十五、論印綬', 偏印: '三十五、論印綬', 食神: '三十七、論食神', 傷官: '四十一、論傷官', 比肩: '四十五、論建祿月劫', 劫財: '四十五、論建祿月劫' };
 /** 依《子平真詮》「八字用神，專求月令」取格：月令藏干透出者優先（本氣 > 中氣 > 餘氣），皆不透取本氣。 */
 export function calcGeju(pillars: Pillar[], dm: string) {
   const mz = pillars[1].zhi; const hid = HIDDEN[mz];

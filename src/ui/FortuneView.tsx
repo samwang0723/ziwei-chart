@@ -55,7 +55,7 @@ function CatCard({ r, title }: { r: CatResult; title?: string }) {
       <p class="cc-s">{r.summary}</p>
       {r.factors.map((f, i) => <div key={i} class="factor" onClick={() => setFi(fi === i ? null : i)}>
         <div class="f-row"><span class={f.value > 0 ? 'fv pos' : 'fv neg'}>{f.value > 0 ? '+' : ''}{f.value.toFixed(1)}</span><span>{f.label}</span></div>
-        {fi === i && <div class="f-why">{f.why}{f.cites?.map((c, k) => <CiteBox key={k} c={c} />)}</div>}
+        {fi === i && <div class="f-why">{f.why}{f.cites?.map((c, k) => <CiteBox key={k} c={c} mine={`這一項在你這段時間的盤面上對應到：${f.label}。`} />)}</div>}
       </div>)}
     </div>}
   </div>;

@@ -7,6 +7,7 @@ import { HUA_INFO } from '../../kb/sihua';
 import { detectPatterns } from '../../kb/patterns';
 import { starQA, mingBranch, mingGeneral, mingVerse, palaceStarLines } from './classics';
 import type { Section, Para, Cite } from './types';
+import { palaceSectionPlain } from '../plainSections';
 
 const QZ = (chapter: string, text: string): Cite => ({ book: '紫微斗數全書', chapter, text });
 const WTZ = '王亭之（中州派）方法論大意';
@@ -127,6 +128,7 @@ export function analyzePalace(c: ZChart, idx: number, horo?: Horo | null, scopes
     op.push({ tone: 'info', label: WTZ, text: '運限推斷講究「疊併」：先看原局本宮的先天條件，再看大限四化如何改變它，最後看流年（太歲）四化是否在同一宮位或三方再度引動；祿與祿疊、忌與忌疊（或祿忌相沖）時，事情最容易應驗。（大意轉述，非原文）', cites: [QZ('斗數骨髓賦', '命好身好限好到老榮昌。命衰身衰限衰終身乞丐')] });
     out.push({ title: '大限・流年・流月疊宮', paras: op });
   }
+  for (const s of out) s.plain ??= palaceSectionPlain(s.title, c, idx, horo);
   return out;
 }
 

@@ -1,3 +1,4 @@
+import { baziSchoolPlain, baziCompareHint } from '../plainSections';
 import type { BaZi } from '../bazi';
 import { tenGod, tenGodOfBranch, GOD_GROUP, relationsBetween, elementOfGroup } from '../bazi';
 import { STEM_ELEMENT as SE, BRANCH_ELEMENT } from '../consts';
@@ -99,7 +100,7 @@ function tiaohouSchool(b: BaZi, focus?: YunFocus): SchoolBlock {
   const yong = th?.yong || [];
   const yongEl = [...new Set(yong.map((s) => SE[s]))];
   const paras: Para[] = [
-    { label: `調候用神 ${yong.join('、') || '見原文'}`, tone: 'info', text: `日主${b.dayMaster}${SE[b.dayMaster]}生於農曆${b.lunarMonth}月，調候不先問身強身弱，而問這個季節缺什麼、多餘什麼。撮要用神：${yong.join('、') || '（未能自動抽出，請參原文）'}（${yongEl.join('、')}）。`, cites: th?.text ? [{ book: '窮通寶鑑', chapter: `論${b.dayMaster}${SE[b.dayMaster]}`, text: th.text }] : qiongtong(b.dayMaster, b.lunarMonth, 1) },
+    { label: `調候用神 ${yong.join('、') || '見原文'}`, tone: 'info', text: `日主${b.dayMaster}${SE[b.dayMaster]}生於農曆${b.lunarMonth}月，調候不先問身強身弱，而問這個季節缺什麼、多餘什麼。撮要用神：${yong.join('、') || '（未能自動抽出，請參原文）'}（${yongEl.join('、')}）。`, cites: th?.text ? [{ book: '窮通寶鑑', chapter: `論${b.dayMaster}${SE[b.dayMaster]}`, text: th.text, mine: `你是${b.dayMaster}日主、生在農曆${b.lunarMonth}月，這是專為這個組合寫的調候重點。` }] : qiongtong(b.dayMaster, b.lunarMonth, 1) },
   ];
   const qt = qiongtong(b.dayMaster, b.lunarMonth, 2);
   if (qt.length) paras.push({ tone: 'info', text: '《窮通寶鑑》本月專論如下。', cites: qt });
@@ -134,8 +135,6 @@ function sanmingSchool(b: BaZi, focus?: YunFocus): SchoolBlock {
     { label: '神煞', tone: 'info', text: b.shensha.length ? b.shensha.map((s) => `${s.name}在${s.pillars.join('、')}（${s.basis}）`).join('；') + '。' : '未見本站所載的主要神煞。', cites: sanming('論天乙貴人', 1) },
     { label: '空亡', tone: 'info', text: `年柱旬空${b.pillars[0].xunkong}，日柱旬空${b.pillars[2].xunkong}。`, cites: sanming('論空亡', 2) },
   ];
-  const yz = yuzhao('天德');
-  if (yz.length) paras.push({ tone: 'info', text: '《玉照定真經》亦有德合與刑剋之論，可與神煞參看。', cites: yz });
   if (focus?.yearGz) paras.push({ label: `流年納音`, tone: 'info', text: `流年${focus.yearGz}可再看其納音與原局年柱納音的生剋，作為輔助，不以納音蓋過十神與格局。` });
   return { id: 'sanming', name: '三命通會（神煞納音）', method: '以神煞、納音、空亡為輔證（《三命通會》，參《玉照定真經》）。', verdict: `納音${b.pillars[0].nayin}年、${b.pillars[2].nayin}日；神煞 ${b.shensha.slice(0, 3).map((s) => s.name).join('、') || '少見'}。`, tone: 'info', sections: [{ title: '三命通會（神煞納音）', paras }] };
 }
@@ -150,6 +149,7 @@ export function analyzeBaziSchools(b: BaZi, focus?: YunFocus): SchoolBundle {
   const same = tEl.filter((e) => fEl.includes(e));
   const onlyT = tEl.filter((e) => !fEl.includes(e));
   const onlyF = fEl.filter((e) => !tEl.includes(e));
+  { const cb0 = gejuChengBai(b), x0 = xiangshen(b); for (const s of schools) s.plain = baziSchoolPlain(s.id, b, { ok: cb0.ok, xiang: x0, tiaoYong: tEl }); }
   const paras: Para[] = [
     { tone: 'info', text: `五派同看這張${b.dayMaster}${SE[b.dayMaster]}日、月令${b.pillars[1].gz}的盤，但提問不同：子平問『格成了沒有』、扶抑問『身弱要不要幫』、調候問『這個季節缺什麼』、盲派問『誰在做功』、三命則以神煞納音作輔證。` },
   ];
@@ -170,5 +170,5 @@ export function analyzeBaziSchools(b: BaZi, focus?: YunFocus): SchoolBundle {
     }
     paras.push({ label: '運歲吉兇', tone: 'mixed', text: bits.join('') });
   }
-  return { intro: { title: '日主與四柱', paras: [{ tone: 'info', text: `日主${b.dayMaster}${SE[b.dayMaster]}，${b.strength.verdict}。四柱 ${b.pillars.map((p) => p.gz).join('、')}。` }] }, schools, compare: { title: cmpTitle, paras }, plain: plainFromBazi(b, focus) };
+  return { intro: { title: '日主與四柱', paras: [{ tone: 'info', text: `日主${b.dayMaster}${SE[b.dayMaster]}，${b.strength.verdict}。四柱 ${b.pillars.map((p) => p.gz).join('、')}。` }] }, schools, compare: { title: cmpTitle, paras, plain: baziCompareHint(b, same, onlyT) }, plain: plainFromBazi(b, focus) };
 }

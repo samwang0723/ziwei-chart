@@ -42,7 +42,7 @@ export function App() {
   useEffect(() => { setSel(initSel()); setSelected(null); }, [zw]);
 const update = (np: Profile) => setProfiles(profiles.map((x) => (x.id === np.id ? np : x)));
   const enter = (t: { year?: number; month?: number; decade?: number }) => {
-    if (t.decade != null) setSel({ decade: t.decade, year: null, month: null });
+    if (t.decade != null) setSel({ decade: t.decade, year: null, month: null, day: null });
     else { const y = t.year!; const age = y - birthY + 1; const d = zw.palaces.find((x) => age >= x.decadal[0] && age <= x.decadal[1]); setSel({ decade: d?.index ?? null, year: y, month: t.month ?? null }); }
     setTab('紫微'); window.scrollTo(0, 0);
   };
@@ -64,7 +64,7 @@ const update = (np: Profile) => setProfiles(profiles.map((x) => (x.id === np.id 
     <main>
       <Suspense fallback={fallback}>
         {tab === '運勢' && <FortuneView c={zw} bz={bz} onEnter={enter} />}
-        {tab === '紫微' && <ChartTab c={zw} bz={bz} name={p.name} sel={sel} setSel={setSel} layers={layers} setLayers={setLayers} selected={selected} setSelected={setSelected} eventYears={eventYears} birthY={birthY} />}
+        {tab === '紫微' && <ChartTab c={zw} bz={bz} name={p.name} sel={sel} setSel={setSel} layers={layers} setLayers={setLayers} selected={selected} setSelected={setSelected} eventYears={eventYears} events={p.events} birthY={birthY} />}
         {tab === '八字' && <BaziView bz={bz} nowYear={nowY} />}
         {tab === '報告' && <ReportsView c={zw} bz={bz} name={p.name} />}
         {tab === '定盤' && <RectifyView p={p} update={update} />}

@@ -1,7 +1,7 @@
 import type { ZChart } from '../lib/ziwei';
 import { sanfang, opposite, starLocator, birthHuaList } from '../lib/ziwei';
 
-export interface Quote { book: string; chapter: string; text: string; }
+export interface Quote { book: string; chapter: string; text: string; mine?: string; }
 export interface PatternHit { name: string; good: 'good' | 'bad' | 'mixed'; why: string; explain: string; quotes: Quote[]; }
 const Q = (chapter: string, text: string): Quote => ({ book: '紫微斗數全書', chapter, text });
 const GSF = '斗數骨髓賦', TWF = '太微賦', NMF = '女命骨髓賦';
@@ -68,5 +68,6 @@ export const RULES: Rule[] = [
 
 export function detectPatterns(c: ZChart, at: number): PatternHit[] {
   const x = ctx(c, at);
-  return RULES.map((r) => { try { return r(x); } catch { return null; } }).filter(Boolean) as PatternHit[];
+  const hits = RULES.map((r) => { try { return r(x); } catch { return null; } }).filter(Boolean) as PatternHit[];
+  return hits.map((h) => ({ ...h, quotes: h.quotes.map((q) => ({ ...q, mine: `你的盤符合「${h.name}」（${h.why}），這句就是古人對這個格局的描述。` })) }));
 }

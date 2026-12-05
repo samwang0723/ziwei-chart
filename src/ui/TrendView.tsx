@@ -1,0 +1,108 @@
+import { useState } from 'preact/hooks';
+import type { CatTrend, MonthPoint } from '../lib/trend';
+import { TREND_DISCLAIMER } from '../lib/trend';
+
+const W = 360, H = 232, ML = 36, MR = 16, MT = 16, MB = 38;
+const PW = W - ML - MR, PH = H - MT - MB;
+const xOf = (i: number) => ML + (PW * i) / 11;
+const yOf = (v: number) => MT + PH * (1 - Math.max(0, Math.min(12, v)) / 12);
+
+/** Catmull-Rom → 三次貝茲，控制點 y 夾在繪圖區內，避免曲線衝出座標軸 */
+function spline(pts: { x: number; y: number }[]): string {
+  const cl = (y: number) => Math.max(MT, Math.min(MT + PH, y));
+  let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] ?? p2;
+    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: cl(p1.y + (p2.y - p0.y) / 6) };
+    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: cl(p2.y - (p3.y - p1.y) / 6) };
+    d += ` C${c1.x.toFixed(1)},${c1.y.toFixed(1)} ${c2.x.toFixed(1)},${c2.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
+
+export function TrendChart({ t, uid }: { t: CatTrend; uid: string }) {
+  const bestSet = new Set(t.best.map((b) => b.m)), worstSet = new Set(t.worst.map((b) => b.m));
+  const [sel, setSel] = useState<number>(t.best[0]?.m ?? 1);
+  const pts = t.points.map((p, i) => ({ x: xOf(i), y: yOf(p.v) }));
+  const line = spline(pts);
+  const area = `${line} L${pts[11].x.toFixed(1)},${(MT + PH).toFixed(1)} L${pts[0].x.toFixed(1)},${(MT + PH).toFixed(1)} Z`;
+  const cur = t.points.find((p) => p.m === sel) as MonthPoint;
+  return <div class="trend-chart">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${t.title}：${t.points.map((p) => `${p.label}${p.v}`).join('，')}`} style={{ fontFamily: 'Iansui, cursive, serif' }}>
+      <defs><linearGradient id={`g-${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b5452b" stop-opacity=".22" /><stop offset="1" stop-color="#b5452b" stop-opacity="0" /></linearGradient></defs>
+      {[0, 2, 4, 6, 8, 10, 12].map((v) => <g key={v}>
+        <line x1={ML} x2={W - MR} y1={yOf(v)} y2={yOf(v)} stroke={v === 6 ? '#d9c8b4' : '#eee6dc'} stroke-width="1" stroke-dasharray={v === 6 ? '4 3' : undefined} />
+        <text x={ML - 6} y={yOf(v) + 3.5} text-anchor="end" font-size="10" fill="#8a776a">{v}</text>
+      </g>)}
+      <path d={area} fill={`url(#g-${uid})`} />
+      <path d={line} fill="none" stroke="#b5452b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      {t.points.map((p, i) => {
+        const isBest = bestSet.has(p.m), isWorst = worstSet.has(p.m), on = p.m === sel;
+        const col = isBest ? '#e0533d' : isWorst ? '#2a9d8f' : '#b5452b';
+        const lab = p.v.toFixed(1);
+        const ty = yOf(p.v) + (isWorst ? 15 : -8);
+        return <g key={p.m} onClick={() => setSel(p.m)} style={{ cursor: 'pointer' }}>
+          <circle cx={pts[i].x} cy={pts[i].y} r="13" fill="transparent" />
+          {on && <circle cx={pts[i].x} cy={pts[i].y} r="8" fill={col} opacity=".18" />}
+          <circle cx={pts[i].x} cy={pts[i].y} r={on ? 4.6 : 3.8} fill={isBest || isWorst ? col : '#fff'} stroke={col} stroke-width="2" />
+          {(isBest || isWorst || on) && <text x={pts[i].x} y={ty} text-anchor="middle" font-size="10" font-weight="700" fill={col}>{lab}</text>}
+          <text x={pts[i].x} y={H - MB + 16} text-anchor="middle" font-size="11" fill={on ? '#b5452b' : '#6a574b'} font-weight={on ? 700 : 400}>{p.label}</text>
+        </g>;
+      })}
+      <text x={ML} y={H - 4} font-size="9.5" fill="#8a776a">農曆月份</text>
+    </svg>
+    <div class="trend-legend"><span><i style={{ background: '#e0533d' }} />最順的月份</span><span><i style={{ background: '#2a9d8f' }} />最弱的月份</span><span>縱軸 0–12（6 為中間）</span></div>
+    <div class="trend-read" aria-live="polite"><b>農曆{cur.label}</b>・{cur.gz}月 <span class="tr-score">{cur.v.toFixed(1)}<small> / 12</small></span> <span class="tr-rate">{cur.rating}</span><br /><small>{cur.range.text}</small></div>
+  </div>;
+}
+
+function Period({ title, cls, items }: { title: string; cls: string; items: CatTrend['best'] }) {
+  return <div class={`period ${cls}`}><h5>◎{title}</h5>{items.map((n) => <p key={n.m}><b>{n.head}</b>：{n.text}</p>)}</div>;
+}
+
+export function TrendCard({ t, idx }: { t: CatTrend; idx: number }) {
+  const shortHead = { 總運: '自身', 工作: '事業', 財運: '財運', 愛情: '感情', 健康: '健康' }[t.key];
+  const tone = t.energy.dir === '正能量' ? 'pos' : t.energy.dir === '負能量' ? 'neg' : 'mix';
+  return <section class="trend-card" id={`trend-${t.key}`}>
+    <h3 class="trend-title">{t.title}</h3>
+    <div class={`energy-head ${tone}`}>{shortHead}：{t.energy.head}</div>
+    <TrendChart t={t} uid={`${idx}`} />
+    {t.leapNote && <p class="trend-flat">{t.leapNote}</p>}
+    <h4 class="trend-sub">強弱時期說明</h4>
+    {t.flat && <p class="trend-flat">這一項全年起伏不大，下列只是「相對」比較順或比較吃力的月份，不必過度解讀。</p>}
+    <Period title="最佳時期" cls="best" items={t.best} />
+    {t.love && <div class="love-split">
+      <div><h6>有另一半</h6><p>{t.love.best.partner}</p></div>
+      <div><h6>沒有另一半</h6><p>{t.love.best.single}</p></div>
+    </div>}
+    <Period title="最差時期" cls="worst" items={t.worst} />
+    {t.love && <div class="love-split">
+      <div><h6>有另一半</h6><p>{t.love.worst.partner}</p></div>
+      <div><h6>沒有另一半</h6><p>{t.love.worst.single}</p></div>
+    </div>}
+    <h4 class="trend-sub">{shortHead}運勢摘要</h4>
+    <div class={`energy-head small ${tone}`}>{shortHead}：{t.energy.head}</div>
+    <div class="sum-list">
+      <div><h6>我的運勢</h6><p>{t.summary.fortune}</p></div>
+      <div><h6>困擾點</h6><p>{t.summary.trouble}</p></div>
+      <div class="do"><h6>最適合做</h6><p>{t.summary.doGood}</p></div>
+      <div class="dont"><h6>不適合做</h6><p>{t.summary.avoid}</p></div>
+    </div>
+    <details class="basis"><summary>命理依據</summary>
+      <p class="note">分數來自「運勢」頁同一套規則：每個農曆月以流月天干四化落入相關宮位、流曜、流月與流年干支和你八字喜忌的互動計分，換算成 0–12 的走勢（分數 ÷ 100 × 12）。月份範圍是農曆月的公曆起訖；八字月柱以節氣為界，另列於下表。</p>
+      <div class="trend-table-wrap"><table class="trend-table"><thead><tr><th>農曆月</th><th>公曆範圍</th><th>八字月柱（節氣）</th><th>分數</th></tr></thead><tbody>
+        {t.points.map((p) => <tr key={p.m}><td>{p.label}</td><td>{p.range.start.m}/{p.range.start.d}–{p.range.end.m}/{p.range.end.d}</td><td>{p.jieqi}</td><td>{p.v.toFixed(1)}（{p.score}）</td></tr>)}
+      </tbody></table></div>
+      <p class="note">全年主要因素（正分＝加分、負分＝減分）：</p>
+      {t.yearFactors.slice(0, 10).map((f, i) => <div key={i} class="factor"><div class="f-row"><span class={f.value > 0 ? 'fv pos' : 'fv neg'}>{f.value > 0 ? '+' : ''}{f.value.toFixed(1)}</span><span>{f.label}</span></div><div class="f-why">{f.why}</div></div>)}
+    </details>
+  </section>;
+}
+
+export function TrendSection({ trends }: { trends: CatTrend[] }) {
+  return <div class="trends">
+    <div class="trend-nav noprint">{trends.map((t) => <button key={t.key} onClick={() => document.getElementById(`trend-${t.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{({ 總運: '自身', 工作: '事業', 財運: '財運', 愛情: '感情', 健康: '健康' } as any)[t.key]}</button>)}</div>
+    {trends.map((t, i) => <TrendCard key={t.key} t={t} idx={i} />)}
+    <p class="note trend-disclaimer">{TREND_DISCLAIMER}</p>
+  </div>;
+}

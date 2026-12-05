@@ -21,7 +21,13 @@ export function SchoolView({ bundle, openAll = false }: { bundle: SchoolBundle; 
 function SchoolCard({ s, openAll }: { s: SchoolBlock; openAll?: boolean }) {
   return <div class={`school-card tone-${s.tone || 'info'}`}>
     <div class="school-kicker">{s.method}</div>
-    <div class="school-verdict">{s.verdict}</div>
-    <Sections sections={s.sections} openAll={openAll} />
+    {s.plain && <PlainBlock plain={s.plain} lead />}
+    {s.plain ? <details class="basis"><summary>命理依據（{s.name}）</summary>
+      <div class="school-verdict">{s.verdict}</div>
+      <Sections sections={s.sections} openAll={openAll} />
+    </details> : <>
+      <div class="school-verdict">{s.verdict}</div>
+      <Sections sections={s.sections} openAll={openAll} />
+    </>}
   </div>;
 }

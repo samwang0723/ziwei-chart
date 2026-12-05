@@ -4,6 +4,7 @@ import type { BaZi } from '../lib/bazi';
 import { natalReport, yearReport, decadeReport, marriageReport, type Report } from '../lib/reports';
 import { Sections } from './common';
 import { SchoolView } from './SchoolView';
+import { TrendSection } from './TrendView';
 import { IconChevronLeft, IconChevronRight, IconPrinter, IconShare, IconBtn } from './icons';
 
 const CARDS = [
@@ -51,6 +52,7 @@ export function ReportsView({ c, bz, name }: { c: ZChart; bz: BaZi; name: string
       {open === 'decade' && <div class="msel noprint">{decs.map((p) => <button key={p.index} class={p.index === dec ? 'on' : ''} onClick={() => setDec(p.index)}><b>{p.decadal[0]}-{p.decadal[1]}</b><small>{p.stem}{p.branch}</small></button>)}</div>}
       {rep.headline && <section class="plain-lead"><h3>一句話總結</h3><p>{rep.headline}</p></section>}
       {rep.reminders && rep.reminders.length > 0 && <section class="plain-remind"><h3>{rep.remindTitle || '重點提醒'}</h3><ul>{rep.reminders.map((x, i) => <li key={i}>{x}</li>)}</ul></section>}
+      {rep.trends && <TrendSection trends={rep.trends} />}
       <Sections sections={rep.sections} openAll />
       {rep.schools?.map((b, i) => <SchoolView key={i} bundle={b} openAll />)}
       <p class="note">本報告由規則引擎依命盤自動產生；古籍原文皆可在「說明」頁所列的公版文本中逐字查到，現代解說為本站整理。命理僅供參考。</p>

@@ -16,8 +16,9 @@ import { overviewFromCats, withTiming, timingFromScores, monthNames, plainFromPa
 import type { SchoolBundle } from './schools/types';
 import { analyzeBaziSchools } from './schools/bazi';
 import { analyzePalaceSchools } from './schools/ziwei';
+import { buildTrends, type CatTrend } from './trend';
 
-export interface Report { id: string; title: string; subtitle: string; star: string; gradient: string; sections: Section[]; schools?: SchoolBundle[]; headline?: string; reminders?: string[]; remindTitle?: string; }
+export interface Report { id: string; title: string; subtitle: string; star: string; gradient: string; sections: Section[]; schools?: SchoolBundle[]; headline?: string; reminders?: string[]; remindTitle?: string; trends?: CatTrend[]; }
 const pickSections = (s: Section[], titles: string[]) => s.filter((x) => titles.includes(x.title));
 const QF = (chapter: string, text: string): Cite => ({ book: '紫微斗數全書', chapter, text });
 
@@ -88,7 +89,7 @@ export function yearReport(c: ZChart, b: BaZi, year: number, id: string, title: 
   const ln = liunianList(year, 1, b.birthYear)[0];
   const dy = b.dayun.find((d) => year >= d.startYear && year <= d.endYear);
   const baziY = analyzeBaziSchools(b, { dayunGz: dy?.gz, yearGz: ln.gz });
-  return { id, title, subtitle: '流年命盤分析', star: (yp.major[0] ?? c.palaces[opposite(y.index)].major[0])?.name ?? '流年', gradient: id === 'thisyear' ? 'linear-gradient(135deg,#a18cd1,#fbc2eb)' : 'linear-gradient(135deg,#84fab0,#8fd3f4)', sections: secs, schools: [analyzePalaceSchools(c, y.index, h, { decadal: true, yearly: true }), baziY], headline: ov.headline, reminders: ov.reminders, remindTitle: id === 'nextyear' ? '明年重點提醒' : '今年重點提醒' };
+  return { id, title, subtitle: '流年命盤分析', star: (yp.major[0] ?? c.palaces[opposite(y.index)].major[0])?.name ?? '流年', gradient: id === 'thisyear' ? 'linear-gradient(135deg,#a18cd1,#fbc2eb)' : 'linear-gradient(135deg,#84fab0,#8fd3f4)', sections: secs, schools: [analyzePalaceSchools(c, y.index, h, { decadal: true, yearly: true }), baziY], headline: ov.headline, reminders: ov.reminders, remindTitle: id === 'nextyear' ? '明年重點提醒' : '今年重點提醒', trends: buildTrends(year, fr, monthFr) };
 }
 
 export function decadeReport(c: ZChart, b: BaZi, decadeIndex: number): Report {
