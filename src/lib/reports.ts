@@ -12,8 +12,11 @@ import { analyzeBazi } from './analysis/bazi';
 import { starQA, palaceStarLines, mingVerse, ditianMisc, fuSentence } from './analysis/classics';
 import { fortune, dominantText } from './fortune';
 import type { Section, Para, Cite } from './analysis/types';
+import type { SchoolBundle } from './schools/types';
+import { analyzeBaziSchools } from './schools/bazi';
+import { analyzePalaceSchools } from './schools/ziwei';
 
-export interface Report { id: string; title: string; subtitle: string; star: string; gradient: string; sections: Section[]; }
+export interface Report { id: string; title: string; subtitle: string; star: string; gradient: string; sections: Section[]; schools?: SchoolBundle[]; }
 const pickSections = (s: Section[], titles: string[]) => s.filter((x) => titles.includes(x.title));
 const QF = (chapter: string, text: string): Cite => ({ book: '紫微斗數全書', chapter, text });
 
@@ -39,8 +42,7 @@ export function natalReport(c: ZChart, b: BaZi): Report {
   secs.push({ title: '十二宮速覽', paras: PALACE_ORDER.map((n) => { const i = palaceIndexFrom(c.soulIndex, n); const p = c.palaces[i]; const ms = p.major.length ? p.major : c.palaces[opposite(i)].major; return { label: `${palaceLabel(p)}・${p.stem}${p.branch}${p.major.length ? '' : '（借對宮）'}`, tone: 'info', text: `${ms.map((s) => s.name + (s.brightness || '')).join('、') || '—'}${p.minor.length ? '；' + p.minor.map((s) => s.name).join('、') : ''}\n${ms.map((s) => STARS[s.name].palaces[n]).join(' ')}`, cites: ms.slice(0, 1).flatMap((s) => (n === '命宮' ? [] : palaceStarLines(n, s.name).slice(0, 1))) } as Para; }) });
   // 八字
   const ba = analyzeBazi(b);
-  secs.push(...pickSections(ba, ['日主性情', '月令與格局', '日主強弱', '用神喜忌']).map((s) => ({ ...s, title: '八字・' + s.title })));
-  return { id: 'natal', title: '先天報告', subtitle: '先天命盤分析', star: mains[0]?.name ?? '命', gradient: 'linear-gradient(135deg,#ff9a8b,#ff6a88 55%,#ff99ac)', sections: secs };
+  return { id: 'natal', title: '先天報告', subtitle: '先天命盤分析', star: mains[0]?.name ?? '命', gradient: 'linear-gradient(135deg,#ff9a8b,#ff6a88 55%,#ff99ac)', sections: secs, schools: [analyzePalaceSchools(c, c.soulIndex), analyzeBaziSchools(b)] };
 }
 
 export function yearReport(c: ZChart, b: BaZi, year: number, id: string, title: string): Report {
@@ -74,8 +76,8 @@ export function yearReport(c: ZChart, b: BaZi, year: number, id: string, title: 
   // 八字
   const ln = liunianList(year, 1, b.birthYear)[0];
   const dy = b.dayun.find((d) => year >= d.startYear && year <= d.endYear);
-  secs.push(...pickSections(analyzeBazi(b, { dayunGz: dy?.gz, yearGz: ln.gz }), ['大運流年']).map((s) => ({ ...s, title: `八字・流年${ln.gz}與命局` })));
-  return { id, title, subtitle: '流年命盤分析', star: (yp.major[0] ?? c.palaces[opposite(y.index)].major[0])?.name ?? '流年', gradient: id === 'thisyear' ? 'linear-gradient(135deg,#a18cd1,#fbc2eb)' : 'linear-gradient(135deg,#84fab0,#8fd3f4)', sections: secs };
+  const baziY = analyzeBaziSchools(b, { dayunGz: dy?.gz, yearGz: ln.gz });
+  return { id, title, subtitle: '流年命盤分析', star: (yp.major[0] ?? c.palaces[opposite(y.index)].major[0])?.name ?? '流年', gradient: id === 'thisyear' ? 'linear-gradient(135deg,#a18cd1,#fbc2eb)' : 'linear-gradient(135deg,#84fab0,#8fd3f4)', sections: secs, schools: [analyzePalaceSchools(c, y.index, h, { decadal: true, yearly: true }), baziY] };
 }
 
 export function decadeReport(c: ZChart, b: BaZi, decadeIndex: number): Report {
@@ -91,8 +93,7 @@ export function decadeReport(c: ZChart, b: BaZi, decadeIndex: number): Report {
   for (let y = y0; y <= y1; y++) { const r = fortune(c, b, 'year', { year: y }, ['總運', '工作', '財運', '愛情']); const t = r.cats[0]; yrs.push({ label: `${y}（${r.gz}）總運 ${t.rating} ${t.score}`, tone: t.score >= 55 ? 'good' : t.score < 45 ? 'bad' : 'mixed', text: `工作 ${r.cats[1].rating}、財運 ${r.cats[2].rating}、愛情 ${r.cats[3].rating}。${t.factors.slice(0, 2).map((f) => f.label).join('、')}。` }); }
   secs.push({ title: '逐年重點', paras: yrs });
   const dy = b.dayun.find((x) => y0 + 2 >= x.startYear && y0 + 2 <= x.endYear);
-  if (dy) secs.push(...pickSections(analyzeBazi(b, { dayunGz: dy.gz }), ['大運流年']).map((s) => ({ ...s, title: `八字・大運${dy.gz}（${dy.startYear}–${dy.endYear}）` })));
-  return { id: 'decade', title: '大運報告', subtitle: '大運命盤分析', star: (p.major[0] ?? c.palaces[opposite(decadeIndex)].major[0])?.name ?? '大限', gradient: 'linear-gradient(135deg,#f6d365,#fda085)', sections: secs };
+  return { id: 'decade', title: '大運報告', subtitle: '大運命盤分析', star: (p.major[0] ?? c.palaces[opposite(decadeIndex)].major[0])?.name ?? '大限', gradient: 'linear-gradient(135deg,#f6d365,#fda085)', sections: secs, schools: [analyzePalaceSchools(c, decadeIndex, h, { decadal: true, yearly: false }), dy ? analyzeBaziSchools(b, { dayunGz: dy.gz }) : analyzeBaziSchools(b)] };
 }
 
 export function marriageReport(c: ZChart, b: BaZi): Report {
@@ -143,7 +144,7 @@ export function marriageReport(c: ZChart, b: BaZi): Report {
   }
   cand.sort((a, z) => z.s - a.s);
   secs.push({ title: '感情時機（紫微流年）', paras: cand.length ? cand.slice(0, 8).sort((a, z) => a.y - z.y).map((x) => ({ label: `${x.y}年（虛歲${x.y - birthY + 1}）・強度 ${x.s}`, tone: 'good', text: x.why.join('；') + '。' } as Para)) : [{ tone: 'info', text: '近年未見明顯的婚戀引動年份。' }] });
-  return { id: 'marriage', title: '姻緣報告', subtitle: '夫妻宮分析', star: mains[0]?.name ?? '夫妻', gradient: 'linear-gradient(135deg,#fccb90,#d57eeb)', sections: secs };
+  return { id: 'marriage', title: '姻緣報告', subtitle: '夫妻宮分析', star: mains[0]?.name ?? '夫妻', gradient: 'linear-gradient(135deg,#fccb90,#d57eeb)', sections: secs, schools: [analyzePalaceSchools(c, fi), analyzeBaziSchools(b)] };
 }
 function elOfG(dm: string, g: string) { const order = ['木', '火', '土', '金', '水']; const m: any = { 甲: '木', 乙: '木', 丙: '火', 丁: '火', 戊: '土', 己: '土', 庚: '金', 辛: '金', 壬: '水', 癸: '水' }; const i = order.indexOf(m[dm]); return ({ 比劫: order[i], 食傷: order[(i + 1) % 5], 財: order[(i + 2) % 5], 官殺: order[(i + 3) % 5], 印: order[(i + 4) % 5] } as any)[g]; }
 export { palaceNameFrom, fuSentence };

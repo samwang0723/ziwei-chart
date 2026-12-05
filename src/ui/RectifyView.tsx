@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
+import { IconClose } from './icons';
 import type { Profile, LifeEvent, EventCategory } from '../lib/input';
 import { uid, normalizeBirth } from '../lib/input';
 import { rectify, EVENT_CATEGORIES, EVENT_RULES } from '../lib/rectify';
@@ -25,7 +26,7 @@ export function RectifyView({ p, update }: { p: Profile; update: (p: Profile) =>
         <button class="primary" onClick={add}>新增</button>
       </div>
       {events.length === 0 && <p class="note">加入 3 件以上有明確日期的大事（結婚、生子、升遷、搬家、重病、親人過世…），系統會比對相鄰時辰的命盤，看哪一個時辰的運限最能「解釋」這些事件。</p>}
-      <ul class="evlist">{events.map((e: LifeEvent) => <li key={e.id}><span class="evd">{e.date}</span><span class={`evc v-${EVENT_RULES[e.category].valence}`}>{e.category}</span><span class="evn">{e.note}（{Number(e.date.split('-')[0]) - birthY + 1}歲）</span><button class="x" onClick={() => del(e.id)}>✕</button></li>)}</ul>
+      <ul class="evlist">{events.map((e: LifeEvent) => <li key={e.id}><span class="evd">{e.date}</span><span class={`evc v-${EVENT_RULES[e.category].valence}`}>{e.category}</span><span class="evn">{e.note}（{Number(e.date.split('-')[0]) - birthY + 1}歲）</span><button class="x icon-btn" onClick={() => del(e.id)} aria-label="刪除此事件"><IconClose size={16} /></button></li>)}</ul>
     </div>
     {cands.length > 0 && <div class="card">
       <h4>候選時辰比對 <select value={spread} onChange={(e: any) => setSpread(+e.target.value)}><option value={1}>±1 時辰</option><option value={2}>±2 時辰</option><option value={3}>±3 時辰</option></select></h4>

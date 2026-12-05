@@ -43,9 +43,9 @@ export interface ShenSha { name: string; pillars: string[]; basis: string; }
 export interface Strength { score: number; ratio: number; verdict: '身強' | '身弱' | '中和偏強' | '中和偏弱'; deLing: boolean; detail: { el: string; weight: number; group: string }[]; reasons: string[]; }
 export interface BaZi {
   pillars: Pillar[]; dayMaster: string; dmElement: string; gender: Gender;
-  mingGong: string; shenGong: string; taiYuan: string; taiXi: string;
-  forward: boolean; startText: string; startSolar: string; startYMDH: [number, number, number, number];
-  dayun: DaYun[]; strength: Strength; relations: Relation[]; shensha: ShenSha[];
+  mingGong: string; mingGongJie: string; mingGongZhongQi: string; shenGong: string; taiYuan: string; taiXi: string; mingGua: string; guaGroup: string; renyuan: string;
+  forward: boolean; startText: string; startSolar: string; startSolarHms: string; jiaoyunText: string; startYMDH: [number, number, number, number];
+  dayun: DaYun[]; xiaoyun: { year: number; age: number; gz: string }[]; strength: Strength; relations: Relation[]; shensha: ShenSha[];
   geju: { name: string; basis: string; chapter: string };
   yongshen: { favorable: string[]; unfavorable: string[]; useGroup: string; reasons: string[] };
   birthYear: number; lunarMonth: number; monthBranch: string; solar: { y: number; m: number; d: number; h: number; mi: number };
@@ -53,37 +53,188 @@ export interface BaZi {
 
 
 /**
- * 八字命宮以中氣（太陽過宮）定月，不用節氣月。
+ * 八字命宮地支：月數＋時數皆從寅起（寅 1…丑 12），和 < 14 用 14 減、否則用 26 減；天干五虎遁。
+ * 《三命通會》「論坐命宮」：「先將所生之月從子上起正月……逆行十二位，次將所生之時加於所生之月，順行十二位，逢卯即安命宮。」
+ * （是「順行逢卯」，不是逆數生時；後者是紫微安命法。）
+ * 《五行精紀》「起命宮例」：「凡起命宮，看當生太陽在何宮，以本生時加太陽順數見卯為命宮。……約法正月太陽在子，二月在亥。」
  *
- * 出處：《五行精紀》「起命宮例」：「凡起命宮，看當生太陽在何宮，以本生時加太陽順數見卯為命宮。」
- * 《三命通會》「論坐命宮」同法：從子上起正月，生時加於生月，順行逢卯即安命；天干按年干五虎遁。
- * 太陽黃經每 30° 一宮，交宮點是中氣（春分 0°、夏至 90°、大暑 120°…），不是節（立春、小暑）。
- * 故中氣月自該中氣起算：雨水→寅、春分→卯、穀雨→辰、小滿→巳、夏至→午、大暑→未…。
- * 心訣：月數、時數皆從寅起（寅 1…丑 12），和 < 14 用 14 減、否則用 26 減。
- *
- * 袁樹珊《命理探源》「交過中氣即作次月」（大寒後即作正月）是另一種切法，
- * 會把夏至～大暑算作未月，與太陽過宮（夏至起午）不同，本站不採用。
- *
- * 身宮、胎元、胎息仍依月柱（節氣月）：身宮用節氣月支加時支，胎元為月柱干進一、支進三，胎息為日干五合、日支六合。
+ * 兩種「所生之月」：
+ *  - 節氣月（預設，與月柱相同，多數軟體）：立春寅、驚蟄卯……小暑未、立秋申。
+ *  - 中氣／太陽過宮：《命理探源》「交過中氣，即作次月推」；與「正月太陽在子」一致：
+ *    大寒後作正月（寅）、雨水後二月（卯）……夏至後六月（未）、大暑後七月（申）。
+ *    例：1983-07-23 08:30 尚未交大暑，中氣月仍是夏至後的六月未，命宮戊午（與節氣月相同）；
+ *    當日 18:04 交大暑之後，中氣月改為七月申，命宮丁巳，而節氣月要到立秋才換申，此時仍是戊午。
  */
-const QI_MONTH: Record<string, string> = {
-  雨水: '寅', 春分: '卯', 穀雨: '辰', 谷雨: '辰', 小滿: '巳', 小满: '巳',
-  夏至: '午', 大暑: '未', 處暑: '申', 处暑: '申', 秋分: '酉', 霜降: '戌',
-  小雪: '亥', 冬至: '子', 大寒: '丑',
+export type MingGongMethod = 'jie' | 'zhongqi';
+
+/** 上一個中氣所對應的「作次月」月支（大寒→寅、夏至→未、大暑→申），精確到時分。 */
+const QI_NEXT_MONTH: Record<string, string> = {
+  大寒: '寅', 雨水: '卯', 春分: '辰', 穀雨: '巳', 谷雨: '巳', 小滿: '午', 小满: '午',
+  夏至: '未', 大暑: '申', 處暑: '酉', 处暑: '酉', 秋分: '戌', 霜降: '亥',
+  小雪: '子', 冬至: '丑',
 };
 const MONTH_NUM = ['', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥', '子', '丑'];
 /** 五虎遁：甲己丙、乙庚戊、丙辛庚、丁壬壬、戊癸甲 */
 const YIN_STEM = [2, 4, 6, 8, 0];
 
-/** 出生時刻已交的上一個中氣所對應的月支（精確到時分，不用「整天」）。 */
 export function zhongQiMonthZhi(lunar: any): string {
   const qi = lunar.getPrevQi();
-  const z = QI_MONTH[qi.getName()];
+  const z = QI_NEXT_MONTH[qi.getName()];
   if (!z) throw new Error('未知中氣：' + qi.getName());
   return z;
 }
 
-/** 《三命通會》心訣 + 五虎遁。 */
+
+const GUA = ['', '坎', '坤', '震', '巽', '坤', '乾', '兌', '艮', '離']; // 5 男寄坤（女見下）
+const GUA_GROUP: Record<string, string> = { 坎: '東四命', 離: '東四命', 震: '東四命', 巽: '東四命', 乾: '西四命', 坤: '西四命', 艮: '西四命', 兌: '西四命' };
+
+/** 八宅命卦：立春換年。男 (2000−年) mod 9（0 作 9，5 寄坤），女 (年−2000+6) mod 9（0 作 9，5 寄艮）。 */
+export function calcMingGua(y: number, m: number, d: number, h: number, mi: number, gender: Gender): { name: string; num: number; group: string } {
+  const solar = Solar.fromYmdHms(y, m, d, h, mi, 0);
+  const lichun = solar.getLunar().getJieQiTable()['立春'] || solar.getLunar().getJieQiTable()['LI_CHUN'];
+  let year = y;
+  if (lichun) {
+    const ly = lichun.getYear(), lm = lichun.getMonth(), ld = lichun.getDay(), lh = lichun.getHour(), lmi = lichun.getMinute();
+    const before = y < ly || (y === ly && (m < lm || (m === lm && (d < ld || (d === ld && (h < lh || (h === lh && mi < lmi)))))));
+    if (before) year = y - 1;
+  }
+  let n = gender === '男' ? ((2000 - year) % 9 + 9) % 9 : ((year - 2000 + 6) % 9 + 9) % 9;
+  if (n === 0) n = 9;
+  if (n === 5) n = gender === '男' ? 2 : 8;
+  const name = GUA[n] + '卦';
+  return { name, num: n, group: GUA_GROUP[GUA[n]] };
+}
+
+/** 《子平真詮》十二月令人元司令分野：從該月「節」起算日數。 */
+const RENYUAN_TABLE: Record<string, { stem: string; days: number }[]> = {
+  寅: [{ stem: '戊', days: 7 }, { stem: '丙', days: 7 }, { stem: '甲', days: 16 }],
+  卯: [{ stem: '甲', days: 10 }, { stem: '乙', days: 20 }],
+  辰: [{ stem: '乙', days: 9 }, { stem: '癸', days: 3 }, { stem: '戊', days: 18 }],
+  巳: [{ stem: '戊', days: 5 }, { stem: '庚', days: 9 }, { stem: '丙', days: 16 }],
+  午: [{ stem: '丙', days: 10 }, { stem: '己', days: 9 }, { stem: '丁', days: 11 }],
+  未: [{ stem: '丁', days: 9 }, { stem: '乙', days: 3 }, { stem: '己', days: 18 }],
+  申: [{ stem: '戊', days: 10 }, { stem: '壬', days: 3 }, { stem: '庚', days: 17 }],
+  酉: [{ stem: '庚', days: 10 }, { stem: '辛', days: 20 }],
+  戌: [{ stem: '辛', days: 9 }, { stem: '丁', days: 3 }, { stem: '戊', days: 18 }],
+  亥: [{ stem: '戊', days: 7 }, { stem: '甲', days: 5 }, { stem: '壬', days: 18 }],
+  子: [{ stem: '壬', days: 10 }, { stem: '癸', days: 20 }],
+  丑: [{ stem: '癸', days: 9 }, { stem: '辛', days: 3 }, { stem: '己', days: 18 }],
+};
+
+export function calcRenyuan(lunar: any): string {
+  const jie = lunar.getPrevJie();
+  const js = jie.getSolar();
+  const now = lunar.getSolar();
+  const days = (Date.UTC(now.getYear(), now.getMonth() - 1, now.getDay(), now.getHour(), now.getMinute()) - Date.UTC(js.getYear(), js.getMonth() - 1, js.getDay(), js.getHour(), js.getMinute())) / 86400000;
+  const zhi = lunar.getMonthZhiExact ? lunar.getMonthZhiExact() : lunar.getMonthZhi();
+  const segs = RENYUAN_TABLE[zhi] || [];
+  let acc = 0;
+  let hit = segs[segs.length - 1];
+  for (const seg of segs) {
+    acc += seg.days;
+    if (days < acc) { hit = seg; break; }
+  }
+  const el = { 甲: '木', 乙: '木', 丙: '火', 丁: '火', 戊: '土', 己: '土', 庚: '金', 辛: '金', 壬: '水', 癸: '水' }[hit.stem];
+  const dayN = Math.floor(days) + 1;
+  return `${hit.stem}${el}用事（${jie.getName()}後第${dayN}日）`;
+}
+
+export function mingGongOf(b: { mingGongJie: string; mingGongZhongQi: string }, method: MingGongMethod = 'jie') {
+  return method === 'zhongqi' ? b.mingGongZhongQi : b.mingGongJie;
+}
+
+const NAYIN30 = ['海中金', '爐中火', '大林木', '路旁土', '劍鋒金', '山頭火', '澗下水', '城頭土', '白蠟金', '楊柳木', '泉中水', '屋上土', '霹靂火', '松柏木', '長流水', '砂中金', '山下火', '平地木', '壁上土', '金箔金', '覆燈火', '天河水', '大驛土', '釵釧金', '桑柘木', '大溪水', '沙中土', '天上火', '石榴木', '大海水'];
+export function nayinOf(gz: string): string {
+  for (let i = 0; i < 60; i++) if (STEMS[i % 10] + BRANCHES[i % 12] === gz) return NAYIN30[Math.floor(i / 2)];
+  return '';
+}
+
+export const CHANG_SHENG = ['長生', '沐浴', '冠帶', '臨官', '帝旺', '衰', '病', '死', '墓', '絕', '胎', '養'] as const;
+/** 各天干長生位：陽干順行、陰干逆行。 */
+const CS_START: Record<string, string> = { 甲: '亥', 丙: '寅', 戊: '寅', 庚: '巳', 壬: '申', 乙: '午', 丁: '酉', 己: '酉', 辛: '子', 癸: '卯' };
+export function changsheng(stem: string, branch: string): string {
+  const start = CS_START[stem], si = BRANCHES.indexOf(start as any), bi = BRANCHES.indexOf(branch as any);
+  if (si < 0 || bi < 0) return '';
+  const yang = STEMS.indexOf(stem as any) % 2 === 0;
+  return CHANG_SHENG[yang ? (bi - si + 12) % 12 : (si - bi + 12) % 12];
+}
+/** 星運：日主對該支的長生狀態。 */
+export const xingyunOf = (dm: string, zhi: string) => changsheng(dm, zhi);
+/** 自坐：該柱天干對自己地支的長生狀態（陽順陰逆）。 */
+export const zizuoOf = (gan: string, zhi: string) => changsheng(gan, zhi);
+
+export function jiaziIndex(gz: string): number {
+  for (let i = 0; i < 60; i++) if (STEMS[i % 10] + BRANCHES[i % 12] === gz) return i;
+  return -1;
+}
+const XUN_KONG = ['戌亥', '申酉', '午未', '辰巳', '寅卯', '子丑'];
+export function xunkongOf(gz: string): string {
+  const i = jiaziIndex(gz);
+  return i < 0 ? '' : XUN_KONG[Math.floor(i / 10)];
+}
+
+export function formatJiaoyun(startSolar: any): string {
+  const l = startSolar.getLunar();
+  const jie = l.getPrevJie();
+  const js = jie.getSolar();
+  const days = (Date.UTC(startSolar.getYear(), startSolar.getMonth() - 1, startSolar.getDay(), startSolar.getHour(), startSolar.getMinute())
+    - Date.UTC(js.getYear(), js.getMonth() - 1, js.getDay(), js.getHour(), js.getMinute())) / 86400000;
+  const stem = l.getYearInGanZhiExact()[0];
+  return `逢${stem}年 ${t2(jie.getName())}後${Math.floor(days)}天 交大運`;
+}
+
+/** 立春起算的十二節氣月（流年所屬節氣年），含節名、起始日期與月柱干支。 */
+const JIE_MONTHS: { name: string; keys: string[] }[] = [
+  { name: '立春', keys: ['立春', 'LI_CHUN'] },
+  { name: '驚蟄', keys: ['驚蟄', '惊蛰', 'JING_ZHE'] },
+  { name: '清明', keys: ['清明'] },
+  { name: '立夏', keys: ['立夏'] },
+  { name: '芒種', keys: ['芒種', '芒种'] },
+  { name: '小暑', keys: ['小暑'] },
+  { name: '立秋', keys: ['立秋'] },
+  { name: '白露', keys: ['白露'] },
+  { name: '寒露', keys: ['寒露'] },
+  { name: '立冬', keys: ['立冬'] },
+  { name: '大雪', keys: ['大雪'] },
+  { name: '小寒', keys: ['XIAO_HAN'] },
+];
+export function jieqiMonths(year: number): { jie: string; gz: string; start: string; end: string; dateLabel: string }[] {
+  const table = Solar.fromYmd(year, 6, 1).getLunar().getJieQiTable();
+  const pick = (keys: string[]) => { for (const k of keys) if (table[k]) return table[k]; return null; };
+  const starts = JIE_MONTHS.map((j) => ({ name: j.name, solar: pick(j.keys) }));
+  const nextChun = table['LI_CHUN'];
+  const out: { jie: string; gz: string; start: string; end: string; dateLabel: string }[] = [];
+  for (let i = 0; i < starts.length; i++) {
+    const s = starts[i].solar;
+    if (!s) continue;
+    const e = (i + 1 < starts.length ? starts[i + 1].solar : nextChun);
+    const l = s.getLunar();
+    const endDay = e ? e.next(-1) : s;
+    out.push({ jie: starts[i].name, gz: l.getMonthInGanZhiExact(), start: s.toYmd(), end: endDay.toYmd(), dateLabel: `${s.getMonth()}.${s.getDay()}` });
+  }
+  return out;
+}
+
+export function liuriList(start: string, end: string): { date: string; gz: string; lunarDay: number; lunarText: string; label: string }[] {
+  const [sy, sm, sd] = start.split('-').map(Number);
+  const [ey, em, ed] = end.split('-').map(Number);
+  let s = Solar.fromYmd(sy, sm, sd);
+  const last = `${ey}-${String(em).padStart(2, '0')}-${String(ed).padStart(2, '0')}`;
+  const out: { date: string; gz: string; lunarDay: number; lunarText: string; label: string }[] = [];
+  for (let i = 0; i < 40; i++) {
+    const ymd = s.toYmd();
+    const l = s.getLunar();
+    out.push({ date: ymd, gz: l.getDayInGanZhi(), lunarDay: l.getDay(), lunarText: l.getDayInChinese(), label: `${l.getDayInChinese()} ${s.getMonth()}.${s.getDay()}` });
+    if (ymd >= last) break;
+    s = s.next(1);
+  }
+  return out;
+}
+
+export function shenshaOn(natal: Pillar[], extra: Pillar): string[] {
+  return calcShensha([...natal, extra]).filter((s) => s.pillars.includes(extra.label)).map((s) => s.name);
+}
+
 export function calcMingGong(yearGan: string, monthZhi: string, timeZhi: string): string {
   const mi = MONTH_NUM.indexOf(monthZhi), ti = MONTH_NUM.indexOf(timeZhi);
   if (mi < 1 || ti < 1) throw new Error('命宮干支無效');
@@ -106,16 +257,23 @@ export function buildBazi(y: number, m: number, d: number, h: number, mi: number
   });
   const yun = ec.getYun(gender === '男' ? 1 : 0, 2);
   const startYMDH: [number, number, number, number] = [yun.getStartYear(), yun.getStartMonth(), yun.getStartDay(), yun.getStartHour()];
-  const dayun: DaYun[] = yun.getDaYun(11).slice(1, 11).map((x: any) => ({ index: x.getIndex(), gz: x.getGanZhi(), startYear: x.getStartYear(), endYear: x.getEndYear(), startAge: x.getStartAge(), endAge: x.getEndAge() }));
+  const allYun = yun.getDaYun(11);
+  const dayun: DaYun[] = allYun.slice(1, 11).map((x: any) => ({ index: x.getIndex(), gz: x.getGanZhi(), startYear: x.getStartYear(), endYear: x.getEndYear(), startAge: x.getStartAge(), endAge: x.getEndAge() }));
+  const xiaoyun = (allYun[0]?.getXiaoYun?.() || []).map((x: any) => ({ year: x.getYear(), age: x.getAge(), gz: x.getGanZhi() }));
+  const startSol = yun.getStartSolar();
   const strength = calcStrength(pillars, dm);
   const geju = calcGeju(pillars, dm);
   const yongshen = calcYongshen(strength, dm, pillars);
+  const gua = calcMingGua(y, m, d, h, mi, gender);
+  const [sy, sm, sd, sh] = startYMDH;
+  const hms: string = startSol.toYmdHms();
   return {
     pillars, dayMaster: dm, dmElement: STEM_ELEMENT[dm], gender,
-    mingGong: calcMingGong(ec.getYearGan(), zhongQiMonthZhi(lunar), pillars[3].zhi), shenGong: ec.getShenGong(), taiYuan: ec.getTaiYuan(), taiXi: ec.getTaiXi(),
-    forward: yun.isForward(), startText: `出生後${startYMDH[0]}年${startYMDH[1]}個月${startYMDH[2]}天${startYMDH[3] ? startYMDH[3] + '小時' : ''}起運`,
-    startSolar: yun.getStartSolar().toYmd(), startYMDH, dayun, strength, relations: calcRelations(pillars), shensha: calcShensha(pillars),
-    geju, yongshen, birthYear: y, lunarMonth: Math.abs(lunar.getMonth()), monthBranch: pillars[1].zhi, solar: { y, m, d, h, mi },
+    mingGongJie: ec.getMingGong(), mingGongZhongQi: calcMingGong(ec.getYearGan(), zhongQiMonthZhi(lunar), pillars[3].zhi), mingGong: ec.getMingGong(), shenGong: ec.getShenGong(), taiYuan: ec.getTaiYuan(), taiXi: ec.getTaiXi(),
+    forward: yun.isForward(), startText: `${sy}年${sm}月${sd}日${sh}時上大運`,
+    startSolar: startSol.toYmd(), startSolarHms: hms.length >= 16 ? hms.slice(0, 16) : hms,
+    jiaoyunText: formatJiaoyun(startSol), startYMDH, dayun, xiaoyun, strength, relations: calcRelations(pillars), shensha: calcShensha(pillars),
+    mingGua: gua.name, guaGroup: gua.group, renyuan: calcRenyuan(lunar), geju, yongshen, birthYear: y, lunarMonth: Math.abs(lunar.getMonth()), monthBranch: pillars[1].zhi, solar: { y, m, d, h, mi },
   };
 }
 
@@ -197,6 +355,12 @@ export function relationsBetween(gans: { k: string; v: string }[], zhis: { k: st
   for (const [a, b] of pairs(gans)) {
     for (const [x, y, e] of GAN_HE) if ((a.v === x && b.v === y) || (a.v === y && b.v === x)) out.push({ type: '天干五合', desc: `${x}${y}合（化${e}）`, members: [a.k, b.k] });
     for (const [x, y] of GAN_CHONG) if ((a.v === x && b.v === y) || (a.v === y && b.v === x)) out.push({ type: '天干相沖', desc: `${x}${y}沖`, members: [a.k, b.k] });
+    const he = GAN_HE.some(([x, y]) => (a.v === x && b.v === y) || (a.v === y && b.v === x));
+    if (!he) {
+      const ea = STEM_ELEMENT[a.v], eb = STEM_ELEMENT[b.v];
+      if (CTRL[ea] === eb) out.push({ type: '天干相克', desc: `${a.v}${b.v}相克`, members: [a.k, b.k] });
+      else if (CTRL[eb] === ea) out.push({ type: '天干相克', desc: `${b.v}${a.v}相克`, members: [a.k, b.k] });
+    }
   }
   for (const [a, b] of pairs(zhis)) {
     const has = (x: string, y: string) => (a.v === x && b.v === y) || (a.v === y && b.v === x);

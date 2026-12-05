@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { IconClose, IconChevronDown, IconChevronUp } from './icons';
 import type { Section, Cite } from '../lib/analysis/types';
 
 export function CiteBox({ c }: { c: Cite }) {
@@ -10,7 +11,7 @@ export function Sections({ sections, openAll = false }: { sections: Section[]; o
 function Sec({ s, open }: { s: Section; open: boolean }) {
   const [o, setO] = useState(open);
   return <section class={`sec ${o ? 'open' : ''}`}>
-    <h3 onClick={() => setO(!o)}><span>{s.title}</span><span class="chev">{o ? '▾' : '▸'}</span></h3>
+    <h3 onClick={() => setO(!o)}><span>{s.title}</span><span class="chev" aria-hidden="true">{o ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}</span></h3>
     {o && s.paras.map((p, i) => <div key={i} class={`para tone-${p.tone ?? 'info'}`}>
       {p.label && <div class="para-label">{p.label}</div>}
       <div class="para-text">{p.text.split('\n').map((l, k) => <p key={k}>{l}</p>)}</div>
@@ -20,7 +21,7 @@ function Sec({ s, open }: { s: Section; open: boolean }) {
 }
 export function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: any; wide?: boolean }) {
   return <div class="sheet-bg" onClick={onClose}><div class={`sheet ${wide ? 'wide' : ''}`} onClick={(e) => e.stopPropagation()}>
-    <div class="sheet-head"><h2>{title}</h2><button class="x" onClick={onClose} aria-label="關閉">✕</button></div>
+    <div class="sheet-head"><h2>{title}</h2><button class="x icon-btn" onClick={onClose} aria-label="關閉"><IconClose /></button></div>
     <div class="sheet-body">{children}</div></div></div>;
 }
 export function Donut({ value, label, sub, size = 74, color }: { value: number; label: string; sub?: string; size?: number; color?: string }) {

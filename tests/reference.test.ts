@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { normalizeBirth } from '../src/lib/input';
 import { buildZiwei, horoscope } from '../src/lib/ziwei';
-import { buildBazi, liunianList } from '../src/lib/bazi';
+import { buildBazi, mingGongOf, calcMingGua, xingyunOf, zizuoOf, xunkongOf, nayinOf, jieqiMonths, liunianList } from '../src/lib/bazi';
+import { tiaohouYongshen, analyzeBaziSchools } from '../src/lib/schools/bazi';
 
 // 驗證基準：站主本人命盤（萬象有序 App 截圖轉錄）1983-07-23 08:30 辰時 男
 const nb = normalizeBirth({ calendar: 'solar', year: 1983, month: 7, day: 23, hour: 8, minute: 30 });
@@ -79,7 +80,57 @@ describe('八字 (lunar-javascript) matches reference', () => {
     expect([bz.dayun[0].startAge, bz.dayun[0].endAge, bz.dayun[1].startAge, bz.dayun[1].endAge]).toEqual([6, 15, 16, 25]);
   });
   it('身宮甲子 胎元庚戌 胎息丁丑', () => { expect(bz.shenGong).toBe('甲子'); expect(bz.taiYuan).toBe('庚戌'); expect(bz.taiXi).toBe('丁丑'); });
-  it('八字命宮己未（中氣仍在夏至／午，午月辰時，《三命通會》心訣）', () => expect(bz.mingGong).toBe('己未'));
+  it('八字命宮預設節氣月為戊午', () => { expect(bz.mingGong).toBe('戊午'); expect(bz.mingGongJie).toBe('戊午'); expect(mingGongOf(bz, 'jie')).toBe('戊午'); });
+  it('同盤 08:30 尚未交大暑，中氣命宮同為戊午', () => expect(bz.mingGongZhongQi).toBe('戊午'));
+  it('命卦艮卦西四命、司令己土', () => {
+    expect(bz.mingGua).toBe('艮卦'); expect(bz.guaGroup).toBe('西四命');
+    expect(bz.renyuan).toMatch(/^己土用事/);
+    expect(calcMingGua(1983, 7, 23, 8, 30, '男')).toEqual(expect.objectContaining({ name: '艮卦', group: '西四命' }));
+  });
+  it('起運 5年1月8日22時，交運逢戊年立秋後24天', () => {
+    expect(bz.startYMDH).toEqual([5, 1, 8, 22]);
+    expect(bz.jiaoyunText).toMatch(/逢戊年/);
+    expect(bz.jiaoyunText).toMatch(/立秋後24天/);
+    expect(bz.startSolarHms.startsWith('1988-09-01 06:30')).toBe(true);
+  });
+  it('原局自坐 帝旺／冠帶／帝旺／衰（與地勢不同）', () => {
+    expect(bz.pillars.map((p) => zizuoOf(p.gan, p.zhi))).toEqual(['帝旺', '冠帶', '帝旺', '衰']);
+    expect(bz.pillars.map((p) => p.dishi)).toEqual(['臨官', '養', '帝旺', '墓']);
+  });
+  it('細盤參考：2018乙卯、2027丁未、小寒癸丑', () => {
+    const yun = '乙卯';
+    expect(xingyunOf('壬', '卯')).toBe('死');
+    expect(zizuoOf('乙', '卯')).toBe('臨官');
+    expect(xunkongOf('乙卯')).toBe('子丑');
+    expect(nayinOf('乙卯')).toBe('大溪水');
+    expect(xingyunOf('壬', '未')).toBe('養');
+    expect(zizuoOf('丁', '未')).toBe('冠帶');
+    expect(xunkongOf('丁未')).toBe('寅卯');
+    expect(nayinOf('丁未')).toBe('天河水');
+    const months = jieqiMonths(2027);
+    const xh = months.find((m) => m.jie === '小寒');
+    expect(xh?.gz).toBe('癸丑');
+    expect(xh?.dateLabel).toBe('1.6');
+    expect(xingyunOf('壬', '丑')).toBe('衰');
+    expect(zizuoOf('癸', '丑')).toBe('冠帶');
+    expect(xunkongOf('癸丑')).toBe('寅卯');
+    expect(nayinOf('癸丑')).toBe('桑柘木');
+  });
+  it('調候用神與扶抑用神可不同（六月壬水）', () => {
+    const th = tiaohouYongshen(bz)!;
+    expect(th.yong).toEqual(['辛', '甲', '癸']);
+    expect(bz.yongshen.favorable).toContain('金');
+    expect(bz.yongshen.favorable).toContain('水');
+    expect(bz.yongshen.unfavorable).toContain('木'); // 扶抑身弱忌食傷木，調候卻取甲
+    const bun = analyzeBaziSchools(bz, { dayunGz: '乙卯', yearGz: '丁未' });
+    expect(bun.schools.map((s) => s.id)).toEqual(['ziping', 'fuyi', 'tiao', 'mang', 'sanming']);
+    expect(bun.compare.title).toBe('各派異同');
+    const all = JSON.stringify(bun);
+    expect(all).toMatch(/調候/);
+    expect(all).toMatch(/扶抑/);
+    expect(bun.compare.paras.some((p) => (p.text || '').includes('並不一致') || (p.text || '').includes('不同') || (p.text || '').includes('分歧'))).toBe(true);
+  });
+
   it('合沖：五合甲己、子未害、子辰半合水、亥未拱木', () => {
     const d = bz.relations.map((r) => r.desc);
     expect(d).toContain('甲己合（化土）');

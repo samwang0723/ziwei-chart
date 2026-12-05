@@ -136,3 +136,51 @@ button.enter{display:block;width:100%;margin:8px 0;background:linear-gradient(90
 .sec{break-inside:avoid-page;border-color:#ccc}.report-hero{-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#000}.cite{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .sheet-bg{position:static;background:none}.sheet{max-height:none;box-shadow:none}.sheet-body{overflow:visible}.board{break-inside:avoid}}
 .rc-y{font-size:12px;opacity:.9;margin-top:2px}
+
+/* ===== icons & header ===== */
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0;line-height:0}
+.top .icon-btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.top .icon-btn:hover,.top .icon-btn:focus-visible{background:rgba(255,255,255,.12)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;white-space:nowrap}
+.logo-mark{display:block;flex:none;width:28px;height:28px;border-radius:50%;box-shadow:0 0 0 1px rgba(232,201,154,.35)}
+.more summary{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;list-style:none;padding:0;border:1px solid rgba(255,255,255,.35);border-radius:8px;color:#fff}
+.more summary::-webkit-details-marker{display:none}
+.x.icon-btn{border:none;background:transparent;color:var(--ink)}
+.dstrip-h{display:flex;align-items:center;gap:4px;justify-content:center}
+.dstrip-h .icon-btn{color:var(--ink);background:#fff;border-color:var(--line)}
+.dstrip-h .today{min-height:44px}
+.chev{display:inline-flex;align-items:center;gap:2px;color:var(--mute)}
+.back,.ractions button,.enter{display:inline-flex;align-items:center;gap:4px}
+.msel button{display:inline-flex;align-items:center;gap:2px;min-height:44px}
+.rc-go{display:flex;align-items:center;gap:2px;justify-content:flex-end}
+
+/* ===== schools ===== */
+.school-tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;-webkit-overflow-scrolling:touch}
+.school-tabs button{flex:none;padding:8px 12px;min-height:40px;border-radius:999px;font-size:13px}
+.school-tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.school-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 8px}
+.school-kicker{font-size:12px;color:var(--mute);line-height:1.55;margin-bottom:6px}
+.school-verdict{font-weight:700;line-height:1.55;margin-bottom:8px}
+.school-card .sec{margin:0}
+
+/* ===== 細盤 ===== */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
+.ming-seg{flex:1;min-width:220px}
+.fine-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.fine-table{min-width:520px}
+.fine-table th.hi,.fine-table td.hi{background:#f4e6d0}
+.fine-tools{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0;font-size:13px}
+.fine-tools .chk{display:inline-flex;align-items:center;gap:6px;color:var(--mute)}
+.info-line{display:flex;flex-direction:column;gap:4px;font-size:12.5px;line-height:1.7}
+.sel-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sel-h h4{margin:0}
+.today-btn{background:var(--ink);color:#fff;border-color:var(--ink);min-width:44px;min-height:36px;border-radius:999px}
+.chip-row{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;-webkit-overflow-scrolling:touch}
+.chip{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff;min-width:64px;min-height:44px}
+.chip.on{background:#3a2a22;color:#fff;border-color:#3a2a22}
+.chip-g{font-size:16px;font-weight:700}
+.chip-k,.chip-s,.chip-god{font-size:10.5px;opacity:.8}
+.chip.on .chip-s,.chip.on .chip-k,.chip.on .chip-god{opacity:.85}
+.notes .note-block{font-size:13.5px;line-height:1.7;margin:4px 0}
+.linkish{background:none;border:none;padding:0;color:var(--mute);display:inline-flex;align-items:center;gap:2px;min-height:auto}
+@media(min-width:700px){.fine-table{min-width:100%}}

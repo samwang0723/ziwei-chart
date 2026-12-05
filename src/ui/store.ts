@@ -1,5 +1,6 @@
 import type { Profile } from '../lib/input';
 import { uid } from '../lib/input';
+import type { MingGongMethod } from '../lib/bazi';
 const KEY = 'zw.profiles.v1', CUR = 'zw.current.v1';
 export function loadProfiles(): Profile[] { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } }
 export function saveProfiles(p: Profile[]) { localStorage.setItem(KEY, JSON.stringify(p)); }
@@ -16,3 +17,9 @@ export async function importJSON(file: File): Promise<Profile[]> {
   return arr.map((p) => ({ ...p, id: p.id || uid(), events: p.events || [] }));
 }
 export const DEMO: Profile = { id: 'demo-sam', name: '範例（1983-07-23 辰時）', gender: '男', calendar: 'solar', year: 1983, month: 7, day: 23, hour: 8, minute: 30, ziRule: 'zi23', timeIndexOverride: null, events: [] };
+
+const MG = 'zw.minggong.v1';
+export function loadMingGongMethod(): MingGongMethod {
+  try { return localStorage.getItem(MG) === 'zhongqi' ? 'zhongqi' : 'jie'; } catch { return 'jie'; }
+}
+export function saveMingGongMethod(m: MingGongMethod) { try { localStorage.setItem(MG, m); } catch { /* ignore */ } }

@@ -1,0 +1,15 @@
+import type { Section, Para } from '../analysis/types';
+export interface SchoolBlock {
+  id: string;
+  name: string;
+  method: string;
+  verdict: string;
+  tone?: 'good' | 'bad' | 'mixed' | 'info';
+  sections: Section[];
+}
+export interface SchoolBundle {
+  intro?: Section;
+  schools: SchoolBlock[];
+  compare: Section;
+}
+export const cmpTitle = '各派異同';

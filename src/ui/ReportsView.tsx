@@ -3,6 +3,8 @@ import type { ZChart } from '../lib/ziwei';
 import type { BaZi } from '../lib/bazi';
 import { natalReport, yearReport, decadeReport, marriageReport, type Report } from '../lib/reports';
 import { Sections } from './common';
+import { SchoolView } from './SchoolView';
+import { IconChevronLeft, IconChevronRight, IconPrinter, IconShare, IconBtn } from './icons';
 
 const CARDS = [
   { id: 'natal', title: '先天報告', sub: '先天命盤分析', g: 'linear-gradient(135deg,#ff9a8b,#ff6a88 55%,#ff99ac)' },
@@ -41,20 +43,21 @@ export function ReportsView({ c, bz, name }: { c: ZChart; bz: BaZi; name: string
     const decs = [...c.palaces].sort((a, b) => a.decadal[0] - b.decadal[0]).filter((p) => p.decadal[0] < 100);
     return <div class="report-page">
       <div class="report-hero" style={{ background: CARDS.find((x) => x.id === open)!.g }}>
-        <button class="back noprint" onClick={() => setOpen(null)}>‹ 返回</button>
+        <button class="back noprint" onClick={() => setOpen(null)}><IconChevronLeft size={18} /> 返回</button>
         <StarBadge star={rep.star} size={76} />
         <div><h2>{rep.title}</h2><p>{rep.subtitle}・{name}</p><p class="rmeta">{c.solarDate} {c.time}・{c.gender}・{c.fiveElements}</p></div>
-        <div class="ractions noprint"><button onClick={() => window.print()}>列印／存 PDF</button><button onClick={() => share(rep)}>分享</button></div>
+        <div class="ractions noprint"><button onClick={() => window.print()}><IconPrinter size={16} /> 列印／存 PDF</button><button onClick={() => share(rep)}><IconShare size={16} /> 分享</button></div>
       </div>
       {open === 'decade' && <div class="msel noprint">{decs.map((p) => <button key={p.index} class={p.index === dec ? 'on' : ''} onClick={() => setDec(p.index)}><b>{p.decadal[0]}-{p.decadal[1]}</b><small>{p.stem}{p.branch}</small></button>)}</div>}
       <Sections sections={rep.sections} openAll />
+      {rep.schools?.map((b, i) => <SchoolView key={i} bundle={b} openAll />)}
       <p class="note">本報告由規則引擎依命盤自動產生；古籍原文皆可在「說明」頁所列的公版文本中逐字查到，現代解說為本站整理。命理僅供參考。</p>
     </div>;
   }
   return <div class="reports">
     <div class="rgrid">{CARDS.map((x) => <button key={x.id} class="rcard" style={{ background: x.g }} onClick={() => setOpen(x.id)}>
       <StarBadge star={all[x.id].star} />
-      <div class="rc-t">{x.title}</div><div class="rc-s">{x.sub}</div><div class="rc-y">{x.id === 'thisyear' ? year : x.id === 'nextyear' ? year + 1 : x.id === 'decade' ? `${c.palaces[curDecade].decadal[0]}–${c.palaces[curDecade].decadal[1]}歲` : ''}</div><div class="rc-go">查看 ›</div>
+      <div class="rc-t">{x.title}</div><div class="rc-s">{x.sub}</div><div class="rc-y">{x.id === 'thisyear' ? year : x.id === 'nextyear' ? year + 1 : x.id === 'decade' ? `${c.palaces[curDecade].decadal[0]}–${c.palaces[curDecade].decadal[1]}歲` : ''}</div><div class="rc-go">查看 <IconChevronRight size={16} /></div>
     </button>)}</div>
   </div>;
 }

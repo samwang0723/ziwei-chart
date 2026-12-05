@@ -122,9 +122,107 @@ for (let i = 0; i < sm.length; i++) {
   sanming[m[1].trim()] = joined.split(/(?<=[。」”])/).filter(Boolean).slice(0, 30);
 }
 
-const out = { generatedFrom: 'sources/corpus/*.txt', starQA, mingStar, palaceStar, fu, ditian, ditianMisc, qiongtong, ziping, sanming };
+
+// ---------- 淵海子平 ----------
+const yhRaw = C('淵海子平').split(/\n(?=# )/);
+const yuanhai = {};
+for (const ch of yhRaw) {
+  const lines = ch.split('\n');
+  const title = lines[0].replace(/^#\s*/, '').trim();
+  if (!title) continue;
+  yuanhai[title] = lines.slice(1).map(tidy).filter((l) => l && (l.match(/[\u4e00-\u9fff]/g) || []).length >= 8).slice(0, 12);
+}
+
+// ---------- 神峰通考（獨立短標題分段） ----------
+const sfLines = C('神峰通考').split('\n');
+const shenfeng = {};
+let sfTitle = '敘';
+let sfBuf = [];
+const flushSf = () => {
+  const arr = sfBuf.map(tidy).filter((l) => l && (l.match(/[\u4e00-\u9fff]/g) || []).length >= 10);
+  if (arr.length) shenfeng[sfTitle] = arr.slice(0, 12);
+};
+for (const raw of sfLines) {
+  const t = raw.trim();
+  if (t && t.length <= 16 && /[說類論法]$/.test(t) && !/[，。；：]/.test(t)) { flushSf(); sfTitle = t; sfBuf = []; continue; }
+  sfBuf.push(raw);
+}
+flushSf();
+
+// ---------- 任鐵樵《滴天髓闡微》分段（任氏曰） ----------
+const ditianRen = {};
+const REN_KEYS = { 體用: '十三、體用', 月令: '十五、月令', 衰旺: '十七、衰旺', 中和: '十八、中和', 通關: '二十、通關', 官殺: '二十一、官殺', 傷官: '二十二、傷官', 歲運: '二十八、歲運' };
+for (const [key, head] of Object.entries(REN_KEYS)) {
+  const i = dt.findIndex((l) => l.includes(head));
+  if (i < 0) continue;
+  let j = i + 1;
+  const body = [];
+  while (j < dt.length && !/^===/.test(dt[j])) { body.push(dt[j]); j++; }
+  const verse = tidy(body.find((l) => l && !l.startsWith('原注') && !l.startsWith('任氏') && !/^[甲乙丙丁戊己庚辛壬癸]{1,4}$/.test(tidy(l))) || '');
+  const ri = body.findIndex((l) => /任氏[曰日]/.test(l));
+  let ren = '';
+  if (ri >= 0) {
+    const acc = [];
+    for (let k = ri; k < body.length && acc.join('').length < 280; k++) {
+      const l = tidy(body[k]); if (!l) { if (acc.length) break; continue; }
+      if (k > ri && /^任氏/.test(l)) break;
+      acc.push(l);
+    }
+    ren = acc.join('');
+  }
+  ditianRen[key] = { verse, ren: ren.replace(/^任氏[曰日][：:;；]?/, '') };
+}
+
+// ---------- 窮通寶鑑調候用神（取「N月X水，專用／先…」撮要句） ----------
+const tiaohou = {};
+const MONTH_KEYS = ['正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+const yongFrom = (text) => {
+  const stems = [];
+  const add = (s) => { if (s && !stems.includes(s)) stems.push(s); };
+  for (const m of text.matchAll(/專用([甲乙丙丁戊己庚辛壬癸])/g)) add(m[1]);
+  for (const m of text.matchAll(/先用([甲乙丙丁戊己庚辛壬癸])/g)) add(m[1]);
+  for (const m of text.matchAll(/先([甲乙丙丁戊己庚辛壬癸])後([甲乙丙丁戊己庚辛壬癸])/g)) { add(m[1]); add(m[2]); }
+  for (const m of text.matchAll(/次(?:用|取)([甲乙丙丁戊己庚辛壬癸])/g)) add(m[1]);
+  for (const m of text.matchAll(/([甲乙丙丁戊己庚辛壬癸][金木水火土])為佐/g)) add(m[1][0]);
+  return stems;
+};
+for (const s of STEMS) {
+  tiaohou[s] = {};
+  for (let m = 1; m <= 12; m++) {
+    const key = `${MONTH_KEYS[m - 1]}${s}`;
+    const all = [];
+    let from = 0;
+    for (;;) {
+      const idx = qt.findIndex((l, i) => i >= from && tidy(l).startsWith(key));
+      if (idx < 0) break;
+      all.push(idx); from = idx + 1;
+    }
+    // take the first heading in the stem's own month essay (skip tables later)
+    const start = all[0];
+    if (start == null) continue;
+    const nextKey = m < 12 ? `${MONTH_KEYS[m]}${s}` : null;
+    let end = qt.length;
+    for (let k = start + 1; k < qt.length; k++) {
+      const t = tidy(qt[k]);
+      if (nextKey && t.startsWith(nextKey)) { end = k; break; }
+      if (/^===\s*/.test(qt[k]) && k > start + 1) { end = k; break; }
+      if (m === 12 && /^===/.test(qt[k]) && k > start + 1) { end = k; break; }
+    }
+    const chunk = qt.slice(start, end).map(tidy).filter(Boolean).join('');
+    const sents = chunk.split(/(?<=[。])/).filter((x) => x.startsWith(key) && /專用|先用|先.|次用|次取/.test(x));
+    const pick = (sents.sort((a, b) => a.length - b.length)[0]) || chunk.split(/(?<=[。])/)[0] || '';
+    tiaohou[s][m] = { yong: yongFrom(pick), text: pick.slice(0, 180) };
+  }
+}
+
+// ---------- 李虛中命書、玉照定真經（取可引用長句） ----------
+const sentSplit = (t) => t.replace(/[ \t\u3000]+/g, '').split(/(?<=[。])/).filter((x) => (x.match(/[\u4e00-\u9fff]/g) || []).length >= 16).slice(0, 40);
+const lizhong = sentSplit(C('李虛中命書'));
+const yuzhao = sentSplit(C('玉照定真經').replace(/〈注云/g, '注云').replace(/〉/g, '。'));
+
+const out = { generatedFrom: 'sources/corpus/*.txt', starQA, mingStar, palaceStar, fu, ditian, ditianMisc, qiongtong, ziping, sanming, yuanhai, shenfeng, ditianRen, tiaohou, lizhong, yuzhao };
 fs.writeFileSync(new URL('../src/kb/classics.json', import.meta.url), JSON.stringify(out));
-console.log('stars QA', Object.keys(starQA).length, 'mingStar', Object.keys(mingStar).length, 'palaces', Object.keys(palaceStar).length, 'qt', Object.values(qiongtong).map((x) => Object.keys(x).length).join(','), 'zp', Object.keys(ziping).length, 'sm', Object.keys(sanming).length, 'bytes', JSON.stringify(out).length);
+console.log('stars QA', Object.keys(starQA).length, 'mingStar', Object.keys(mingStar).length, 'palaces', Object.keys(palaceStar).length, 'qt', Object.values(qiongtong).map((x) => Object.keys(x).length).join(','), 'zp', Object.keys(ziping).length, 'sm', Object.keys(sanming).length, 'yh', Object.keys(yuanhai).length, 'sf', Object.keys(shenfeng).length, 'th', tiaohou['壬']?.[6], 'bytes', JSON.stringify(out).length);
 console.log(JSON.stringify(ditianMisc).slice(0, 600));
 console.log(Object.keys(mingStar).join(' '));
 console.log(JSON.stringify(mingStar['天同']).slice(0, 800));

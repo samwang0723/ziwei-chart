@@ -1,0 +1,17 @@
+{
+  "name": "紫微八字",
+  "short_name": "紫微八字",
+  "description": "紫微斗數與八字命盤、細盤與分派分析",
+  "start_url": "/ziwei-chart/",
+  "scope": "/ziwei-chart/",
+  "display": "standalone",
+  "background_color": "#4A2C22",
+  "theme_color": "#4A2C22",
+  "lang": "zh-Hant-TW",
+  "icons": [
+    { "src": "./favicon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any" },
+    { "src": "./apple-touch-icon.png", "type": "image/png", "sizes": "180x180", "purpose": "any" },
+    { "src": "./icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "./icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" }
+  ]
+}

@@ -65,15 +65,21 @@ describe('報告', () => {
 
 describe('中氣命宮', () => {
   const qiZhi = (y: number, m: number, d: number, h: number, mi: number) => zhongQiMonthZhi(Solar.fromYmdHms(y, m, d, h, mi, 0).getLunar());
-  it('1983-07-23 08:30 尚未交大暑，中氣月為午', () => expect(qiZhi(1983, 7, 23, 8, 30)).toBe('午'));
-  it('1983-07-23 18:05 已交大暑，中氣月為未', () => expect(qiZhi(1983, 7, 23, 18, 5)).toBe('未'));
-  it('午月辰時五虎遁為己未，未月辰時為戊午', () => {
+  it('1983-07-23 08:30 尚未交大暑，中氣月為未', () => expect(qiZhi(1983, 7, 23, 8, 30)).toBe('未'));
+  it('1983-07-23 18:05 已交大暑，中氣月為申', () => expect(qiZhi(1983, 7, 23, 18, 5)).toBe('申'));
+  it('午月辰時五虎遁為己未，未月辰時為戊午，申月辰時為丁巳', () => {
     expect(calcMingGong('癸', '午', '辰')).toBe('己未');
     expect(calcMingGong('癸', '未', '辰')).toBe('戊午');
+    expect(calcMingGong('癸', '申', '辰')).toBe('丁巳');
   });
-  it('1983-07-24 08:30（大暑後、立秋前）命宮戊午', () => expect(buildBazi(1983, 7, 24, 8, 30, '男').mingGong).toBe('戊午'));
-  it('1985-03-12 17:30 未交春分，中氣月寅、命宮壬午', () => {
-    expect(qiZhi(1985, 3, 12, 17, 30)).toBe('寅');
-    expect(buildBazi(1985, 3, 12, 17, 30, '男').mingGong).toBe('壬午');
+  it('1983-07-23 08:30 節氣與中氣命宮皆戊午', () => {
+    const b = buildBazi(1983, 7, 23, 8, 30, '男');
+    expect(b.mingGongJie).toBe('戊午');
+    expect(b.mingGongZhongQi).toBe('戊午');
+  });
+  it('1983-07-24 08:30（大暑後、立秋前、仍辰時）：節氣命宮戊午，中氣丁巳', () => {
+    const next = buildBazi(1983, 7, 24, 8, 30, '男');
+    expect(next.mingGong).toBe('戊午');
+    expect(next.mingGongZhongQi).toBe('丁巳');
   });
 });

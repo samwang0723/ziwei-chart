@@ -4,6 +4,7 @@ import type { BaZi } from '../lib/bazi';
 import { fortune, weekDays, dominantText, type CatKey, type CatResult, type FortuneResult } from '../lib/fortune';
 import { LUNAR_MONTH_CN } from '../lib/consts';
 import { Donut, CiteBox } from './common';
+import { IconBtn, IconChevronLeft, IconChevronRight, IconChevronDown, IconChevronUp } from './icons';
 import L from 'lunar-javascript';
 const { Solar } = L as any;
 
@@ -32,7 +33,7 @@ function DateStrip({ base, setBase }: { base: string; setBase: (s: string) => vo
   const days = weekDays(base);
   const [y, m] = base.split('-');
   return <div class="dstrip">
-    <div class="dstrip-h"><button onClick={() => setBase(shift(base, -7))}>‹</button><span>{y}年{m}月</span><button onClick={() => setBase(shift(base, 7))}>›</button><button class="today" onClick={() => setBase(ymd(new Date()))}>今天</button></div>
+    <div class="dstrip-h"><IconBtn label="上一週" onClick={() => setBase(shift(base, -7))}><IconChevronLeft /></IconBtn><span>{y}年{m}月</span><IconBtn label="下一週" onClick={() => setBase(shift(base, 7))}><IconChevronRight /></IconBtn><button class="today" onClick={() => setBase(ymd(new Date()))}>今天</button></div>
     <div class="dstrip-days">{days.map((d) => <button key={d.date} class={d.date === base ? 'on' : ''} onClick={() => setBase(d.date)}><small>{d.wd}</small><b>{d.md.split('.')[1]}</b><small class={d.fest ? 'fest' : ''}>{d.fest || d.lunar}</small></button>)}</div>
   </div>;
 }
@@ -45,7 +46,7 @@ function CatCard({ r, title }: { r: CatResult; title?: string }) {
       <span class="cc-t">{title ?? r.key}</span>
       <span class={`elabel t-${r.tone}`}>{r.label}</span>
       <span class="cc-r">{r.rating}・{r.score}</span>
-      <span class="chev">{open ? '▾' : '為什麼？▸'}</span>
+      <span class="chev">{open ? <IconChevronUp size={16} /> : <>為什麼？<IconChevronDown size={16} /></>}</span>
     </div>
     <p class="cc-s">{r.summary}</p>
     {open && <div class="factors">
@@ -99,9 +100,9 @@ function MonthPanel({ c, bz, date, onEnter }: { c: ZChart; bz: BaZi; date: strin
   const list = useMemo(() => Array.from({ length: 12 }, (_, i) => fortune(c, bz, 'month', { year: ly, lunarMonth: i + 1 }, ['總運'])), [c, bz, ly]);
   return <div class="fpanel">
     <div class="fhead"><h3>{ly}年 農曆{LUNAR_MONTH_CN[lm - 1]}（{r.range}）</h3><span>流月 {r.gz}</span></div>
-    <div class="msel"><button onClick={() => setLy(ly - 1)}>‹{ly - 1}</button>{list.map((x, i) => <button key={i} class={i + 1 === lm ? 'on' : ''} onClick={() => setLm(i + 1)}><b>{LUNAR_MONTH_CN[i]}</b><small>{x.range}</small></button>)}<button onClick={() => setLy(ly + 1)}>{ly + 1}›</button></div>
+    <div class="msel"><button onClick={() => setLy(ly - 1)} aria-label="上一年"><IconChevronLeft size={16} />{ly - 1}</button>{list.map((x, i) => <button key={i} class={i + 1 === lm ? 'on' : ''} onClick={() => setLm(i + 1)}><b>{LUNAR_MONTH_CN[i]}</b><small>{x.range}</small></button>)}<button onClick={() => setLy(ly + 1)} aria-label="下一年">{ly + 1}<IconChevronRight size={16} /></button></div>
     <Donuts r={r} />
-    <button class="enter" onClick={() => onEnter({ year: ly, month: lm })}>進入流月盤 ›</button>
+    <button class="enter" onClick={() => onEnter({ year: ly, month: lm })}>進入流月盤 <IconChevronRight size={16} /></button>
     <p class="dom">本月{dominantText(r)}</p>
     {r.cats.map((x) => <CatCard key={x.key} r={x} />)}
   </div>;
@@ -116,7 +117,7 @@ function YearPanel({ c, bz, date, onEnter }: { c: ZChart; bz: BaZi; date: string
     <div class="msel">{[y0 - 2, y0 - 1, y0, y0 + 1, y0 + 2].map((x) => <button key={x} class={x === y ? 'on' : ''} onClick={() => setY(x)}><b>{x}</b></button>)}</div>
     <div class="fhead"><h3>{y}年（農曆 {r.range}）</h3><span>流年 {r.gz}</span></div>
     <div class="donuts nine">{r.cats.map((x) => <Donut key={x.key} value={x.score} label={x.key} sub={x.rating} size={68} />)}</div>
-    <button class="enter" onClick={() => onEnter({ year: y })}>進入流年盤 ›</button>
+    <button class="enter" onClick={() => onEnter({ year: y })}>進入流年盤 <IconChevronRight size={16} /></button>
     <p class="dom">{dominantText(r)}</p>
     {r.cats.map((x) => <CatCard key={x.key} r={x} />)}
   </div>;
@@ -134,7 +135,7 @@ function DecadePanel({ c, bz, onEnter }: { c: ZChart; bz: BaZi; onEnter: (t: any
     <div class="carousel">{decs.map((d, k) => <button key={k} class={k === i ? 'on' : ''} onClick={() => setI(k)}><b>第{NUM[k] ?? k + 1}大運</b><small>{birthY + d.decadal[0] - 1}-{birthY + d.decadal[1] - 1}</small><small>{d.stem}{d.branch}・{d.name}</small></button>)}</div>
     <div class="fhead"><h3>{r.title}（{r.range}）</h3><span>大限 {r.gz}</span></div>
     <Donuts r={r} />
-    <button class="enter" onClick={() => onEnter({ decade: p.index })}>進入大運盤 ›</button>
+    <button class="enter" onClick={() => onEnter({ decade: p.index })}>進入大運盤 <IconChevronRight size={16} /></button>
     <div class="catcard"><div class="cc-h"><span class="cc-t">十年總結</span></div><p class="cc-s">{dominantText(r)}這十年以「{p.name}」為大限命宮。{r.cats.map((x) => `${x.key}${x.rating}`).join('、')}。最大的正面力量是「{r.cats.flatMap((x) => x.factors).filter((f) => f.value > 0).sort((a, b) => b.value - a.value)[0]?.label ?? '—'}」，最需要留意的是「{r.cats.flatMap((x) => x.factors).filter((f) => f.value < 0).sort((a, b) => a.value - b.value)[0]?.label ?? '—'}」。</p></div>
     {r.cats.map((x) => <CatCard key={x.key} r={x} />)}
   </div>;

@@ -8,6 +8,7 @@ import { loadProfiles, saveProfiles, loadCurrent, saveCurrent, exportJSON, impor
 import type { Sel, Layers } from './ChartView';
 import { ProfileForm } from './ProfileForm';
 import { Sheet } from './common';
+import { LogoMark, IconBtn, IconEdit, IconPlus, IconMore } from './icons';
 import L from 'lunar-javascript';
 const { Lunar } = L as any;
 
@@ -49,11 +50,11 @@ const update = (np: Profile) => setProfiles(profiles.map((x) => (x.id === np.id 
 
   return <div class="app">
     <header class="top noprint">
-      <div class="brand">☯ 紫微八字</div>
+      <div class="brand"><LogoMark size={28} /><span>紫微八字</span></div>
       <select class="psel" value={p.id} onChange={(e: any) => setCur(e.target.value)}>{profiles.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
-      <button onClick={() => setEditing(p)} title="編輯">✎</button>
-      <button onClick={() => setEditing('new')} title="新增命盤">＋</button>
-      <details class="more"><summary>⋯</summary><div class="menu">
+      <IconBtn label="編輯命盤" onClick={() => setEditing(p)}><IconEdit /></IconBtn>
+      <IconBtn label="新增命盤" onClick={() => setEditing('new')}><IconPlus /></IconBtn>
+      <details class="more"><summary aria-label="更多"><IconMore /></summary><div class="menu">
         <button onClick={() => exportJSON(profiles)}>匯出 JSON</button>
         <label class="btnlike">匯入 JSON<input type="file" accept="application/json" hidden onChange={async (e: any) => { try { const arr = await importJSON(e.target.files[0]); const ids = new Set(profiles.map((x) => x.id)); setProfiles([...profiles, ...arr.filter((x) => !ids.has(x.id))]); alert(`已匯入 ${arr.length} 筆`); } catch (err: any) { alert('匯入失敗：' + err.message); } }} /></label>
         {profiles.length > 1 && <button class="danger" onClick={() => { if (confirm(`刪除「${p.name}」？`)) { const rest = profiles.filter((x) => x.id !== p.id); setProfiles(rest); setCur(rest[0].id); } }}>刪除此命盤</button>}

@@ -20,13 +20,28 @@ const fonts = await pg.evaluate(() => {
 console.log('FONTS', JSON.stringify(fonts));
 const loaded = await pg.evaluate(() => [...document.fonts].filter((f) => f.family.includes('Iansui') && f.status === 'loaded').map((f) => f.family + ' ' + f.weight + ' ' + f.status));
 console.log('LOADED_IANSUI', JSON.stringify(loaded));
+await pg.locator('header.top').screenshot({ path: `${OUT}/00-header.png` }); console.log('saved 00-header');
 await shot('01-fortune-today', true);
 for (const [t, n] of [['周運', '02-fortune-week'], ['月運', '03-fortune-month'], ['年運', '04-fortune-year'], ['大運', '05-fortune-decade']]) { await pg.locator('.ftabs button', { hasText: t }).click(); await shot(n, true); }
 await tab('紫微'); await pg.waitForSelector('.board'); await shot('06-chart', true);
 await pg.locator('.cell.ming').click(); await pg.waitForSelector('.sheet'); await shot('07-palace-analysis');
 await pg.locator('.sheet-body').evaluate((e) => e.scrollTop = 900); await shot('08-palace-analysis-scrolled');
 await pg.locator('.sheet .x').first().click();
-await tab('八字'); await shot('09-bazi', true);
+await tab('八字');
+await pg.waitForSelector('.fine-table, .pillars');
+await pg.waitForTimeout(400);
+// 乙卯大運、2027 流年、小寒
+const yun = pg.locator('.chip-row').first().locator('button', { hasText: '乙卯' });
+if (await yun.count()) await yun.first().click();
+const yr = pg.locator('.chip', { hasText: '2027' });
+if (await yr.count()) await yr.first().click();
+const xh = pg.locator('.chip', { hasText: '小寒' });
+if (await xh.count()) await xh.first().click();
+await shot('09-bazi', true);
+await pg.locator('.notes, .schools').first().scrollIntoViewIfNeeded();
+await shot('14-bazi-fine-notes', true);
+const tiao = pg.locator('.school-tabs button', { hasText: '調候' });
+if (await tiao.count()) { await tiao.click(); await shot('15-bazi-schools', true); }
 await tab('報告'); await shot('10-reports');
 await pg.locator('.rcard').first().click(); await shot('11-report-natal');
 await pg.locator('.back').click(); await pg.locator('.rcard', { hasText: '姻緣' }).click(); await shot('12-report-marriage', true);

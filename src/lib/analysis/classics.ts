@@ -47,3 +47,32 @@ export function fuSentence(fu: string, keyword: string): Cite[] {
   const hit = sents.find((s) => s.includes(keyword));
   return hit ? [{ book: '紫微斗數全書', chapter: fu, text: hit.trim() }] : [];
 }
+
+export function yuanhai(chapter: string, n = 1): Cite[] {
+  const key = Object.keys(K.yuanhai || {}).find((k) => k.replace(/\s/g, '').includes(chapter.replace(/\s/g, '')));
+  if (!key) return [];
+  return K.yuanhai[key].slice(0, n).map((text: string) => ({ book: '淵海子平', chapter: key, text }));
+}
+export function shenfeng(chapter: string, n = 1): Cite[] {
+  const key = Object.keys(K.shenfeng || {}).find((k) => k.replace(/\s/g, '').includes(chapter.replace(/\s/g, '')));
+  if (!key) return [];
+  return K.shenfeng[key].slice(0, n).map((text: string) => ({ book: '神峰通考', chapter: key, text }));
+}
+export function ditianRen(key: string): Cite[] {
+  const o = K.ditianRen?.[key]; if (!o) return [];
+  const out: Cite[] = [];
+  if (o.verse) out.push({ book: '滴天髓闡微', chapter: key, text: o.verse });
+  if (o.ren) out.push({ book: '滴天髓闡微', chapter: `${key}・任鐵樵注`, text: o.ren });
+  return out;
+}
+export function tiaohouOf(stem: string, month: number): { yong: string[]; text: string } | undefined {
+  return K.tiaohou?.[stem]?.[month];
+}
+export function lizhong(keyword: string): Cite[] {
+  const hit = (K.lizhong || []).find((t: string) => t.includes(keyword));
+  return hit ? [{ book: '李虛中命書', chapter: '四庫全書本', text: hit.slice(0, 180) }] : [];
+}
+export function yuzhao(keyword: string): Cite[] {
+  const hit = (K.yuzhao || []).find((t: string) => t.includes(keyword));
+  return hit ? [{ book: '玉照定真經', chapter: '四庫全書本', text: hit.slice(0, 180) }] : [];
+}
