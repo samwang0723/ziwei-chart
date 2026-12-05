@@ -7,7 +7,7 @@ body{margin:0}button{font:inherit;color:inherit;cursor:pointer;background:#fff;b
 button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}button.danger{color:#c0392b}a{color:var(--acc)}
 input,select{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);min-width:0}
 .app{max-width:1400px;margin:0 auto;padding-bottom:30px}
-.top{position:sticky;top:0;z-index:20;display:flex;gap:6px;align-items:center;padding:8px 10px;background:#4a2c22;color:#fff;padding-top:max(8px,env(safe-area-inset-top))}
+.top{position:sticky;top:0;z-index:20;display:flex;gap:6px;align-items:center;padding:8px 10px;background:#54141c;color:#fff;padding-top:max(8px,env(safe-area-inset-top))}
 .top button{background:transparent;color:#fff;border-color:rgba(255,255,255,.35);padding:4px 10px}
 .brand{font-weight:700;white-space:nowrap}.psel{flex:1;max-width:320px;padding:5px}
 .more{position:relative}.more summary{list-style:none;cursor:pointer;padding:4px 10px;border:1px solid rgba(255,255,255,.35);border-radius:8px}.more summary::-webkit-details-marker{display:none}
@@ -147,7 +147,7 @@ button.enter{display:block;width:100%;margin:8px 0;background:linear-gradient(90
 .top .icon-btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
 .top .icon-btn:hover,.top .icon-btn:focus-visible{background:rgba(255,255,255,.12)}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;white-space:nowrap}
-.logo-mark{display:block;flex:none;width:28px;height:28px;border-radius:50%;box-shadow:0 0 0 1px rgba(232,201,154,.35)}
+.logo-mark{display:block;flex:none;width:28px;height:28px;border-radius:6px;box-shadow:0 0 0 1px rgba(227,199,126,.4)}
 .more summary{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;list-style:none;padding:0;border:1px solid rgba(255,255,255,.35);border-radius:8px;color:#fff}
 .more summary::-webkit-details-marker{display:none}
 .x.icon-btn{border:none;background:transparent;color:var(--ink)}

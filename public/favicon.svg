@@ -1,41 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="紫微八字">
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="紫微八字">
   <defs>
-    <linearGradient id="gold" x1="10" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#F6E3C0"/>
-      <stop offset="1" stop-color="#D4A45A"/>
+    <linearGradient id="gold" x1="0.3" y1="0.05" x2="0.75" y2="1">
+      <stop offset="0" stop-color="#E3C77E"/>
+      <stop offset="0.55" stop-color="#D1B066"/>
+      <stop offset="1" stop-color="#C9A45C"/>
     </linearGradient>
-    <radialGradient id="glow" cx="50%" cy="22%" r="55%">
-      <stop offset="0" stop-color="#F8E7C2" stop-opacity=".9"/>
-      <stop offset="1" stop-color="#F8E7C2" stop-opacity="0"/>
+    <radialGradient id="field" cx="50%" cy="40%" r="74%">
+      <stop offset="0" stop-color="#7A1A2A"/>
+      <stop offset="0.65" stop-color="#6E1424"/>
+      <stop offset="1" stop-color="#4C0E18"/>
     </radialGradient>
+    <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="11" result="n"/>
+      <feComponentTransfer in="n" result="a"><feFuncA type="linear" slope="0.08"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" in2="a" mode="multiply"/>
+    </filter>
   </defs>
-  <circle cx="32" cy="32" r="30" fill="#4A2C22"/>
-  <circle cx="32" cy="32" r="27.6" stroke="url(#gold)" stroke-width="1.4"/>
-  <circle cx="32" cy="32" r="25.2" stroke="#E8C99A" stroke-width=".4" opacity=".45"/>
-  <!-- small taiji -->
-  <g transform="translate(32 36) scale(0.72)" opacity=".95">
-    <path d="M0-12A12 12 0 0 1 0 12A6 6 0 0 0 0 0A6 6 0 0 1 0-12Z" fill="#F3DEC0"/>
-    <path d="M0-12A12 12 0 0 0 0 12A6 6 0 0 1 0 0A6 6 0 0 0 0-12Z" fill="#6B3A2C"/>
-    <circle cy="-6" r="2.15" fill="#6B3A2C"/>
-    <circle cy="6" r="2.15" fill="#F3DEC0"/>
+  <rect width="512" height="512" fill="url(#field)" filter="url(#grain)"/>
+  
+  <g fill="none" stroke="url(#gold)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 亼：入（圓角Λ）＋一（短橫浮在兩腳之間，靠近屋頂下方留出空隙） -->
+    <path d="M 116 236 L 256 102 L 396 236"/>
+    <path d="M 202 200 L 310 200"/>
+    <!-- 口 -->
+    <rect x="114" y="292" width="118" height="126" rx="26"/>
+    <!-- 卩：右上圓環＋豎筆下垂、末端微向左（跪坐之形） -->
+    <rect x="302" y="292" width="108" height="108" rx="30"/>
+    <path d="M 302 360 L 302 430 Q 302 444 286 448"/>
   </g>
-  <!-- Beidou (big dipper), pointers toward the pole star -->
-  <g fill="#F6E3C0">
-    <!-- handle -->
-    <circle cx="16.5" cy="38" r="1.15"/>
-    <circle cx="21.5" cy="33.5" r="1.15"/>
-    <circle cx="26.2" cy="29.2" r="1.2"/>
-    <!-- bowl -->
-    <circle cx="32.2" cy="27.4" r="1.25"/>
-    <circle cx="37.6" cy="29.8" r="1.2"/>
-    <circle cx="39.4" cy="23.6" r="1.3"/>
-    <circle cx="33.6" cy="21.2" r="1.35"/>
-  </g>
-  <path d="M16.5 38 L21.5 33.5 L26.2 29.2 L32.2 27.4 L37.6 29.8 L39.4 23.6 L33.6 21.2" stroke="#E8C99A" stroke-width=".7" stroke-linejoin="round" opacity=".75"/>
-  <!-- pointer line toward 紫微 -->
-  <path d="M33.6 21.2 L32 13.6" stroke="#E8C99A" stroke-width=".45" stroke-dasharray="1.2 1.1" opacity=".7"/>
-  <!-- 紫微 pole star -->
-  <circle cx="32" cy="11.2" r="8" fill="url(#glow)"/>
-  <path d="M32 5.2 L33.15 9.35 L37.5 9.35 L34 11.95 L35.25 16.2 L32 13.5 L28.75 16.2 L30 11.95 L26.5 9.35 L30.85 9.35 Z" fill="url(#gold)"/>
-  <circle cx="32" cy="11.2" r="1.05" fill="#FFF8E8"/>
 </svg>

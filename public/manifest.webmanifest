@@ -5,13 +5,15 @@
   "start_url": "/ziwei-chart/",
   "scope": "/ziwei-chart/",
   "display": "standalone",
-  "background_color": "#4A2C22",
-  "theme_color": "#4A2C22",
+  "background_color": "#4C0E18",
+  "theme_color": "#54141C",
   "lang": "zh-Hant-TW",
   "icons": [
     { "src": "./favicon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any" },
     { "src": "./apple-touch-icon.png", "type": "image/png", "sizes": "180x180", "purpose": "any" },
     { "src": "./icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
-    { "src": "./icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" }
+    { "src": "./icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "./icon-192-maskable.png", "type": "image/png", "sizes": "192x192", "purpose": "maskable" },
+    { "src": "./icon-512-maskable.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
   ]
 }
