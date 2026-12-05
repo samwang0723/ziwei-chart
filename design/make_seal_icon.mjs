@@ -1,88 +1,71 @@
-/** Geometric small-seal 命, gold on burgundy, full-bleed. Hand-drawn monoline. */
+/**
+ * App icon: Wikimedia Commons File:命-seal.svg (Ancient Chinese characters
+ * project, Shuowen seal 命). Public domain (PD-ancient-script). The glyph
+ * path is used as-is; only scaled and centered. Gold fill on burgundy field.
+ */
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const OUT_PUB = 'public';
+const SRC = 'design/icons/ming-seal-source.svg';
 
-// ViewBox 512. Glyph ~72% tall, aspect ~0.655 (File:命-seal.svg).
-// Monoline 4–5% of width. Gold gradient is userSpaceOnUse so a straight
-// 「一」 (zero-height bbox) still paints.
-const SW = 24;       // 24/512 ≈ 4.7%
-const SW_SM = 28;    // slightly bolder at 32px favicon
+// Path-space bbox of the official <path>, measured in Chromium (getBBox).
+const BBOX = { x: 64.02031707763672, y: 766.7455444335938, w: 175.00509643554688, h: 266.30474853515625 };
+const TARGET_H = 512 * 0.73; // 70–75% of the icon
+const SCALE = TARGET_H / BBOX.h;
+const CX = BBOX.x + BBOX.w / 2;
+const CY = BBOX.y + BBOX.h / 2;
 
-function glyph(sw) {
-  const H = 368, W = Math.round(H * 0.655); // 241
-  const X0 = (512 - W) / 2, Y0 = (512 - H) / 2;
-  const x = (u) => +(X0 + u * W).toFixed(2);
-  const y = (v) => +(Y0 + v * H).toFixed(2);
+const src = fs.readFileSync(SRC, 'utf8');
+const dm = src.match(/<path[^>]*\sd="([^"]+)"/);
+if (!dm) throw new Error('no path in ' + SRC);
+const D = dm[1];
 
-  // 亼: wide peaked 人, long gently outward-bowing diagonals
-  const roof = `M ${x(0.015)} ${y(0.445)} Q ${x(0.20)} ${y(0.20)} ${x(0.50)} ${y(0.00)} Q ${x(0.80)} ${y(0.185)} ${x(0.985)} ${y(0.415)}`;
-
-  // 一: short bar high under the apex, clear air above, below, and at the sides
-  const bar = `M ${x(0.325)} ${y(0.300)} L ${x(0.640)} ${y(0.300)}`;
-
-  // 口: small, left, mid-height, slightly tall rounded rectangle (not a pill)
-  const kx = x(0.155), ky = y(0.450), kw = +(0.268 * W).toFixed(2), kh = +(0.250 * H).toFixed(2);
-  const kou = `<rect x="${kx}" y="${ky}" width="${kw}" height="${kh}" rx="12"/>`;
-
-  // 卩: vertical stem with a top that bends right into a taller bowl,
-  // long descending stem, slight bottom curl. Bowl sits clearly to the
-  // right of 口, with a gap, so the two cannot read as matching “op”.
-  const sx = x(0.655);
-  const top = y(0.450);
-  const jie = [
-    // stem + curl
-    `M ${sx} ${top}`,
-    `L ${x(0.705)} ${y(0.93)}`,
-    `Q ${x(0.715)} ${y(0.995)} ${x(0.645)} ${y(0.995)}`,
-    // bowl: flatter top, more vertical right side (seal 卩, not a typographic P)
-    `M ${sx} ${top}`,
-    `C ${x(0.76)} ${y(0.438)} ${x(0.86)} ${y(0.448)} ${x(0.885)} ${y(0.520)}`,
-    `C ${x(0.905)} ${y(0.575)} ${x(0.890)} ${y(0.620)} ${x(0.810)} ${y(0.640)}`,
-    `C ${x(0.735)} ${y(0.655)} ${x(0.675)} ${y(0.638)} ${sx} ${y(0.615)}`,
-  ].join(' ');
-
-  return `
-  <g fill="none" stroke="url(#gold)" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">
-    <path d="${roof}"/>
-    <path d="${bar}"/>
-    ${kou}
-    <path d="${jie}"/>
-  </g>`;
-}
-
-const svgOf = (sw) => `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="紫微八字">
-  <defs>
-    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="140" y1="70" x2="380" y2="450">
-      <stop offset="0" stop-color="#E3C77E"/>
-      <stop offset="0.55" stop-color="#D1B066"/>
-      <stop offset="1" stop-color="#C9A45C"/>
-    </linearGradient>
+const field = `
     <radialGradient id="field" cx="50%" cy="40%" r="74%">
       <stop offset="0" stop-color="#7A1A2A"/>
       <stop offset="0.65" stop-color="#6E1424"/>
       <stop offset="1" stop-color="#4C0E18"/>
     </radialGradient>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="140" y1="70" x2="380" y2="450">
+      <stop offset="0" stop-color="#E3C77E"/>
+      <stop offset="0.55" stop-color="#D1B066"/>
+      <stop offset="1" stop-color="#C9A45C"/>
+    </linearGradient>
     <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="11" result="n"/>
       <feComponentTransfer in="n" result="a"><feFuncA type="linear" slope="0.08"/></feComponentTransfer>
       <feBlend in="SourceGraphic" in2="a" mode="multiply"/>
-    </filter>
+    </filter>`;
+
+function svgOf({ outline = 0 } = {}) {
+  const stroke = outline > 0
+    ? ` stroke="url(#gold)" stroke-width="${outline}" stroke-linejoin="round" paint-order="stroke fill"`
+    : '';
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="紫微八字">
+  <!-- Glyph path from Wikimedia Commons File:命-seal.svg
+       (Ancient Chinese characters project, Shuowen seal). Public domain
+       (PD-ancient-script). Scaled and centered only; path data is unmodified. -->
+  <defs>${field}
   </defs>
   <rect width="512" height="512" fill="url(#field)" filter="url(#grain)"/>
-  ${glyph(sw)}
+  <g transform="translate(256 256) scale(${SCALE.toFixed(6)}) translate(${(-CX).toFixed(4)} ${(-CY).toFixed(4)})">
+    <path d="${D}" fill="url(#gold)"${stroke}/>
+  </g>
 </svg>
 `;
+}
 
-const large = svgOf(SW);
-const small = svgOf(SW_SM);
+const large = svgOf();
+// Favicon: a hairline gold outline in viewBox units, so thin strokes hold at 32px.
+// 8px in 512 ≈ 0.5px at 32px, around the already-filled glyph.
+const small = svgOf({ outline: 8 });
 fs.writeFileSync(path.join(OUT_PUB, 'logo.svg'), large);
 fs.writeFileSync(path.join(OUT_PUB, 'favicon.svg'), small);
 fs.writeFileSync('design/icons/icon-ming.svg', large);
-console.log('wrote svgs');
+console.log('wrote svgs', 'scale', SCALE.toFixed(4), 'glyphH', TARGET_H.toFixed(1), 'glyphW', (BBOX.w * SCALE).toFixed(1));
 
 const b = await chromium.launch();
 async function raster(svg, file, size) {
@@ -102,5 +85,7 @@ await raster(large, '/tmp/ming/icon-512.png', 512);
 await raster(small, '/tmp/ming/icon-64.png', 64);
 await raster(small, '/tmp/ming/icon-32.png', 32);
 await raster(large, '/tmp/ming/icon-64-lg.png', 64);
+// also 32 without outline, for comparison
+await raster(large, '/tmp/ming/icon-32-nooutline.png', 32);
 await b.close();
 console.log('done');

@@ -4,6 +4,8 @@ export function About() {
   return <div class="about card">
     <h3>關於本站</h3>
     <p>紫微斗數排盤使用開源函式庫 <a href="https://github.com/SylarLong/iztro" target="_blank">iztro</a>，八字曆法與節氣使用 <a href="https://github.com/6tail/lunar-javascript" target="_blank">lunar-javascript</a>。所有資料只存在你的瀏覽器（localStorage），不會上傳。</p>
+    <h4>圖示</h4>
+    <p>標題列與網站圖示中的小篆「命」，取自維基共享資源 <a href="https://commons.wikimedia.org/wiki/File:%E5%91%BD-seal.svg" target="_blank">File:命-seal.svg</a>（Ancient Chinese characters 計畫、《說文》小篆），公眾領域（PD-ancient-script）。上傳者 Micheletb；字形資料見 Richard Sears / hanziyuan。依法不必署名，仍在此致謝。本站只做縮放與置中，沒有改過路徑。</p>
     <h4>引用書目</h4>
     <ul class="srcs">{SOURCES.map((s) => <li key={s.key}><b>《{s.title}》</b> {s.author}（{s.era}）{s.quotable ? '' : '〔僅轉述大意，不引原文〕'}<br /><small>{s.note}{s.url && <> <a href={s.url} target="_blank">來源</a></>}</small></li>)}</ul>
     <p class="note">防捏造機制：程式中每一句標示為古籍原文的文字，都會在自動測試中與上列公版文本逐字比對（只統一爲/為等異體字），找不到即測試失敗。</p>
