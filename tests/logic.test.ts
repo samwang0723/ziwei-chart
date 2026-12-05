@@ -1,0 +1,55 @@
+import { describe, it, expect } from 'vitest';
+import { normalizeBirth, hourToTimeIndex } from '../src/lib/input';
+import { buildZiwei } from '../src/lib/ziwei';
+import { buildBazi } from '../src/lib/bazi';
+import { fortune, energyLabel, weekDays } from '../src/lib/fortune';
+import { rectify } from '../src/lib/rectify';
+import { analyzePalace } from '../src/lib/analysis/ziwei';
+import { analyzeBazi } from '../src/lib/analysis/bazi';
+import { detectPatterns } from '../src/kb/patterns';
+
+const nb = normalizeBirth({ calendar: 'solar', year: 1983, month: 7, day: 23, hour: 8, minute: 30 });
+const zw = buildZiwei(nb.solarStr, nb.timeIndex, '男');
+const bz = buildBazi(1983, 7, 23, 8, 30, '男');
+
+describe('時辰', () => {
+  it('早子／晚子', () => { expect(hourToTimeIndex(0)).toBe(0); expect(hourToTimeIndex(23)).toBe(12); expect(hourToTimeIndex(8)).toBe(4); expect(hourToTimeIndex(1)).toBe(1); });
+  it('閏月輸入', () => { const n = normalizeBirth({ calendar: 'lunar', year: 2020, month: 4, day: 10, isLeap: true, hour: 12, minute: 0 }); expect(n.solarStr).toBe('2020-6-1'); });
+});
+describe('分析引擎', () => {
+  it('命宮分析含主星、格局、引文', () => {
+    const s = analyzePalace(zw, zw.soulIndex);
+    expect(s.map((x) => x.title)).toContain('格局');
+    const all = JSON.stringify(s);
+    expect(all).toContain('天同');
+    expect(all).toContain('機月同梁');
+    expect(all).toContain('紫微斗數全書');
+  });
+  it('每個宮位都能產生分析', () => { for (let i = 0; i < 12; i++) expect(analyzePalace(zw, i).length).toBeGreaterThan(4); });
+  it('八字分析含滴天髓、子平真詮、窮通寶鑑', () => {
+    const all = JSON.stringify(analyzeBazi(bz, { dayunGz: '乙卯', yearGz: '丙午' }));
+    for (const k of ['滴天髓闡微', '子平真詮', '窮通寶鑑', '三命通會']) expect(all).toContain(k);
+  });
+  it('格局偵測不拋錯', () => { for (let i = 0; i < 12; i++) expect(Array.isArray(detectPatterns(zw, i))).toBe(true); });
+});
+describe('運勢評分', () => {
+  it('能量標籤', () => { expect(energyLabel(9, 0).label).toBe('暴強'); expect(energyLabel(3, 7).label).toBe('3:7'); expect(energyLabel(0, 3).tone).toBe('neg'); });
+  it('四種範圍皆有 0-100 分數與因子', () => {
+    for (const [k, o] of [['day', { date: '2026-12-5' }], ['month', { year: 2026, lunarMonth: 10 }], ['year', { year: 2026 }], ['decade', { decadeIndex: 9 }]] as any) {
+      const r = fortune(zw, bz, k, o);
+      expect(r.cats).toHaveLength(4);
+      for (const c of r.cats) { expect(c.score).toBeGreaterThanOrEqual(0); expect(c.score).toBeLessThanOrEqual(100); expect(c.factors.length).toBeGreaterThan(0); }
+    }
+  });
+  it('2026 年運範圍 2026.2.17-2027.2.5', () => expect(fortune(zw, bz, 'year', { year: 2026 }).range).toBe('2026.2.17-2027.2.5'));
+  it('農曆十月 = 11.9-12.8', () => expect(fortune(zw, bz, 'month', { year: 2026, lunarMonth: 10 }).range).toBe('11.9-12.8'));
+  it('週一到週日', () => { const w = weekDays('2026-12-5'); expect(w[0].md).toBe('11.30'); expect(w[6].md).toBe('12.6'); });
+});
+describe('定盤', () => {
+  it('產生 5 個候選並計分', () => {
+    const c = rectify(nb.solarStr, nb.timeIndex, '男', [{ id: 'a', date: '2015-6-1', category: '婚姻' }, { id: 'b', date: '2020-3-1', category: '離職' }]);
+    expect(c).toHaveLength(5);
+    expect(c[2].label).toContain('辰');
+    for (const x of c) { expect(x.events).toHaveLength(2); expect(x.consistency).toBeGreaterThanOrEqual(0); }
+  });
+});

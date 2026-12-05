@@ -1,0 +1,25 @@
+{
+  "name": "ziwei-chart",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "classics": "node scripts/build-classics.mjs"
+  },
+  "dependencies": {
+    "iztro": "^2.6.5",
+    "lunar-javascript": "^1.7.8",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@preact/preset-vite": "^2.10.6",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

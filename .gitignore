@@ -1,0 +1,8 @@
+node_modules
+dist
+*.log
+t*.mjs
+sources/*.wiki
+sources/*_簡.txt
+test-results
+playwright-report

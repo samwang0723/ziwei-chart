@@ -1,0 +1,249 @@
+import L from 'lunar-javascript';
+import { STEMS, BRANCHES, STEM_ELEMENT, BRANCH_ELEMENT } from './consts';
+import type { Gender } from './input';
+const { Solar } = L as any;
+
+const T: Record<string, string> = { 财: '財', 伤: '傷', 杀: '殺', 临: '臨', 养: '養', 长: '長', 带: '帶', 绝: '絕', 灯: '燈', 钗: '釵', 钏: '釧', 剑: '劍', 锋: '鋒', 杨: '楊', 涧: '澗', 雳: '靂', 炉: '爐', 驿: '驛', 头: '頭', 蜡: '蠟', 坛: '壇', 沟: '溝', 涧下: '澗下', 浊: '濁', 钟: '鐘', 庙: '廟' };
+export const t2 = (s: string) => s.split('').map((c) => T[c] || c).join('');
+
+export const HIDDEN: Record<string, string[]> = {
+  子: ['癸'], 丑: ['己', '癸', '辛'], 寅: ['甲', '丙', '戊'], 卯: ['乙'], 辰: ['戊', '乙', '癸'], 巳: ['丙', '庚', '戊'],
+  午: ['丁', '己'], 未: ['己', '丁', '乙'], 申: ['庚', '壬', '戊'], 酉: ['辛'], 戌: ['戊', '辛', '丁'], 亥: ['壬', '甲'],
+};
+const GEN: Record<string, string> = { 木: '火', 火: '土', 土: '金', 金: '水', 水: '木' };
+const CTRL: Record<string, string> = { 木: '土', 土: '水', 水: '火', 火: '金', 金: '木' };
+export const yinyang = (stem: string) => STEMS.indexOf(stem as any) % 2 === 0 ? '陽' : '陰';
+/** 十神：以日干 dm 看 other 天干 */
+export function tenGod(dm: string, other: string): string {
+  const a = STEM_ELEMENT[dm], b = STEM_ELEMENT[other];
+  const same = yinyang(dm) === yinyang(other);
+  if (a === b) return same ? '比肩' : '劫財';
+  if (GEN[a] === b) return same ? '食神' : '傷官';
+  if (CTRL[a] === b) return same ? '偏財' : '正財';
+  if (CTRL[b] === a) return same ? '七殺' : '正官';
+  return same ? '偏印' : '正印';
+}
+export const branchMainStem = (b: string) => HIDDEN[b][0];
+export const tenGodOfBranch = (dm: string, b: string) => tenGod(dm, branchMainStem(b));
+export const GOD_GROUP: Record<string, string> = { 比肩: '比劫', 劫財: '比劫', 食神: '食傷', 傷官: '食傷', 偏財: '財', 正財: '財', 七殺: '官殺', 正官: '官殺', 偏印: '印', 正印: '印' };
+/** 五行 → 相對日主的十神類別 */
+export function groupOfElement(dm: string, el: string) {
+  const a = STEM_ELEMENT[dm];
+  if (el === a) return '比劫'; if (GEN[a] === el) return '食傷'; if (CTRL[a] === el) return '財'; if (CTRL[el] === a) return '官殺'; return '印';
+}
+export function elementOfGroup(dm: string, g: string) {
+  const a = STEM_ELEMENT[dm];
+  return { 比劫: a, 食傷: GEN[a], 財: CTRL[a], 官殺: Object.keys(CTRL).find((k) => CTRL[k] === a)!, 印: Object.keys(GEN).find((k) => GEN[k] === a)! }[g]!;
+}
+
+export interface Pillar { label: string; gan: string; zhi: string; gz: string; ganGod: string; zhiGods: string[]; hidden: string[]; nayin: string; dishi: string; xunkong: string; }
+export interface DaYun { index: number; gz: string; startYear: number; endYear: number; startAge: number; endAge: number; }
+export interface Relation { type: string; desc: string; members: string[]; }
+export interface ShenSha { name: string; pillars: string[]; basis: string; }
+export interface Strength { score: number; ratio: number; verdict: '身強' | '身弱' | '中和偏強' | '中和偏弱'; deLing: boolean; detail: { el: string; weight: number; group: string }[]; reasons: string[]; }
+export interface BaZi {
+  pillars: Pillar[]; dayMaster: string; dmElement: string; gender: Gender;
+  mingGong: string; shenGong: string; taiYuan: string; taiXi: string;
+  forward: boolean; startText: string; startSolar: string; startYMDH: [number, number, number, number];
+  dayun: DaYun[]; strength: Strength; relations: Relation[]; shensha: ShenSha[];
+  geju: { name: string; basis: string; chapter: string };
+  yongshen: { favorable: string[]; unfavorable: string[]; useGroup: string; reasons: string[] };
+  birthYear: number; lunarMonth: number; monthBranch: string; solar: { y: number; m: number; d: number; h: number; mi: number };
+}
+
+export function buildBazi(y: number, m: number, d: number, h: number, mi: number, gender: Gender, ziRule: 'zi23' | 'zi00' = 'zi23'): BaZi {
+  const solar = Solar.fromYmdHms(y, m, d, h, mi, 0);
+  const lunar = solar.getLunar();
+  const ec = lunar.getEightChar();
+  ec.setSect(ziRule === 'zi23' ? 1 : 2);
+  const dm = ec.getDayGan();
+  const P = ['Year', 'Month', 'Day', 'Time'], LBL = ['年柱', '月柱', '日柱', '時柱'];
+  const pillars: Pillar[] = P.map((k, i) => {
+    const gan = ec[`get${k}Gan`](), zhi = ec[`get${k}Zhi`]();
+    return { label: LBL[i], gan, zhi, gz: gan + zhi, ganGod: i === 2 ? (gender === '男' ? '元男' : '元女') : tenGod(dm, gan), zhiGods: HIDDEN[zhi].map((s) => tenGod(dm, s)), hidden: HIDDEN[zhi], nayin: t2(ec[`get${k}NaYin`]()), dishi: t2(ec[`get${k}DiShi`]()), xunkong: ec[`get${k}XunKong`]() };
+  });
+  const yun = ec.getYun(gender === '男' ? 1 : 0, 2);
+  const startYMDH: [number, number, number, number] = [yun.getStartYear(), yun.getStartMonth(), yun.getStartDay(), yun.getStartHour()];
+  const dayun: DaYun[] = yun.getDaYun(11).slice(1, 11).map((x: any) => ({ index: x.getIndex(), gz: x.getGanZhi(), startYear: x.getStartYear(), endYear: x.getEndYear(), startAge: x.getStartAge(), endAge: x.getEndAge() }));
+  const strength = calcStrength(pillars, dm);
+  const geju = calcGeju(pillars, dm);
+  const yongshen = calcYongshen(strength, dm, pillars);
+  return {
+    pillars, dayMaster: dm, dmElement: STEM_ELEMENT[dm], gender,
+    mingGong: ec.getMingGong(), shenGong: ec.getShenGong(), taiYuan: ec.getTaiYuan(), taiXi: ec.getTaiXi(),
+    forward: yun.isForward(), startText: `出生後${startYMDH[0]}年${startYMDH[1]}個月${startYMDH[2]}天${startYMDH[3] ? startYMDH[3] + '小時' : ''}起運`,
+    startSolar: yun.getStartSolar().toYmd(), startYMDH, dayun, strength, relations: calcRelations(pillars), shensha: calcShensha(pillars),
+    geju, yongshen, birthYear: y, lunarMonth: Math.abs(lunar.getMonth()), monthBranch: pillars[1].zhi, solar: { y, m, d, h, mi },
+  };
+}
+
+/** 日主強弱：天干各 1、地支藏干按本中餘氣 0.6/0.3/0.1（只有一藏干者 1.0），月支加倍（得令）。 */
+export function calcStrength(pillars: Pillar[], dm: string): Strength {
+  const detail: Strength['detail'] = [];
+  pillars.forEach((p, i) => { if (i !== 2) detail.push({ el: STEM_ELEMENT[p.gan], weight: 1, group: groupOfElement(dm, STEM_ELEMENT[p.gan]) }); });
+  pillars.forEach((p, i) => {
+    const ws = p.hidden.length === 1 ? [1] : p.hidden.length === 2 ? [0.7, 0.3] : [0.6, 0.3, 0.1];
+    const mult = i === 1 ? 2 : 1;
+    p.hidden.forEach((s, k) => detail.push({ el: STEM_ELEMENT[s], weight: ws[k] * mult, group: groupOfElement(dm, STEM_ELEMENT[s]) }));
+  });
+  const total = detail.reduce((a, b) => a + b.weight, 0);
+  const support = detail.filter((x) => x.group === '比劫' || x.group === '印').reduce((a, b) => a + b.weight, 0);
+  const ratio = support / total;
+  const mg = groupOfElement(dm, BRANCH_ELEMENT[pillars[1].zhi]);
+  const deLing = mg === '比劫' || mg === '印';
+  const verdict = ratio >= 0.55 ? '身強' : ratio >= 0.47 ? '中和偏強' : ratio >= 0.4 ? '中和偏弱' : '身弱';
+  const reasons = [
+    `月令${pillars[1].zhi}屬${BRANCH_ELEMENT[pillars[1].zhi]}，對日主${dm}${STEM_ELEMENT[dm]}而言是「${mg}」，${deLing ? '得令' : '失令'}。`,
+    `全局生扶（印、比劫）力量約 ${support.toFixed(1)}，剋洩耗（官殺、食傷、財）約 ${(total - support).toFixed(1)}，生扶比例 ${(ratio * 100).toFixed(0)}%。`,
+  ];
+  return { score: support - (total - support), ratio, verdict, deLing, detail, reasons };
+}
+
+const ZP_CHAPTER: Record<string, string> = { 正官: '三十一、論正官', 七殺: '三十九、論偏官', 正財: '三十三、論財', 偏財: '三十三、論財', 正印: '三十五、論印綬', 偏印: '三十五、論印綬', 食神: '三十七、論食神', 傷官: '四十一、論傷官', 比肩: '四十五、論建祿月劫', 劫財: '四十五、論建祿月劫' };
+/** 依《子平真詮》「八字用神，專求月令」取格：月令藏干透出者優先（本氣 > 中氣 > 餘氣），皆不透取本氣。 */
+export function calcGeju(pillars: Pillar[], dm: string) {
+  const mz = pillars[1].zhi; const hid = HIDDEN[mz];
+  const stems = [pillars[0].gan, pillars[1].gan, pillars[3].gan];
+  let pick = hid.find((s) => stems.includes(s));
+  let basis = pick ? `月令${mz}藏${hid.join('')}，其中「${pick}」透出天干` : `月令${mz}藏干皆未透，取本氣「${hid[0]}」`;
+  if (!pick) pick = hid[0];
+  let god = tenGod(dm, pick);
+  let name = god === '比肩' ? '建祿格' : god === '劫財' ? (yinyang(dm) === '陽' ? '陽刃格' : '月劫格') : god === '偏印' ? '偏印格' : god === '正印' ? '正印格' : god === '七殺' ? '七殺格' : god + '格';
+  if (god === '劫財' && yinyang(dm) === '陽') basis += '（陽干月令逢劫為刃）';
+  return { name, basis: `${basis}，對日主${dm}為${god}，故為${name}。`, chapter: god === '劫財' && yinyang(dm) === '陽' ? '四十三、論陽刃' : ZP_CHAPTER[god] };
+}
+
+export function calcYongshen(s: Strength, dm: string, pillars: Pillar[]) {
+  const by: Record<string, number> = { 比劫: 0, 印: 0, 食傷: 0, 財: 0, 官殺: 0 };
+  s.detail.forEach((d) => (by[d.group] += d.weight));
+  const reasons: string[] = [];
+  let useGroup: string; let fav: string[];
+  const weak = s.ratio < 0.47;
+  if (weak) {
+    const heavy = ['官殺', '財', '食傷'].sort((a, b) => by[b] - by[a])[0];
+    if (heavy === '官殺') { useGroup = '印'; fav = ['印', '比劫']; reasons.push(`日主偏弱，剋身的官殺最重（${by['官殺'].toFixed(1)}），取印星化官殺之力、轉而生身（殺印相生／官印相生），比劫為輔。`); }
+    else if (heavy === '財') { useGroup = '比劫'; fav = ['比劫', '印']; reasons.push(`日主偏弱，財星最重（${by['財'].toFixed(1)}），財多身弱，取比劫分財幫身，印星為輔。`); }
+    else { useGroup = '印'; fav = ['印', '比劫']; reasons.push(`日主偏弱，食傷洩氣最重（${by['食傷'].toFixed(1)}），取印星制食傷並生身。`); }
+  } else {
+    const heavy = ['比劫', '印'].sort((a, b) => by[b] - by[a])[0];
+    if (heavy === '印') { useGroup = '財'; fav = ['財', '食傷']; reasons.push(`日主偏強，印星最重（${by['印'].toFixed(1)}），取財星制印（財星壞印反成用），食傷為輔。`); }
+    else if (by['官殺'] > 0.8) { useGroup = '官殺'; fav = ['官殺', '財']; reasons.push(`日主偏強，比劫重（${by['比劫'].toFixed(1)}），局中有官殺可用，取官殺制比劫、財星生官殺。`); }
+    else { useGroup = '食傷'; fav = ['食傷', '財']; reasons.push(`日主偏強，比劫重而官殺不顯，取食傷洩秀、生財。`); }
+  }
+  const all = ['比劫', '印', '食傷', '財', '官殺'];
+  const unfav = all.filter((g) => !fav.includes(g));
+  reasons.push(`五行換算：喜 ${fav.map((g) => `${g}（${elementOfGroup(dm, g)}）`).join('、')}；忌 ${unfav.map((g) => `${g}（${elementOfGroup(dm, g)}）`).join('、')}。`);
+  reasons.push('此為扶抑法的簡化推算，實際取用仍需參酌調候（見《窮通寶鑑》）與格局成敗（見《子平真詮》），請視為參考起點而非定論。');
+  return { favorable: fav.map((g) => elementOfGroup(dm, g)), unfavorable: unfav.map((g) => elementOfGroup(dm, g)), useGroup, reasons };
+}
+
+// ---------- 合沖刑害 ----------
+const GAN_HE: [string, string, string][] = [['甲', '己', '土'], ['乙', '庚', '金'], ['丙', '辛', '水'], ['丁', '壬', '木'], ['戊', '癸', '火']];
+const GAN_CHONG: [string, string][] = [['甲', '庚'], ['乙', '辛'], ['丙', '壬'], ['丁', '癸']];
+const ZHI_HE: [string, string, string][] = [['子', '丑', '土'], ['寅', '亥', '木'], ['卯', '戌', '火'], ['辰', '酉', '金'], ['巳', '申', '水'], ['午', '未', '土']];
+const ZHI_CHONG: [string, string][] = [['子', '午'], ['丑', '未'], ['寅', '申'], ['卯', '酉'], ['辰', '戌'], ['巳', '亥']];
+const ZHI_HAI: [string, string][] = [['子', '未'], ['丑', '午'], ['寅', '巳'], ['卯', '辰'], ['申', '亥'], ['酉', '戌']];
+const ZHI_PO: [string, string][] = [['子', '酉'], ['卯', '午'], ['辰', '丑'], ['未', '戌'], ['寅', '亥'], ['巳', '申']];
+const SANHE: [string, string, string, string][] = [['申', '子', '辰', '水'], ['亥', '卯', '未', '木'], ['寅', '午', '戌', '火'], ['巳', '酉', '丑', '金']];
+const SANHUI: [string, string, string, string][] = [['寅', '卯', '辰', '木'], ['巳', '午', '未', '火'], ['申', '酉', '戌', '金'], ['亥', '子', '丑', '水']];
+const XING: [string, string, string][] = [['寅', '巳', '無恩之刑'], ['巳', '申', '無恩之刑'], ['申', '寅', '無恩之刑'], ['丑', '戌', '恃勢之刑'], ['戌', '未', '恃勢之刑'], ['未', '丑', '恃勢之刑'], ['子', '卯', '無禮之刑']];
+const SELF_XING = ['辰', '午', '酉', '亥'];
+
+export function relationsBetween(gans: { k: string; v: string }[], zhis: { k: string; v: string }[]): Relation[] {
+  const out: Relation[] = [];
+  const pairs = <T,>(arr: T[]) => arr.flatMap((a, i) => arr.slice(i + 1).map((b) => [a, b] as [T, T]));
+  for (const [a, b] of pairs(gans)) {
+    for (const [x, y, e] of GAN_HE) if ((a.v === x && b.v === y) || (a.v === y && b.v === x)) out.push({ type: '天干五合', desc: `${x}${y}合（化${e}）`, members: [a.k, b.k] });
+    for (const [x, y] of GAN_CHONG) if ((a.v === x && b.v === y) || (a.v === y && b.v === x)) out.push({ type: '天干相沖', desc: `${x}${y}沖`, members: [a.k, b.k] });
+  }
+  for (const [a, b] of pairs(zhis)) {
+    const has = (x: string, y: string) => (a.v === x && b.v === y) || (a.v === y && b.v === x);
+    for (const [x, y, e] of ZHI_HE) if (has(x, y)) out.push({ type: '六合', desc: `${x}${y}合${e}`, members: [a.k, b.k] });
+    for (const [x, y] of ZHI_CHONG) if (has(x, y)) out.push({ type: '六沖', desc: `${x}${y}沖`, members: [a.k, b.k] });
+    for (const [x, y] of ZHI_HAI) if (has(x, y)) out.push({ type: '相害', desc: `${x}${y}害`, members: [a.k, b.k] });
+    for (const [x, y] of ZHI_PO) if (has(x, y)) out.push({ type: '相破', desc: `${x}${y}破`, members: [a.k, b.k] });
+    for (const [x, y, n] of XING) if (has(x, y)) out.push({ type: '相刑', desc: `${x}${y}刑（${n}）`, members: [a.k, b.k] });
+    if (a.v === b.v && SELF_XING.includes(a.v)) out.push({ type: '自刑', desc: `${a.v}${a.v}自刑`, members: [a.k, b.k] });
+    for (const [s, w, m, e] of SANHE) {
+      if (has(w, s) || has(w, m)) out.push({ type: '半合', desc: `${a.v}${b.v}半合${e}局`, members: [a.k, b.k] });
+      else if (has(s, m)) out.push({ type: '拱合', desc: `${a.v}${b.v}拱${e}局（缺${w}）`, members: [a.k, b.k] });
+    }
+  }
+  const zs = zhis.map((z) => z.v);
+  for (const [x, y, z, e] of SANHE) if ([x, y, z].every((q) => zs.includes(q))) out.push({ type: '三合局', desc: `${x}${y}${z}三合${e}局`, members: zhis.filter((q) => [x, y, z].includes(q.v)).map((q) => q.k) });
+  for (const [x, y, z, e] of SANHUI) if ([x, y, z].every((q) => zs.includes(q))) out.push({ type: '三會方', desc: `${x}${y}${z}會${e}方`, members: zhis.filter((q) => [x, y, z].includes(q.v)).map((q) => q.k) });
+  return out;
+}
+export function calcRelations(p: Pillar[]) {
+  return relationsBetween(p.map((x) => ({ k: x.label, v: x.gan })), p.map((x) => ({ k: x.label, v: x.zhi })));
+}
+
+// ---------- 神煞 ----------
+const TIANYI: Record<string, string> = { 甲: '丑未', 戊: '丑未', 庚: '丑未', 乙: '子申', 己: '子申', 丙: '亥酉', 丁: '亥酉', 壬: '巳卯', 癸: '巳卯', 辛: '寅午' };
+const WENCHANG: Record<string, string> = { 甲: '巳', 乙: '午', 丙: '申', 丁: '酉', 戊: '申', 己: '酉', 庚: '亥', 辛: '子', 壬: '寅', 癸: '卯' };
+const LU: Record<string, string> = { 甲: '寅', 乙: '卯', 丙: '巳', 丁: '午', 戊: '巳', 己: '午', 庚: '申', 辛: '酉', 壬: '亥', 癸: '子' };
+const REN: Record<string, string> = { 甲: '卯', 丙: '午', 戊: '午', 庚: '酉', 壬: '子' };
+const JINYU: Record<string, string> = { 甲: '辰', 乙: '巳', 丙: '未', 丁: '申', 戊: '未', 己: '申', 庚: '戌', 辛: '亥', 壬: '丑', 癸: '寅' };
+const TAIJI: Record<string, string> = { 甲: '子午', 乙: '子午', 丙: '卯酉', 丁: '卯酉', 戊: '辰戌丑未', 己: '辰戌丑未', 庚: '寅亥', 辛: '寅亥', 壬: '巳申', 癸: '巳申' };
+const grp = (b: string) => SANHE.find((g) => g.slice(0, 3).includes(b))!;
+const SANHE_SHA: Record<string, (g: string[]) => string> = {
+  驛馬: (g) => ({ 申: '寅', 寅: '申', 巳: '亥', 亥: '巳' } as any)[g[0]],
+  桃花: (g) => ({ 申: '酉', 寅: '卯', 巳: '午', 亥: '子' } as any)[g[0]],
+  華蓋: (g) => g[2], 將星: (g) => g[1],
+  劫煞: (g) => ({ 申: '巳', 寅: '亥', 巳: '寅', 亥: '申' } as any)[g[0]],
+  亡神: (g) => ({ 申: '亥', 寅: '巳', 巳: '申', 亥: '寅' } as any)[g[0]],
+};
+const HONGLUAN: Record<string, string> = { 子: '卯', 丑: '寅', 寅: '丑', 卯: '子', 辰: '亥', 巳: '戌', 午: '酉', 未: '申', 申: '未', 酉: '午', 戌: '巳', 亥: '辰' };
+const TIANDE: Record<string, string> = { 寅: '丁', 卯: '申', 辰: '壬', 巳: '辛', 午: '亥', 未: '甲', 申: '癸', 酉: '寅', 戌: '丙', 亥: '乙', 子: '巳', 丑: '庚' };
+const YUEDE: Record<string, string> = { 寅: '丙', 午: '丙', 戌: '丙', 申: '壬', 子: '壬', 辰: '壬', 亥: '甲', 卯: '甲', 未: '甲', 巳: '庚', 酉: '庚', 丑: '庚' };
+const GUCHEN: Record<string, [string, string]> = { 亥: ['寅', '戌'], 子: ['寅', '戌'], 丑: ['寅', '戌'], 寅: ['巳', '丑'], 卯: ['巳', '丑'], 辰: ['巳', '丑'], 巳: ['申', '辰'], 午: ['申', '辰'], 未: ['申', '辰'], 申: ['亥', '未'], 酉: ['亥', '未'], 戌: ['亥', '未'] };
+
+export function calcShensha(p: Pillar[]): ShenSha[] {
+  const out: ShenSha[] = [];
+  const add = (name: string, targets: string, basis: string, useGan = false) => {
+    const hit = p.filter((x) => targets.includes(useGan ? x.gan : x.zhi)).map((x) => x.label);
+    if (hit.length) { const e = out.find((o) => o.name === name); if (e) e.pillars = [...new Set([...e.pillars, ...hit])]; else out.push({ name, pillars: hit, basis }); }
+  };
+  const [Y, M, D] = p;
+  add('天乙貴人', TIANYI[D.gan] + TIANYI[Y.gan], `以日干${D.gan}、年干${Y.gan}查`);
+  add('文昌貴人', WENCHANG[D.gan], `以日干${D.gan}查`);
+  add('太極貴人', TAIJI[D.gan], `以日干${D.gan}查`);
+  add('祿神', LU[D.gan], `日干${D.gan}祿在${LU[D.gan]}`);
+  if (REN[D.gan]) add('羊刃', REN[D.gan], `日干${D.gan}刃在${REN[D.gan]}`);
+  add('金輿', JINYU[D.gan], `以日干${D.gan}查`);
+  for (const base of [Y, D]) {
+    const g = grp(base.zhi) as any as string[];
+    for (const [n, f] of Object.entries(SANHE_SHA)) add(n, f(g), `以${base.label === '年柱' ? '年支' : '日支'}${base.zhi}（${g.slice(0, 3).join('')}）查`);
+  }
+  add('紅鸞', HONGLUAN[Y.zhi], `以年支${Y.zhi}查`);
+  add('天喜', BRANCHES[(BRANCHES.indexOf(HONGLUAN[Y.zhi] as any) + 6) % 12], `紅鸞對宮`);
+  const [gc, gs] = GUCHEN[Y.zhi];
+  add('孤辰', gc, `以年支${Y.zhi}查`); add('寡宿', gs, `以年支${Y.zhi}查`);
+  add('天德貴人', TIANDE[M.zhi], `以月支${M.zhi}查`, STEMS.includes(TIANDE[M.zhi] as any));
+  add('月德貴人', YUEDE[M.zhi], `以月支${M.zhi}查`, true);
+  if (['庚辰', '庚戌', '壬辰', '戊戌'].includes(D.gz)) out.push({ name: '魁罡', pillars: ['日柱'], basis: '日柱為庚辰、庚戌、壬辰、戊戌' });
+  return out;
+}
+
+/** 某日期的流年/流月/流日干支 */
+export function ganzhiOf(y: number, m: number, d: number) {
+  const l = Solar.fromYmdHms(y, m, d, 12, 0, 0).getLunar();
+  return { year: l.getYearInGanZhiExact(), month: l.getMonthInGanZhiExact(), day: l.getDayInGanZhi(), lunarMonth: l.getMonth(), lunarDay: l.getDay(), lunarText: `${l.getMonth() < 0 ? '閏' : ''}${l.getMonthInChinese()}月${l.getDayInChinese()}` };
+}
+export function liunianList(startYear: number, count: number, birthYear: number) {
+  return Array.from({ length: count }, (_, i) => { const y = startYear + i; const l = Solar.fromYmd(y, 7, 1).getLunar(); return { year: y, gz: l.getYearInGanZhi(), age: y - birthYear + 1 }; });
+}
+/** 某農曆年各月的干支與西曆起訖（以節氣月為準） */
+export function liuyueList(lunarYear: number) {
+  const out: { month: number; gz: string; start: string; end: string }[] = [];
+  const LunarY = (L as any).LunarYear.fromYear(lunarYear);
+  const months = LunarY.getMonthsInYear().filter((mm: any) => mm.getMonth() > 0);
+  for (const mm of months) {
+    const first = (L as any).Lunar.fromYmd(lunarYear, mm.getMonth(), 1);
+    const s = first.getSolar();
+    const days = mm.getDayCount();
+    const e = s.next(days - 1);
+    out.push({ month: mm.getMonth(), gz: (L as any).Lunar.fromYmd(lunarYear, mm.getMonth(), 15).getMonthInGanZhiExact(), start: s.toYmd(), end: e.toYmd() });
+  }
+  return out;
+}
