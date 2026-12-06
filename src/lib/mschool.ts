@@ -63,7 +63,7 @@ function topic(name: string, st: Stage): string {
 }
 /** 依宮位與年齡的建議（兩種寫法輪替） */
 function advice(name: string, st: Stage, bad: boolean, seed: number): string {
-  const y = young(st) || st === 'college';
+  const y = young(st);
   const A: Record<string, [string[], string[]]> = {
     命宮: [['多陪他把情緒說出來，少用命令句', '給他自己做決定的空間，大人在旁邊把關'], ['重大決定放慢一點，先睡一晚再說', '把精力放在一兩件最重要的事上']],
     兄弟: [['多教他怎麼跟同儕表達不滿', '和同學有摩擦時，先聽他講完經過'], ['和夥伴把錢與分工講清楚，不借貸、不作保', '合作前先談好規則，比事後補救省力']],
