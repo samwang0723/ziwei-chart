@@ -31,8 +31,14 @@ export interface PublicFigure {
   gender: Gender;
   birth: { year: number; month: number; day: number; place: string };
   birthSources: string[];
-  /** 公開資料中的出生時辰；三位皆無 → null */
-  publicHour: null;
+  /** 公開資料中的出生時辰序號（0 子 … 11 亥）；沒有公開 → null */
+  publicHour: number | null;
+  /** 測試組：時辰有可靠來源，修改算法前就定稿 */
+  holdout?: boolean;
+  hourSources?: string[];
+  hourNote?: string;
+  /** 出生地標準時間（扣掉夏令時間）的鐘點 */
+  clock?: [number, number];
   /** 依事件推定的時辰序號（0 子 … 11 亥），由驗證腳本算出後填入 */
   hourIndex: number;
   /** 本人公開提過、可用來對照的命盤線索（不是時辰） */
