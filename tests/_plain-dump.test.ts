@@ -1,0 +1,22 @@
+import { it } from 'vitest';
+import fs from 'node:fs';
+import { normalizeBirth } from '../src/lib/input';
+import { buildZiwei } from '../src/lib/ziwei';
+import { buildBazi } from '../src/lib/bazi';
+import { fortune } from '../src/lib/fortune';
+const logs: string[] = [];
+const rec = (...a: any[]) => logs.push(a.map(String).join(' '));
+it('dump', () => {
+  const nb = normalizeBirth({ calendar: 'solar', year: 1983, month: 7, day: 23, hour: 8, minute: 30 });
+  const zw = buildZiwei(nb.solarStr, nb.timeIndex, '男');
+  const bz = buildBazi(1983, 7, 23, 8, 30, '男');
+  const r = fortune(zw, bz, 'day', { date: '2026-12-6' }, ['財運']);
+  const x = r.cats[0];
+  rec('SCORE', x.score, 'Z', x.ziwei.score, 'B', x.bazi.score);
+  rec('HEADLINE', x.plain?.headline);
+  rec('GOOD\n' + x.plain?.good);
+  rec('CAUTION\n' + x.plain?.caution);
+  rec('ADVICE\n' + x.plain?.advice);
+  rec('DIVERGE', x.diverge);
+  fs.writeFileSync('/tmp/plain-after.txt', logs.join('\n'));
+});

@@ -52,13 +52,17 @@ describe('內建公眾人物資料', () => {
 });
 
 describe('測試組（holdout）', () => {
-  it('8 人、時辰有來源、每人 8–15 件有來源的事件，並可從選單取得', () => {
-    expect(HOLDOUT_FIGURES).toHaveLength(8);
+  it('11 位華人、時辰有來源與品質分級、每人 8–15 件有來源的事件，並可從選單取得', () => {
+    expect(HOLDOUT_FIGURES).toHaveLength(11);
+    const names = HOLDOUT_FIGURES.map((f) => f.name);
+    for (const foreign of ['歐巴馬', '川普', '賈伯斯', '查爾斯三世']) expect(names).not.toContain(foreign);
+    expect(HOLDOUT_FIGURES.filter((f) => f.overseas).map((f) => f.name).sort()).toEqual(['李小龍', '張德培', '關穎珊'].sort());
     for (const f of HOLDOUT_FIGURES) {
       expect(f.holdout).toBe(true);
       expect(f.publicHour).toBe(f.hourIndex);
       expect(f.hourSources!.length).toBeGreaterThan(0);
       expect(f.hourNote).toBeTruthy();
+      expect(['高', '中', '低']).toContain(f.hourQuality?.level);
       expect(f.events.length).toBeGreaterThanOrEqual(8);
       expect(f.events.length).toBeLessThanOrEqual(15);
       for (const e of f.events) { expect(e.sources.length).toBeGreaterThan(0); e.sources.forEach((u) => expect(u).toMatch(/^https?:\/\//)); }

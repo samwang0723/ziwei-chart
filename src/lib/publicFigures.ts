@@ -37,6 +37,10 @@ export interface PublicFigure {
   /** 測試組：時辰有可靠來源，修改算法前就定稿 */
   holdout?: boolean;
   hourSources?: string[];
+  /** 時辰來源的品質：高＝出生紀錄或年譜、中＝本人自述或年表加族譜、低＝單一轉載或傳記轉述 */
+  hourQuality?: { level: '高' | '中' | '低'; kind: string };
+  /** 華裔但在海外出生（邊界個案，驗證時另列「含／不含」） */
+  overseas?: boolean;
   hourNote?: string;
   /** 出生地標準時間（扣掉夏令時間）的鐘點 */
   clock?: [number, number];

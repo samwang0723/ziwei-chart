@@ -20,6 +20,7 @@ export function PublicFigurePanel({ f, hour, setHour }: { f: PublicFigure; hour:
       </label>
       {!inferred && <button class="linklike" onClick={() => setHour(f.hourIndex)}>{f.publicHour != null ? '回到公開時辰' : '回到推定時辰'}</button>}
     </div>
+    {f.hourQuality && <p class="note">時辰來源品質：<b>{f.hourQuality.level}</b>（{f.hourQuality.kind}）{f.overseas ? '・華裔、海外出生（邊界個案）' : ''}</p>}
     {f.hourNote && <p class="note">時辰來源：{f.hourNote} {f.hourSources?.map((u, i) => <a key={u} href={u} target="_blank" rel="noopener">[{i + 1}]</a>)}</p>}
     {f.clues?.map((c) => <p key={c.source} class="note">本人線索：{c.text} <a href={c.source} target="_blank" rel="noopener">來源</a></p>)}
     <p class="note">{f.holdout ? '這位是測試組：時辰有來源，用來檢查事件定盤能不能找回真實時辰。' : '事件定盤的鑑別力很低，推定時辰不一定比其他時辰可信，可自行切換比較。'}<a href={VALIDATION_DOC} target="_blank" rel="noopener">完整驗證報告</a></p>
