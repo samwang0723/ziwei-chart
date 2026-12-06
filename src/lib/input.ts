@@ -17,6 +17,10 @@ export interface Profile {
   /** 指定時辰序號（0 早子 … 12 晚子）；未指定則由鐘點推算 */
   timeIndexOverride?: number | null;
   events: LifeEvent[];
+  /** 選填，只影響白話，不改評分 */
+  job?: string;
+  marriage?: string;
+  children?: string;
   createdAt?: number;
 }
 export interface NormalizedBirth { y: number; m: number; d: number; h: number; mi: number; timeIndex: number; solarStr: string; lunarText: string; }

@@ -1,4 +1,6 @@
 import { useState } from 'preact/hooks';
+import type { LifeContext } from '../lib/life';
+import { HEALTH_DISCLAIMER } from '../lib/life';
 import type { CatTrend, MonthPoint } from '../lib/trend';
 import { TREND_DISCLAIMER } from '../lib/trend';
 
@@ -60,7 +62,24 @@ function Period({ title, cls, items }: { title: string; cls: string; items: CatT
   return <div class={`period ${cls}`}><h5>◎{title}</h5>{items.map((n) => <p key={n.m}><b>{n.head}</b>：{n.text}</p>)}</div>;
 }
 
-export function TrendCard({ t, idx }: { t: CatTrend; idx: number }) {
+
+function LoveSplit({ love, side, marriage }: { love: NonNullable<CatTrend['love']>; side: 'best' | 'worst'; marriage?: string }) {
+  const block = love[side];
+  if (marriage === '已婚' || marriage === '交往中') {
+    const title = marriage === '已婚' ? '與配偶的相處' : '與交往對象的相處';
+    return <div class="love-split one"><div><h6>{title}</h6><p>{block.partner}</p></div></div>;
+  }
+  if (marriage === '單身' || marriage === '離婚/喪偶') {
+    const title = marriage === '離婚/喪偶' ? '感情與自我整理' : '沒有另一半';
+    return <div class="love-split one"><div><h6>{title}</h6><p>{block.single}</p></div></div>;
+  }
+  return <div class="love-split">
+    <div><h6>有另一半</h6><p>{block.partner}</p></div>
+    <div><h6>沒有另一半</h6><p>{block.single}</p></div>
+  </div>;
+}
+
+export function TrendCard({ t, idx, life }: { t: CatTrend; idx: number; life?: LifeContext }) {
   const shortHead = { 總運: '自身', 工作: '事業', 財運: '財運', 愛情: '感情', 健康: '健康' }[t.key];
   const tone = t.energy.dir === '正能量' ? 'pos' : t.energy.dir === '負能量' ? 'neg' : 'mix';
   return <section class="trend-card" id={`trend-${t.key}`}>
@@ -71,15 +90,10 @@ export function TrendCard({ t, idx }: { t: CatTrend; idx: number }) {
     <h4 class="trend-sub">強弱時期說明</h4>
     {t.flat && <p class="trend-flat">這一項全年起伏不大，下列只是「相對」比較順或比較吃力的月份，不必過度解讀。</p>}
     <Period title="最佳時期" cls="best" items={t.best} />
-    {t.love && <div class="love-split">
-      <div><h6>有另一半</h6><p>{t.love.best.partner}</p></div>
-      <div><h6>沒有另一半</h6><p>{t.love.best.single}</p></div>
-    </div>}
+    {t.love && <LoveSplit love={t.love} side="best" marriage={life?.marriage} />}
     <Period title="最差時期" cls="worst" items={t.worst} />
-    {t.love && <div class="love-split">
-      <div><h6>有另一半</h6><p>{t.love.worst.partner}</p></div>
-      <div><h6>沒有另一半</h6><p>{t.love.worst.single}</p></div>
-    </div>}
+    {t.love && <LoveSplit love={t.love} side="worst" marriage={life?.marriage} />}
+    {t.key === '健康' && <p class="note health-note">{HEALTH_DISCLAIMER}</p>}
     <h4 class="trend-sub">{shortHead}運勢摘要</h4>
     <div class={`energy-head small ${tone}`}>{shortHead}：{t.energy.head}</div>
     <div class="sum-list">
@@ -99,10 +113,10 @@ export function TrendCard({ t, idx }: { t: CatTrend; idx: number }) {
   </section>;
 }
 
-export function TrendSection({ trends }: { trends: CatTrend[] }) {
+export function TrendSection({ trends, life }: { trends: CatTrend[]; life?: LifeContext }) {
   return <div class="trends">
     <div class="trend-nav noprint">{trends.map((t) => <button key={t.key} onClick={() => document.getElementById(`trend-${t.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{({ 總運: '自身', 工作: '事業', 財運: '財運', 愛情: '感情', 健康: '健康' } as any)[t.key]}</button>)}</div>
-    {trends.map((t, i) => <TrendCard key={t.key} t={t} idx={i} />)}
+    {trends.map((t, i) => <TrendCard key={t.key} t={t} idx={i} life={life} />)}
     <p class="note trend-disclaimer">{TREND_DISCLAIMER}</p>
   </div>;
 }

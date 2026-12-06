@@ -8,6 +8,7 @@ import type { Para, Section } from '../analysis/types';
 import type { SchoolBlock, SchoolBundle } from './types';
 import { cmpTitle } from './types';
 import { plainFromBazi } from '../plain';
+import type { LifeContext } from '../life';
 
 export type YunFocus = { dayunGz?: string; yearGz?: string; monthGz?: string; dayGz?: string; labels?: Record<string, string> };
 
@@ -141,7 +142,7 @@ function sanmingSchool(b: BaZi, focus?: YunFocus): SchoolBlock {
 
 export function tiaohouYongshen(b: BaZi) { return tiaohouOf(b.dayMaster, b.lunarMonth); }
 
-export function analyzeBaziSchools(b: BaZi, focus?: YunFocus): SchoolBundle {
+export function analyzeBaziSchools(b: BaZi, focus?: YunFocus, life?: LifeContext): SchoolBundle {
   const schools = [zipingSchool(b, focus), fuyiSchool(b, focus), tiaohouSchool(b, focus), mangSchool(b, focus), sanmingSchool(b, focus)];
   const th = tiaohouOf(b.dayMaster, b.lunarMonth);
   const tEl = [...new Set((th?.yong || []).map((s) => SE[s]))];
@@ -170,5 +171,5 @@ export function analyzeBaziSchools(b: BaZi, focus?: YunFocus): SchoolBundle {
     }
     paras.push({ label: '運歲吉兇', tone: 'mixed', text: bits.join('') });
   }
-  return { intro: { title: '日主與四柱', paras: [{ tone: 'info', text: `日主${b.dayMaster}${SE[b.dayMaster]}，${b.strength.verdict}。四柱 ${b.pillars.map((p) => p.gz).join('、')}。` }] }, schools, compare: { title: cmpTitle, paras, plain: baziCompareHint(b, same, onlyT) }, plain: plainFromBazi(b, focus) };
+  return { intro: { title: '日主與四柱', paras: [{ tone: 'info', text: `日主${b.dayMaster}${SE[b.dayMaster]}，${b.strength.verdict}。四柱 ${b.pillars.map((p) => p.gz).join('、')}。` }] }, schools, compare: { title: cmpTitle, paras, plain: baziCompareHint(b, same, onlyT, life) }, plain: plainFromBazi(b, focus, life) };
 }

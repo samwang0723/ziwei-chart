@@ -13,6 +13,8 @@ import { SHENSHA_MEANING } from '../kb/bazi';
 import { FLY_MEANING } from '../kb/palaces';
 import { detectPatterns } from '../kb/patterns';
 import { plainFromPalace, plainFromBazi } from './plain';
+import { adaptTalk, type LifeContext } from './life';
+import type { CatKey } from './fortune';
 import {
   DAY_MASTER_PLAIN, GEJU_PLAIN, STRENGTH_PLAIN, ELEMENT_PLAIN, TEN_GOD_PLAIN, GROUP_PLAIN, REL_PLAIN, SHENSHA_PLAIN,
   PALACE_PLAIN, MINOR_PLAIN, CHANGSHENG_PLAIN, PATTERN_PLAIN, type P,
@@ -32,6 +34,14 @@ const SEASON: Record<string, { name: string; nature: string; good: string; cauti
 };
 const seasonOf = (br: string) => ('寅卯辰'.includes(br) ? '春' : '巳午未'.includes(br) ? '夏' : '申酉戌'.includes(br) ? '秋' : '冬');
 
+
+const PALACE_CAT: Record<string, CatKey> = {
+  命宮: '總運', 遷移: '出行', 福德: '總運', 官祿: '工作', 財帛: '財運', 田宅: '財運',
+  夫妻: '愛情', 疾厄: '健康', 僕役: '人際', 兄弟: '人際', 父母: '父母', 子女: '子女',
+};
+const palaceCat = (c: ZChart, idx: number): CatKey => PALACE_CAT[c.palaces[idx].name] || '總運';
+const withLife = <T extends PlainTalk | undefined>(p: T, cat: CatKey, life?: LifeContext): T => (p ? adaptTalk(p as PlainTalk, cat, life) as T : p);
+
 // ───────────────────────── 八字 ─────────────────────────
 const elementTotals = (b: BaZi) => {
   const tot: Record<string, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
@@ -43,19 +53,20 @@ const favAdvice = (b: BaZi) => {
   return f ? `對你比較有幫助的是「${f}」：${ELEMENT_PLAIN[f].use}。` : '';
 };
 
-export function baziOverviewPlain(b: BaZi): PlainTalk {
+export function baziOverviewPlain(b: BaZi, life?: LifeContext): PlainTalk {
   const tot = elementTotals(b);
   const top = tot[0][0], low = tot[tot.length - 1][0];
   const dm = DAY_MASTER_PLAIN[b.dayMaster];
-  return T(
+  return withLife(T(
     `四根柱子合起來看，「${top}」最旺、「${low}」最弱；你是${b.dayMaster}日主，整體${b.strength.verdict}。`,
     `你在「${ELEMENT_PLAIN[top].name}」這一面比較有本錢。${dm ? dm.g : ''}`,
     end(ELEMENT_PLAIN[top].over) + `「${low}」相對偏少，這一面比較需要靠生活習慣補一補。`,
     favAdvice(b) + '不用刻意改變自己，把這些小事變成習慣就好。',
-  );
+  ), '總運', life);
 }
-export function baziSectionPlain(title: string, b: BaZi, focus?: { dayunGz?: string; yearGz?: string; monthGz?: string; dayGz?: string }): PlainTalk | undefined {
+export function baziSectionPlain(title: string, b: BaZi, focus?: { dayunGz?: string; yearGz?: string; monthGz?: string; dayGz?: string }, life?: LifeContext): PlainTalk | undefined {
   const dm = b.dayMaster;
+  const raw = ((): PlainTalk | undefined => {
   switch (title) {
     case '日主性情': return DAY_MASTER_PLAIN[dm] ? fromP(DAY_MASTER_PLAIN[dm]) : undefined;
     case '月令與格局': {
@@ -124,9 +135,11 @@ export function baziSectionPlain(title: string, b: BaZi, focus?: { dayunGz?: str
         '遇到運勢轉換、空位被「填實」的年份，這一塊會比較明顯，到時再多花心思經營就好。',
       );
     }
-    case '大運流年': return plainFromBazi(b, focus);
+    case '大運流年': return plainFromBazi(b, focus, life);
     default: return undefined;
   }
+  })();
+  return withLife(raw, '總運', life);
 }
 
 // ── 八字各派 ──
@@ -178,20 +191,21 @@ export function baziSchoolPlain(id: string, b: BaZi, o: { ok?: boolean; xiang?: 
   }
   return undefined;
 }
-export function baziCompareHint(b: BaZi, same: string[], onlyT: string[]): PlainTalk {
-  return T(
+export function baziCompareHint(b: BaZi, same: string[], onlyT: string[], life?: LifeContext): PlainTalk {
+  return withLife(T(
     '五派問的問題不同，看到「大家都同意的地方」最可靠。',
     same.length ? `調候與扶抑都指向「${same.join('、')}」，這個方向最穩、最值得優先照顧。` : '各派取用的方向不完全相同，代表你有多種可以發展的路。',
     onlyT.length ? `「${onlyT.join('、')}」只有部分派別強調，當作參考就好。` : '各派的說法差異不大，不用特別為此煩惱。',
     '把大家都同意的當主軸，只有一派提到的當作加分選項。說法不同不是誰算錯，而是在看不同的面向。',
-  );
+  ), '總運', life);
 }
 
 // ───────────────────────── 紫微 ─────────────────────────
 const starsAll = (p: ZPalace) => [...p.major, ...p.minor];
-export function palaceSectionPlain(title: string, c: ZChart, idx: number, horo?: Horo | null): PlainTalk | undefined {
+export function palaceSectionPlain(title: string, c: ZChart, idx: number, horo?: Horo | null, life?: LifeContext): PlainTalk | undefined {
   const p = c.palaces[idx];
   const info = PALACE_PLAIN[p.name];
+  const raw = ((): PlainTalk | undefined => {
   switch (title) {
     case '宮位意義': {
       if (!info) return undefined;
@@ -202,7 +216,7 @@ export function palaceSectionPlain(title: string, c: ZChart, idx: number, horo?:
         `想先抓重點，就看下面的「主星解析」，再看「四化」，需要細節再展開「命理依據」。`,
       );
     }
-    case '主星解析': return plainFromPalace(c, idx);
+    case '主星解析': return plainFromPalace(c, idx, undefined, life);
     case '輔佐煞曜與雜曜': {
       const lucky = p.minor.filter((s) => LUCKY.includes(s.name) || s.name === '祿存' || s.name === '天馬');
       const sha = p.minor.filter((s) => SHA.includes(s.name));
@@ -257,50 +271,54 @@ export function palaceSectionPlain(title: string, c: ZChart, idx: number, horo?:
       if (!cs) return undefined;
       return T(`這一宮的「節奏」是「${p.changsheng}」：${cs}`, `${p.changsheng}的狀態：${cs}`, '十二神是輔助，影響比主星與四化小，不必過度解讀。', '把它當作這個領域目前節奏的小參考，真正的決定仍以主星與四化為主。');
     }
-    case '大限・流年・流月疊宮': return plainFromPalace(c, idx, horo);
+    case '大限・流年・流月疊宮': return plainFromPalace(c, idx, horo, life);
     default: return undefined;
   }
+  })();
+  return withLife(raw, palaceCat(c, idx), life);
 }
 
 // ── 紫微各派 ──
-export function palaceSchoolPlain(id: string, c: ZChart, idx: number, horo: Horo | null | undefined, o: { patterns?: string[]; xingxi?: string[]; hasJi?: boolean; ly?: string; selfHua?: string[] }): PlainTalk {
+export function palaceSchoolPlain(id: string, c: ZChart, idx: number, horo: Horo | null | undefined, o: { patterns?: string[]; xingxi?: string[]; hasJi?: boolean; ly?: string; selfHua?: string[] }, life?: LifeContext): PlainTalk {
   const p = c.palaces[idx];
-  const base = plainFromPalace(c, idx, horo);
+  const base = plainFromPalace(c, idx, horo, life);
+  const cat = palaceCat(c, idx);
+  const R = (x: PlainTalk) => withLife(x, cat, life);
   if (id === 'sanhe') {
     const ps = (o.patterns || []).filter((n) => PATTERN_PLAIN[n]);
-    return T(
+    return R(T(
       ps.length ? `三合派看星的亮度與格局：這一宮見到「${ps.join('、')}」。` : '三合派看星的亮度與三方四正：這一宮沒有特別的格局名稱，以主星與周圍星曜為主。',
       ps.length ? join(ps.slice(0, 2).map((n) => PATTERN_PLAIN[n]), '') : base.good,
       base.caution,
       base.advice,
-    );
+    ));
   }
   if (id === 'feixing') {
     const fly = flyHua(c, p.stem).filter((f) => f.index >= 0);
     const g = fly.find((f) => f.hua !== '忌'), j = fly.find((f) => f.hua === '忌');
     const fm = (hua: string, name: string) => FLY_MEANING[hua]?.[name] ?? '';
-    return T(
+    return R(T(
       '飛星派不先看星亮不亮，而是看這一宮的「天干」把四化帶到哪裡，也就是力量往哪裡流。',
       g ? `好處會流向「${c.palaces[g.index].name}」：${fm(g.hua, c.palaces[g.index].name)}` : base.good,
       j ? `在意與卡點會流向「${c.palaces[j.index].name}」：${fm('忌', c.palaces[j.index].name)}${o.hasJi ? '若又有忌轉忌，事情容易反覆糾纏，需要多一點耐心。' : ''}` : base.caution,
       '看到「忌」的去向，就是提醒你這個領域要提早放寬心、把話說清楚；看到「祿」的去向，就是主動把握的地方。',
-    );
+    ));
   }
   // zhongzhou
   const xs = o.xingxi || [];
-  return T(
+  return R(T(
     xs.length ? `中州派把星看成「一組」：這一宮周圍偏向「${xs.join('、')}」的星系。` : '中州派把星看成「一組」：這一宮周圍沒有特別完整的星系，以實際組合來看。',
     xs.length ? '同一組星有共同的性格與方向，看懂星系，就能理解你處理這個領域的風格。' : base.good,
     base.caution,
     '把相關的星當作一個「團隊」來看：誰主導、誰輔助、誰扯後腿，比單看一顆星更接近真實狀況。',
-  );
+  ));
 }
-export function palaceCompareHint(c: ZChart, idx: number, pats: string[]): PlainTalk {
-  return T(
+export function palaceCompareHint(c: ZChart, idx: number, pats: string[], life?: LifeContext): PlainTalk {
+  return withLife(T(
     '三個流派看同一宮，問的問題不同；大家說法一致的地方最可靠。',
     pats.length ? `三合派與其他派都能對應到「${pats[0]}」這類結構，代表這個特質比較明確。` : '沒有特別的格局名稱，各派都會回到主星與四化來判斷。',
     '如果各派說法有出入，通常是因為看的面向不同（亮度、四化流向、星系），不是誰算錯。',
     '先抓共同點當主軸，只有一派提到的當作參考。',
-  );
+  ), palaceCat(c, idx), life);
 }
 export { opposite };

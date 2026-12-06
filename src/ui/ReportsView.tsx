@@ -5,6 +5,7 @@ import { natalReport, yearReport, decadeReport, marriageReport, type Report } fr
 import { Sections } from './common';
 import { SchoolView } from './SchoolView';
 import { TrendSection } from './TrendView';
+import type { LifeContext } from '../lib/life';
 import { IconChevronLeft, IconChevronRight, IconPrinter, IconShare, IconBtn } from './icons';
 
 const CARDS = [
@@ -25,7 +26,7 @@ export function StarBadge({ star, size = 64 }: { star: string; size?: number }) 
   </svg>;
 }
 
-export function ReportsView({ c, bz, name }: { c: ZChart; bz: BaZi; name: string }) {
+export function ReportsView({ c, bz, name, life }: { c: ZChart; bz: BaZi; name: string; life?: LifeContext }) {
   const [open, setOpen] = useState<string | null>(null);
   const year = new Date().getFullYear();
   const birthY = Number(c.solarDate.split('-')[0]);
@@ -33,11 +34,11 @@ export function ReportsView({ c, bz, name }: { c: ZChart; bz: BaZi; name: string
   const [dec, setDec] = useState(curDecade);
   const reports = useMemo(() => {
     const m: Record<string, () => Report> = {
-      natal: () => natalReport(c, bz), thisyear: () => yearReport(c, bz, year, 'thisyear', `今年報告（${year}）`), nextyear: () => yearReport(c, bz, year + 1, 'nextyear', `明年報告（${year + 1}）`),
-      decade: () => decadeReport(c, bz, dec), marriage: () => marriageReport(c, bz),
+      natal: () => natalReport(c, bz, life), thisyear: () => yearReport(c, bz, year, 'thisyear', `今年報告（${year}）`, life), nextyear: () => yearReport(c, bz, year + 1, 'nextyear', `明年報告（${year + 1}）`, life),
+      decade: () => decadeReport(c, bz, dec, life), marriage: () => marriageReport(c, bz, life),
     };
     return m;
-  }, [c, bz, dec]);
+  }, [c, bz, dec, life]);
   const all = useMemo(() => Object.fromEntries(CARDS.map((x) => [x.id, reports[x.id]()])) as Record<string, Report>, [reports]);
   const rep = open ? all[open] : null;
   if (rep) {
@@ -52,7 +53,7 @@ export function ReportsView({ c, bz, name }: { c: ZChart; bz: BaZi; name: string
       {open === 'decade' && <div class="msel noprint">{decs.map((p) => <button key={p.index} class={p.index === dec ? 'on' : ''} onClick={() => setDec(p.index)}><b>大限 {p.decadal[0]}-{p.decadal[1]}</b><small>{p.stem}{p.branch}・{p.name}</small></button>)}</div>}
       {rep.headline && <section class="plain-lead"><h3>一句話總結</h3><p>{rep.headline}</p></section>}
       {rep.reminders && rep.reminders.length > 0 && <section class="plain-remind"><h3>{rep.remindTitle || '重點提醒'}</h3><ul>{rep.reminders.map((x, i) => <li key={i}>{x}</li>)}</ul></section>}
-      {rep.trends && <TrendSection trends={rep.trends} />}
+      {rep.trends && <TrendSection trends={rep.trends} life={life} />}
       <Sections sections={rep.sections} openAll />
       {rep.schools?.map((b, i) => <SchoolView key={i} bundle={b} openAll />)}
       <p class="note">本報告由規則引擎依命盤自動產生；古籍原文皆可在「說明」頁所列的公版文本中逐字查到，現代解說為本站整理。命理僅供參考。</p>

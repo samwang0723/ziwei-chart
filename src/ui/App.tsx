@@ -7,6 +7,7 @@ import { buildBazi } from '../lib/bazi';
 import { loadProfiles, saveProfiles, loadCurrent, saveCurrent, exportJSON, importJSON, DEMO } from './store';
 import type { Sel, Layers } from './ChartView';
 import { ProfileForm } from './ProfileForm';
+import { lifeOf } from '../lib/life';
 import { Sheet } from './common';
 import { LogoMark, IconBtn, IconEdit, IconPlus, IconMore } from './icons';
 import L from 'lunar-javascript';
@@ -47,6 +48,7 @@ const update = (np: Profile) => setProfiles(profiles.map((x) => (x.id === np.id 
     setTab('紫微'); window.scrollTo(0, 0);
   };
   const eventYears = new Set(p.events.map((e) => Number(e.date.split('-')[0])));
+  const life = useMemo(() => lifeOf(p), [p]);
 
   return <div class="app">
     <header class="top noprint">
@@ -63,10 +65,10 @@ const update = (np: Profile) => setProfiles(profiles.map((x) => (x.id === np.id 
     <nav class="tabs noprint">{TABS.map((t) => <button key={t} class={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</nav>
     <main>
       <Suspense fallback={fallback}>
-        {tab === '運勢' && <FortuneView c={zw} bz={bz} onEnter={enter} />}
-        {tab === '紫微' && <ChartTab c={zw} bz={bz} name={p.name} sel={sel} setSel={setSel} layers={layers} setLayers={setLayers} selected={selected} setSelected={setSelected} eventYears={eventYears} events={p.events} birthY={birthY} />}
-        {tab === '八字' && <BaziView bz={bz} nowYear={nowY} />}
-        {tab === '報告' && <ReportsView c={zw} bz={bz} name={p.name} />}
+        {tab === '運勢' && <FortuneView c={zw} bz={bz} onEnter={enter} life={life} />}
+        {tab === '紫微' && <ChartTab c={zw} bz={bz} name={p.name} sel={sel} setSel={setSel} layers={layers} setLayers={setLayers} selected={selected} setSelected={setSelected} eventYears={eventYears} events={p.events} birthY={birthY} life={life} />}
+        {tab === '八字' && <BaziView bz={bz} nowYear={nowY} life={life} />}
+        {tab === '報告' && <ReportsView c={zw} bz={bz} name={p.name} life={life} />}
         {tab === '定盤' && <RectifyView p={p} update={update} />}
         {tab === '說明' && <About />}
       </Suspense>

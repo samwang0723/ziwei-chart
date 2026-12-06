@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import type { LifeContext } from '../lib/life';
 import type { BaZi, MingGongMethod } from '../lib/bazi';
 import { tenGod, tenGodOfBranch, liunianList, jieqiMonths, liuriList, mingGongOf, xunkongOf, xingyunOf, zizuoOf, HIDDEN } from '../lib/bazi';
 import { STEM_ELEMENT, BRANCH_ELEMENT, ELEMENT_CLASS } from '../lib/consts';
@@ -19,7 +20,7 @@ export function MingGongSwitch({ value, onChange }: { value: MingGongMethod; onC
   </div>;
 }
 
-export function BaziView({ bz, nowYear }: { bz: BaZi; nowYear: number }) {
+export function BaziView({ bz, nowYear, life }: { bz: BaZi; nowYear: number; life?: LifeContext }) {
   const [mode, setMode] = useState<'fine' | 'simple'>('fine');
   const [method, setMethod] = useState<MingGongMethod>(() => loadMingGongMethod());
   useEffect(() => saveMingGongMethod(method), [method]);
@@ -31,11 +32,11 @@ export function BaziView({ bz, nowYear }: { bz: BaZi; nowYear: number }) {
       </div>
       <MingGongSwitch value={method} onChange={setMethod} />
     </div>
-    {mode === 'fine' ? <FineChart bz={bz} nowYear={nowYear} method={method} /> : <SimpleBazi bz={bz} nowYear={nowYear} method={method} />}
+    {mode === 'fine' ? <FineChart bz={bz} nowYear={nowYear} method={method} life={life} /> : <SimpleBazi bz={bz} nowYear={nowYear} method={method} life={life} />}
   </div>;
 }
 
-function SimpleBazi({ bz, nowYear, method }: { bz: BaZi; nowYear: number; method: MingGongMethod }) {
+function SimpleBazi({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; method: MingGongMethod; life?: LifeContext }) {
   const dm = bz.dayMaster;
   const curIdx = Math.max(0, bz.dayun.findIndex((d) => nowYear >= d.startYear && nowYear <= d.endYear));
   const [dyi, setDyi] = useState(curIdx);
@@ -45,7 +46,7 @@ function SimpleBazi({ bz, nowYear, method }: { bz: BaZi; nowYear: number; method
   const months = useMemo(() => jieqiMonths(yr), [yr]);
   const [mi, setMi] = useState<number | null>(null);
   const yGz = years.find((y) => y.year === yr)?.gz ?? liunianList(yr, 1, bz.birthYear)[0].gz;
-  const sections = useMemo(() => analyzeBazi(bz, { dayunGz: dy.gz, yearGz: yGz, monthGz: mi != null ? months[mi]?.gz : undefined }), [bz, dy, yGz, mi, months]);
+  const sections = useMemo(() => analyzeBazi(bz, { dayunGz: dy.gz, yearGz: yGz, monthGz: mi != null ? months[mi]?.gz : undefined }, life), [bz, dy, yGz, mi, months]);
   const GZ = ({ gz, label, sub }: { gz: string; label?: string; sub?: string }) => <div class="gz">
     {label && <div class="gz-l">{label}</div>}
     <div class="gz-god">{short(tenGod(dm, gz[0]))}</div>
@@ -87,12 +88,12 @@ function SimpleBazi({ bz, nowYear, method }: { bz: BaZi; nowYear: number; method
       <h4>流月（{yr}，節氣月）</h4>
       <div class="gz-row">{months.map((m, i) => <button key={i} class={i === mi ? 'on' : ''} onClick={() => setMi(mi === i ? null : i)}><GZ gz={m.gz} label={m.jie} sub={m.dateLabel} /></button>)}</div>
     </div>
-    <SchoolView bundle={analyzeBaziSchools(bz, { dayunGz: dy.gz, yearGz: yGz, monthGz: mi != null ? months[mi]?.gz : undefined })} />
+    <SchoolView bundle={analyzeBaziSchools(bz, { dayunGz: dy.gz, yearGz: yGz, monthGz: mi != null ? months[mi]?.gz : undefined }, life)} />
     <details class="more-old"><summary>經典條目（總論）</summary><Sections sections={sections} /></details>
   </>;
 }
 
-function FineChart({ bz, nowYear, method }: { bz: BaZi; nowYear: number; method: MingGongMethod }) {
+function FineChart({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; method: MingGongMethod; life?: LifeContext }) {
   const dm = bz.dayMaster;
   const today = new Date();
   const ty = today.getFullYear(), tm = today.getMonth() + 1, td = today.getDate();
@@ -158,7 +159,7 @@ function FineChart({ bz, nowYear, method }: { bz: BaZi; nowYear: number; method:
   ], [bz, method, yunGz, yunLabel, yunSel, yGz, yInfo, m, showDay, dInfo, tai]);
 
   const notes = useMemo(() => ganZhiNotes(bz, cols.filter((c) => c.highlight).map((c) => ({ label: c.label, gan: c.gan, zhi: c.zhi }))), [bz, cols]);
-  const bundle = useMemo(() => analyzeBaziSchools(bz, { dayunGz: yunGz, yearGz: yGz, monthGz: m?.gz, dayGz: showDay && dInfo ? dInfo.gz : undefined }), [bz, yunGz, yGz, m, showDay, dInfo]);
+  const bundle = useMemo(() => analyzeBaziSchools(bz, { dayunGz: yunGz, yearGz: yGz, monthGz: m?.gz, dayGz: showDay && dInfo ? dInfo.gz : undefined }, life), [bz, yunGz, yGz, m, showDay, dInfo]);
   const age = ty - bz.birthYear + 1;
   const mg = mingGongOf(bz, method);
 

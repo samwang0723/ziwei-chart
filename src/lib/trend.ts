@@ -7,6 +7,7 @@ import L from 'lunar-javascript';
 import type { CatKey, CatResult, FortuneResult, Factor } from './fortune';
 import { ratingOf } from './fortune';
 import { plainFromFactors } from './plain';
+import type { LifeContext } from './life';
 const { Lunar, LunarMonth } = L as any;
 
 export const TREND_CATS: { key: CatKey; label: string; chart: string; short: string }[] = [
@@ -116,7 +117,7 @@ const pickTier = (score: number) => (score >= 58 ? 'hi' : score >= 45 ? 'mid' : 
 const list = (xs: string[]) => xs.join('；');
 const names = (ps: { m: number }[]) => ps.map((p) => `農曆${MONTH_LABEL[p.m - 1]}`).join('、');
 
-export function buildTrends(year: number, fr: FortuneResult, monthFr: FortuneResult[]): CatTrend[] {
+export function buildTrends(year: number, fr: FortuneResult, monthFr: FortuneResult[], life?: LifeContext): CatTrend[] {
   const leap = leapMonthOf(year);
   return TREND_CATS.map(({ key, label, chart }) => {
     const points: MonthPoint[] = monthFr.map((r, i) => {

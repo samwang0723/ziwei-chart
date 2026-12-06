@@ -16,12 +16,18 @@ export function CiteBox({ c, mine }: { c: Cite; mine?: string }) {
   </blockquote>;
 }
 
+function PlainLines({ text }: { text: string }) {
+  const parts = text.split('\n').map((s) => s.trim()).filter(Boolean);
+  if (parts.length <= 1) return <p><GlossText text={text} /></p>;
+  return <ul class="plain-list">{parts.map((l, i) => <li key={i}><GlossText text={l} /></li>)}</ul>;
+}
+
 export function PlainBlock({ plain, lead = false }: { plain: PlainTalk; lead?: boolean }) {
   return <div class="plain-block">
     {lead && plain.headline && <div class="plain-one"><span class="plain-one-k">一句話總結</span><p><GlossText text={plain.headline} /></p></div>}
-    <div class="plain-row good"><span class="plain-ico" aria-hidden="true"><IconCheck size={20} /></span><div><h4>好的地方</h4><p><GlossText text={plain.good} /></p></div></div>
-    <div class="plain-row caution"><span class="plain-ico" aria-hidden="true"><IconAlert size={20} /></span><div><h4>要注意</h4><p><GlossText text={plain.caution} /></p></div></div>
-    <div class="plain-row advice"><span class="plain-ico" aria-hidden="true"><IconLightbulb size={20} /></span><div><h4>建議</h4><p><GlossText text={plain.advice} /></p></div></div>
+    <div class="plain-row good"><span class="plain-ico" aria-hidden="true"><IconCheck size={20} /></span><div><h4>好的地方</h4><PlainLines text={plain.good} /></div></div>
+    <div class="plain-row caution"><span class="plain-ico" aria-hidden="true"><IconAlert size={20} /></span><div><h4>要注意</h4><PlainLines text={plain.caution} /></div></div>
+    <div class="plain-row advice"><span class="plain-ico" aria-hidden="true"><IconLightbulb size={20} /></span><div><h4>建議</h4><PlainLines text={plain.advice} /></div></div>
   </div>;
 }
 

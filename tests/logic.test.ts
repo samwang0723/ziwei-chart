@@ -35,11 +35,11 @@ describe('分析引擎', () => {
   it('格局偵測不拋錯', () => { for (let i = 0; i < 12; i++) expect(Array.isArray(detectPatterns(zw, i))).toBe(true); });
 });
 describe('運勢評分', () => {
-  it('能量標籤', () => { expect(energyLabel(9, 0).label).toBe('暴強'); expect(energyLabel(3, 7).label).toBe('3:7'); expect(energyLabel(0, 3).tone).toBe('neg'); });
+  it('能量標籤', () => { expect(energyLabel(9, 0).label).toBe('暴強'); expect(energyLabel(9, 0).tone).toBe('pos'); expect(energyLabel(5, 5).label).toBe('5:5'); expect(energyLabel(5, 5).tone).toBe('mix'); expect(energyLabel(4, 6).tone).toBe('mix'); expect(energyLabel(7, 3).tone).toBe('pos'); expect(energyLabel(0, 3).tone).toBe('neg'); expect(energyLabel(0, 3).label).toBe('次強'); });
   it('四種範圍皆有 0-100 分數與因子', () => {
     for (const [k, o] of [['day', { date: '2026-12-5' }], ['month', { year: 2026, lunarMonth: 10 }], ['year', { year: 2026 }], ['decade', { decadeIndex: 9 }]] as any) {
       const r = fortune(zw, bz, k, o);
-      expect(r.cats).toHaveLength(4);
+      expect(r.cats).toHaveLength(5);
       for (const c of r.cats) { expect(c.score).toBeGreaterThanOrEqual(0); expect(c.score).toBeLessThanOrEqual(100); expect(c.factors.length).toBeGreaterThan(0); }
     }
   });

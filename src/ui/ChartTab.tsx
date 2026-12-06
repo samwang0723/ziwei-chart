@@ -1,6 +1,7 @@
 import { useMemo } from 'preact/hooks';
 import type { ZChart } from '../lib/ziwei';
 import type { LifeEvent } from '../lib/input';
+import type { LifeContext } from '../lib/life';
 import { horoscope } from '../lib/ziwei';
 import type { BaZi } from '../lib/bazi';
 import { palaceLabel } from '../lib/analysis/ziwei';
@@ -12,9 +13,9 @@ import { IconClose } from './icons';
 import L from 'lunar-javascript';
 const { Lunar } = L as any;
 
-export function ChartTab({ c, bz, name, sel, setSel, layers, setLayers, selected, setSelected, eventYears, events, birthY }: {
+export function ChartTab({ c, bz, name, sel, setSel, layers, setLayers, selected, setSelected, eventYears, events, birthY, life }: {
   c: ZChart; bz: BaZi; name: string; sel: Sel; setSel: (s: Sel) => void; layers: Layers; setLayers: (l: Layers) => void;
-  selected: number | null; setSelected: (i: number | null) => void; eventYears: Set<number>; events?: LifeEvent[]; birthY: number;
+  selected: number | null; setSelected: (i: number | null) => void; eventYears: Set<number>; events?: LifeEvent[]; birthY: number; life?: LifeContext;
 }) {
   const horo = useMemo(() => {
     if (sel.decade == null) return null;
@@ -24,7 +25,7 @@ export function ChartTab({ c, bz, name, sel, setSel, layers, setLayers, selected
     else ds = `${birthY + c.palaces[sel.decade].decadal[0]}-7-1`;
     return horoscope(c, ds);
   }, [c, sel, birthY]);
-  const analysis = useMemo(() => (selected != null ? analyzePalaceSchools(c, selected, horo, { decadal: layers.decadal, yearly: layers.yearly && !!sel.year, monthly: layers.monthly && !!sel.month }) : null), [c, selected, horo, layers, sel]);
+  const analysis = useMemo(() => (selected != null ? analyzePalaceSchools(c, selected, horo, { decadal: layers.decadal, yearly: layers.yearly && !!sel.year, monthly: layers.monthly && !!sel.month }, life) : null), [c, selected, horo, layers, sel, life]);
   const isDesktop = typeof window !== 'undefined' && window.matchMedia('(min-width: 1100px)').matches;
   return <div class={`zwlayout ${selected != null && isDesktop ? 'split' : ''}`}>
     <div>

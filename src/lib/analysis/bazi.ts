@@ -5,8 +5,9 @@ import { DAY_MASTER, TEN_GODS, GROUP_MEANING, SHENSHA_MEANING, RELATION_MEANING 
 import { ditian, ditianNote, ditianMisc, qiongtong, ziping, sanming } from './classics';
 import type { Section, Para } from './types';
 import { baziSectionPlain, baziOverviewPlain } from '../plainSections';
+import type { LifeContext } from '../life';
 
-export function analyzeBazi(b: BaZi, focus?: { dayunGz?: string; yearGz?: string; monthGz?: string }): Section[] {
+export function analyzeBazi(b: BaZi, focus?: { dayunGz?: string; yearGz?: string; monthGz?: string }, life?: LifeContext): Section[] {
   const dm = b.dayMaster, out: Section[] = [];
   // 日主
   out.push({ title: '日主性情', paras: [
@@ -54,10 +55,10 @@ export function analyzeBazi(b: BaZi, focus?: { dayunGz?: string; yearGz?: string
     rp.push({ tone: 'info', text: '歲運的看法：', cites: [...ditianMisc('歲運', '通神論·歲運'), ...ziping('二十五、論行運', 1)] });
     out.push({ title: '大運流年', paras: rp });
   }
-  for (const s of out) s.plain ??= baziSectionPlain(s.title, b, focus);
+  for (const s of out) s.plain ??= baziSectionPlain(s.title, b, focus, life);
   const tot: Record<string, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
   for (const d of b.strength.detail) tot[d.el] = (tot[d.el] || 0) + d.weight;
-  out.unshift({ title: '四柱五行概覽', plain: baziOverviewPlain(b), paras: [
+  out.unshift({ title: '四柱五行概覽', plain: baziOverviewPlain(b, life), paras: [
     { tone: 'info', text: `四柱：${b.pillars.map((p) => `${p.label}${p.gz}`).join('、')}；日主${dm}${STEM_ELEMENT[dm]}，${b.strength.verdict}。` },
     { tone: 'info', text: `五行力量（含地支藏干，月支加倍）：${Object.entries(tot).map(([k, v]) => `${k} ${v.toFixed(1)}`).join('、')}。喜 ${b.yongshen.favorable.join('、')}，忌 ${b.yongshen.unfavorable.join('、')}。` },
   ] });

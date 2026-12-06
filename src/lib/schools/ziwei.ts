@@ -12,13 +12,14 @@ import type { SchoolBlock, SchoolBundle } from './types';
 import { cmpTitle } from './types';
 import { plainFromPalace } from '../plain';
 import { palaceSchoolPlain, palaceCompareHint, palaceSectionPlain } from '../plainSections';
+import type { LifeContext } from '../life';
 
 const QZ = (chapter: string, text: string): Cite => ({ book: '紫微斗數全書', chapter, text });
 const brightTone = (b: string) => (['廟', '旺'].includes(b) ? 'good' : ['陷', '不'].includes(b) ? 'bad' : 'mixed');
 
-function sanheSchool(c: ZChart, idx: number, horo?: Horo | null, scopes?: { decadal?: boolean; yearly?: boolean; monthly?: boolean }): SchoolBlock {
+function sanheSchool(c: ZChart, idx: number, horo?: Horo | null, scopes?: { decadal?: boolean; yearly?: boolean; monthly?: boolean }, life?: LifeContext): SchoolBlock {
   // reuse the classical star / pattern / 三方 parts of analyzePalace
-  const all = analyzePalace(c, idx, horo, scopes || {});
+  const all = analyzePalace(c, idx, horo, scopes || {}, life);
   const keep = all.filter((s) => ['主星解析', '輔佐煞曜與雜曜', '三方四正', '格局', '十二神', '大限・流年・流月疊宮'].includes(s.title));
   // strip 中州派 paragraphs from 三方 / 運限 so this school stays 三合
   const sections = keep.map((s) => ({ ...s, plain: undefined, paras: s.paras.filter((p) => p.label !== '王亭之（中州派）方法論大意') }));
@@ -101,14 +102,14 @@ function zhongzhouSchool(c: ZChart, idx: number): SchoolBlock {
   return { id: 'zhongzhou', name: '中州派', method: '以星系為單位，兼重雜曜與運限疊併（王亭之中州派，只轉述大意，不引原文）。', verdict: hits.length ? `三方傾向『${hits.map((h) => h.name).join('、')}』星系` + (adj.length ? `，並見雜曜${adj.map((s) => s.name).join('、')}` : '。') : '以本宮主星與三方組合論，未歸入最典型的幾個星系名稱。', tone: 'info', sections: [{ title: '中州派', paras }] };
 }
 
-export function analyzePalaceSchools(c: ZChart, idx: number, horo?: Horo | null, scopes: { decadal?: boolean; yearly?: boolean; monthly?: boolean } = {}): SchoolBundle {
+export function analyzePalaceSchools(c: ZChart, idx: number, horo?: Horo | null, scopes: { decadal?: boolean; yearly?: boolean; monthly?: boolean } = {}, life?: LifeContext): SchoolBundle {
   const p = c.palaces[idx];
-  const schools = [sanheSchool(c, idx, horo, scopes), feixingSchool(c, idx, horo), zhongzhouSchool(c, idx)];
+  const schools = [sanheSchool(c, idx, horo, scopes, life), feixingSchool(c, idx, horo), zhongzhouSchool(c, idx)];
   const pats = detectPatterns(c, idx);
   { const sfNames = sanfang(idx).flatMap((i) => starsOf(c.palaces[i]).map((s) => s.name));
     const xingxi = XINGXI.filter((x) => x.stars.filter((s) => sfNames.includes(s)).length >= 2).map((x) => x.name);
     const hasJi = jiZhuanJi(c, idx).length > 0 || starsOf(p).some((s) => s.birthHua === '忌' || s.selfHua.includes('忌'));
-    for (const s of schools) s.plain = palaceSchoolPlain(s.id, c, idx, horo, { patterns: pats.map((x) => x.name), xingxi, hasJi }); }
+    for (const s of schools) s.plain = palaceSchoolPlain(s.id, c, idx, horo, { patterns: pats.map((x) => x.name), xingxi, hasJi }, life); }
   const ly = palaceLabel(c.palaces[laiyinIndex(c)]);
   const paras: Para[] = [
     { tone: 'info', text: `三派同看『${palaceLabel(p)}』，但提問不同。三合派問星曜廟旺與格局是否成立；飛星派問宮干四化飛到哪裡、有沒有自化與忌轉忌，並以來因宮（${ly}）看出身線索；中州派把三方星曜收成星系，再用雜曜修飾。` },
@@ -119,7 +120,7 @@ export function analyzePalaceSchools(c: ZChart, idx: number, horo?: Horo | null,
   return {
     intro: { title: '宮位', paras: chartSummary(c).concat([{ tone: 'info', text: `當前分析：${palaceLabel(p)}（${p.stem}${p.branch}）。` }]) },
     schools,
-    compare: { title: cmpTitle, paras, plain: palaceCompareHint(c, idx, pats.map((x) => x.name)) },
-    plain: plainFromPalace(c, idx, horo),
+    compare: { title: cmpTitle, paras, plain: palaceCompareHint(c, idx, pats.map((x) => x.name), life) },
+    plain: plainFromPalace(c, idx, horo, life),
   };
 }

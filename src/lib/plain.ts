@@ -9,6 +9,7 @@ import { SIHUA, HUA, LUCKY, SHA, STEM_ELEMENT, BRANCH_ELEMENT } from './consts';
 import type { BaZi } from './bazi';
 import { tenGod, tenGodOfBranch, GOD_GROUP, relationsBetween } from './bazi';
 import { LUNAR_MONTH_CN } from './consts';
+import { adaptTalk, domainOf, HEALTH_DISCLAIMER, type LifeContext } from './life';
 
 export interface PlainTalk {
   good: string;
@@ -198,19 +199,49 @@ function similar(a: string, b: string) {
   return false;
 }
 
-function weave(parts: string[], fallback: string): string {
+function formatBasis(f: Factor): string {
+  let s = f.label.replace(/流(命宮|兄弟|夫妻|子女|財帛|疾厄|遷移|僕役|官祿|田宅|福德|父母)/g, '$1');
+  if (f.years?.length && !/\d{4}年/.test(s)) {
+    s += f.years.length === 1 ? `（${f.years[0]}年）` : `（${f.years[0]}–${f.years[f.years.length - 1]}年）`;
+  }
+  if (f.why) {
+    if (/屬喜用/.test(f.why) && !/喜用/.test(s)) s += '，屬喜用';
+    else if (/屬忌神/.test(f.why) && !/忌神/.test(s)) s += '，屬忌神';
+    else if (/財多身弱/.test(f.why) && !/身弱/.test(s)) s += '，身弱見財較費力';
+    else if (/為喜/.test(f.why) && !/喜/.test(s)) s += '，屬喜用';
+    else if (/為忌/.test(f.why) && !/忌/.test(s)) s += '，屬忌神';
+  }
+  return s;
+}
+
+function withBasis(basis: string, text: string): string {
+  const t = (text || '').replace(/^[。；，、\s]+|[。；，、\s]+$/g, '');
+  if (!t) return '';
+  if (basis && (t.includes(basis) || t.startsWith(basis.slice(0, Math.min(6, basis.length))))) return /[。！？]$/.test(t) ? t : t + '。';
+  return `${basis}：${uncap(t)}${/[。！？]$/.test(t) ? '' : '。'}`;
+}
+
+function basisKey(s: string) {
+  const i = s.indexOf('：');
+  return (i > 0 ? s.slice(0, i) : s.slice(0, 16)).replace(/，屬.*$/, '').replace(/（\d{4}.*$/, '');
+}
+
+function bullets(parts: string[], fallback: string, hasFactors: boolean, emptyNote: string): string {
   const uniq: string[] = [];
   for (const p of parts) {
     const t = p.replace(/^[。；，、\s]+|[。；，、\s]+$/g, '');
     if (!t) continue;
-    if (uniq.some((u) => similar(u, t))) continue;
-    uniq.push(t);
-    if (uniq.length >= 3) break;
+    const ended = /[。！？]$/.test(t) ? t : t + '。';
+    if (uniq.some((u) => similar(u, ended) || basisKey(u) === basisKey(ended))) continue;
+    uniq.push(ended);
+    if (uniq.length >= 4) break;
   }
-  if (!uniq.length) return fallback;
-  if (uniq.length === 1) return /[。！？]$/.test(uniq[0]) ? uniq[0] : uniq[0] + '。';
-  if (uniq.length === 2) return `${uniq[0]}。同時，${uncap(uniq[1])}。`.replace(/。。/g, '。');
-  return `${uniq[0]}。同時，${uncap(uniq[1])}。另外，${uncap(uniq[2])}。`.replace(/。。/g, '。');
+  if (!uniq.length) return hasFactors ? emptyNote : fallback;
+  return uniq.join('\n');
+}
+
+function firstLine(s: string) {
+  return (s.split('\n').map((x) => x.trim()).filter(Boolean)[0] || s.split('。').filter(Boolean)[0] || '').replace(/。$/, '');
 }
 
 function applyHua(base: Snip, hua: string, rel: string): Snip {
@@ -228,7 +259,7 @@ function applyHua(base: Snip, hua: string, rel: string): Snip {
   return out;
 }
 
-export function parseFactor(f: Factor): { snips: Snip; catHint?: CatKey } {
+export function parseFactor(f: Factor, cat: CatKey = '總運'): { snips: Snip; catHint?: CatKey } {
   const l = f.label;
   if (f.snip) {
     const pm = l.match(/(?:入|沖|會)(.*)$/);
@@ -245,14 +276,14 @@ export function parseFactor(f: Factor): { snips: Snip; catHint?: CatKey } {
   if (m) {
     const palace = palaceNameOf(m[2]);
     const flow = FLOW_SNIP[m[1]] || {};
-    const starish = pickStar('', PALACE_TO_CAT[palace] || '總運');
+    const starish = pickStar('', PALACE_TO_CAT[palace] || cat);
     return { snips: { ...starish, ...flow }, catHint: PALACE_TO_CAT[palace] };
   }
   m = l.match(/^(.+?)([廟旺得利平不陷])（底盤）/);
   if (m) {
     const dark = ['陷', '不'].includes(m[2]);
     const name = m[1].replace(/生年/, '');
-    const base = pickStar(name, '總運');
+    const base = pickStar(name, cat);
     return { snips: dark
       ? { caution: '這塊領域的先天條件比較吃力，做事要多給自己準備時間', tip: base.tip || '先做有把握的部分，再擴張' }
       : { good: '這塊領域的先天條件不錯，有基本盤可以倚靠', tip: base.tip } };
@@ -281,47 +312,56 @@ export function parseFactor(f: Factor): { snips: Snip; catHint?: CatKey } {
   return { snips: { caution: '這項條件會多消耗一些心力，放慢也不算退步', tip: '把步驟拆細，完成再檢討' } };
 }
 
-export function plainFromFactors(factors: Factor[], cat: CatKey, opts?: { timing?: string; rating?: string }): PlainTalk {
+export function plainFromFactors(factors: Factor[], cat: CatKey, opts?: { timing?: string; rating?: string; life?: LifeContext }): PlainTalk {
   const fb = FALLBACK[cat];
   const goods: string[] = [];
   const cautions: string[] = [];
   const tips: string[] = [];
   const ranked = [...factors].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  const domain = domainOf(cat, opts?.life);
   for (const f of ranked) {
-    const { snips } = parseFactor(f);
-    if (f.snip) { if (snips.good) goods.push(snips.good); if (snips.caution) cautions.push(snips.caution); if (snips.tip) tips.push(snips.tip); continue; }
-    if (f.value >= 0 && snips.good) goods.push(snips.good);
-    if (f.value < 0 && snips.caution) cautions.push(snips.caution);
-    if (snips.caution && f.value >= 0 && !snips.good) cautions.push(snips.caution);
-    if (snips.tip) tips.push(snips.tip);
+    const basis = formatBasis(f);
+    const { snips } = parseFactor(f, cat);
+    const add = (arr: string[], text?: string) => { if (text) arr.push(withBasis(basis, text)); };
+    if (f.value >= 0 && snips.good) add(goods, snips.good);
+    if (f.value < 0 && snips.caution) add(cautions, snips.caution);
+    if (snips.caution && f.value >= 0 && !snips.good) add(cautions, snips.caution);
+    if (snips.tip) add(tips, snips.tip);
+    if (goods.length >= 4 && cautions.length >= 4 && tips.length >= 4) break;
   }
-  const domain = CAT_DOMAIN[cat];
-  const good = weave(goods, fb.good);
-  let caution = weave(cautions, fb.caution);
-  let advice = weave(tips, fb.advice);
+  const has = ranked.length > 0;
+  const good = bullets(goods, fb.good, has, `這段${domain}沒有特別突出的利多因子，主要影響寫在其他欄。`);
+  let caution = bullets(cautions, fb.caution, has, `這段${domain}沒有特別突出的警訊，主要影響寫在其他欄。`);
+  let advice = bullets(tips, fb.advice, has, `這段${domain}沒有單獨的建議條目，先把上面列到的依據核對清楚即可。`);
   if (opts?.timing) {
-    const t = opts.timing.replace(/^[。；\s]+|[。；\s]+$/g, '');
-    if (t) advice = advice.replace(/。$/, '') + '。' + t + (t.endsWith('。') ? '' : '。');
+    const tm = opts.timing.replace(/^[。；\s]+|[。；\s]+$/g, '');
+    if (tm) advice = advice + (advice.endsWith('。') || advice.endsWith('\n') ? '' : '。') + '\n' + (tm.endsWith('。') ? tm : tm + '。');
   }
-  // 開頭帶一下這個類別，但避免每段都重複套公式
-  const headline = makeCatHeadline(cat, opts?.rating, goods, cautions);
-  return { good, caution, advice, headline };
+  const headline = makeCatHeadline(cat, opts?.rating, goods, cautions, opts?.life);
+  let talk = { good, caution, advice, headline };
+  talk = adaptTalk(talk, cat, opts?.life);
+  if (cat === '健康' && !talk.advice.includes('不能取代醫療建議')) {
+    talk = { ...talk, advice: (talk.advice ? talk.advice + '\n' : '') + HEALTH_DISCLAIMER };
+  }
+  return talk;
 }
 
-function makeCatHeadline(cat: CatKey, rating: string | undefined, goods: string[], cautions: string[]): string {
-  const domain = CAT_DOMAIN[cat];
-  if (cautions.length && !goods.length) return `${domain}這段時間宜放慢、把溝通與細節顧好，不必急著一次做到滿。`;
-  if (goods.length && !cautions.length) return `${domain}整體較有助力，適合把已經在進行的事往前推一步。`;
-  if (rating && ['極佳', '良好'].includes(rating)) return `${domain}看起來有不錯的發揮空間，把握機會的同時仍把承諾寫清楚。`;
-  if (rating && ['欠佳', '低迷'].includes(rating)) return `${domain}這段時間比較費心，先守住重點、少開新戰場會比較穩。`;
-  return `${domain}有機會也有功課，把好處接住、把容易誤會的地方先講明白。`;
+function makeCatHeadline(cat: CatKey, rating: string | undefined, goods: string[], cautions: string[], life?: LifeContext): string {
+  const domain = domainOf(cat, life);
+  const lead = (goods[0] || cautions[0] || '').split('：')[0];
+  const named = lead ? `，關鍵在${lead}` : '';
+  if (cautions.length && !goods.length) return `${domain}這段時間宜放慢${named}；把溝通與細節顧好，不必急著一次做到滿。`;
+  if (goods.length && !cautions.length) return `${domain}整體較有助力${named}，適合把已經在進行的事往前推一步。`;
+  if (rating && ['極佳', '良好'].includes(rating)) return `${domain}看起來有不錯的發揮空間${named}；把握機會的同時仍把承諾寫清楚。`;
+  if (rating && ['欠佳', '低迷'].includes(rating)) return `${domain}這段時間比較費心${named}；先守住重點、少開新戰場會比較穩。`;
+  return `${domain}有機會也有功課${named}；把好處接住、把容易誤會的地方先講明白。`;
 }
 
 export function withTiming(p: PlainTalk, timing?: string): PlainTalk {
   if (!timing) return p;
   const t = timing.replace(/^[。；\s]+|[。；\s]+$/g, '');
   if (!t) return p;
-  const advice = p.advice.replace(/。$/, '') + '。' + t + (t.endsWith('。') ? '' : '。');
+  const advice = p.advice + (p.advice.endsWith('\n') ? '' : '\n') + (t.endsWith('。') ? t : t + '。');
   return { ...p, advice };
 }
 
@@ -351,12 +391,12 @@ export function overviewFromCats(cats: { key: CatKey; score: number; rating: str
   const reminders: string[] = [];
   const seenTip: string[] = [];
   if (best && best.score >= 55) {
-    const g = best.plain.good.split('。').filter(Boolean)[0];
+    const g = firstLine(best.plain.good);
     if (g) { reminders.push(`${best.key}的助力：${g}。不妨主動往這方面安排時間。`); seenTip.push(g); }
   }
   const cautionCats = [...cats].sort((a, b) => a.score - b.score);
   for (const c of cautionCats) {
-    const tip = c.plain.advice.split('。').filter(Boolean)[0];
+    const tip = firstLine(c.plain.advice);
     if (!tip || seenTip.some((s) => similar(s, tip))) continue;
     seenTip.push(tip);
     reminders.push(`${c.key}：${tip}。`);
@@ -365,7 +405,7 @@ export function overviewFromCats(cats: { key: CatKey; score: number; rating: str
   return { headline, reminders };
 }
 
-export function plainFromPalace(c: ZChart, idx: number, horo?: Horo | null): PlainTalk {
+export function plainFromPalace(c: ZChart, idx: number, horo?: Horo | null, life?: LifeContext): PlainTalk {
   const p = c.palaces[idx];
   const cat = PALACE_TO_CAT[p.name] || '總運';
   const majors = p.major.length ? p.major : c.palaces[opposite(idx)].major;
@@ -392,13 +432,13 @@ export function plainFromPalace(c: ZChart, idx: number, horo?: Horo | null): Pla
   const sha = p.minor.filter((s) => SHA.includes(s.name));
   if (lucky.length) fake.push({ label: `${lucky.map((s) => s.name).join('')}（底盤）`, value: 0.5, why: '' });
   if (sha.length) fake.push({ label: `${sha.map((s) => s.name).join('')}（底盤）`, value: -0.7, why: '' });
-  const plain = plainFromFactors(fake, cat);
+  const plain = plainFromFactors(fake, cat, { life });
   const who = majors.map((s) => STAR[s.name]?.who || s.name).join('、');
   const place = p.name === '命宮' ? '命宮，也就是你這一生最核心的性格與方向' : `${p.name}宮，和「${CAT_DOMAIN[cat]}」最相關`;
   return { ...plain, headline: who ? `這個${place}，主要由${who}來表達。` : plain.headline };
 }
 
-export function plainFromBazi(b: BaZi, focus?: { dayunGz?: string; yearGz?: string; monthGz?: string; dayGz?: string }): PlainTalk {
+export function plainFromBazi(b: BaZi, focus?: { dayunGz?: string; yearGz?: string; monthGz?: string; dayGz?: string }, life?: LifeContext): PlainTalk {
   const fake: Factor[] = [];
   const dm = b.dayMaster;
   const dayZhi = b.pillars[2].zhi;
@@ -434,7 +474,7 @@ export function plainFromBazi(b: BaZi, focus?: { dayunGz?: string; yearGz?: stri
     fake.push({ label: '喜用', value: 1, why: '屬喜用' });
     if (b.yongshen.unfavorable.length) fake.push({ label: '忌神', value: -0.6, why: '屬忌神' });
   }
-  const p = plainFromFactors(fake, '總運');
+  const p = plainFromFactors(fake, '總運', { life });
   const yong = b.yongshen.favorable.join('、');
   const focusLab = extras.map((x) => `${x.name}${x.gz}`).join('、') || '原局';
   return { ...p, headline: `從${focusLab}來看，先把對你有幫助的「${yong}」用起來，遇到不順的地方就縮小範圍、把話說清楚。` };

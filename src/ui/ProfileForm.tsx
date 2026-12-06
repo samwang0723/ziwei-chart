@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { Profile } from '../lib/input';
 import { uid, hourToTimeIndex, normalizeBirth } from '../lib/input';
 import { SHICHEN, SHICHEN_RANGE } from '../lib/consts';
+import { JOBS, MARRIAGES, CHILDREN } from '../lib/life';
 import L from 'lunar-javascript';
 const { LunarYear } = L as any;
 
@@ -30,6 +31,12 @@ export function ProfileForm({ init, onSave, onCancel }: { init?: Profile; onSave
     </div>
     <label>子時換日<select value={p.ziRule} onChange={(e: any) => set('ziRule', e.target.value)}><option value="zi23">23:00 換日（晚子時日柱以次日論）</option><option value="zi00">00:00 換日（早晚子時，晚子時日柱不換）</option></select></label>
     <p class="note">{preview}。紫微斗數一律依 iztro 早子／晚子規則排盤；只知時辰不知分鐘時，選時辰即可（以該時辰中點計算八字起運）。</p>
+    <p class="note">以下選填，只影響白話解釋的用詞（例如工作怎麼談、感情要不要寫找對象），不會改評分。不填就維持現在的中性寫法。</p>
+    <div class="row3 life-fields">
+      <label>職業<select value={p.job ?? '未填'} onChange={(e: any) => set('job', e.target.value)}>{JOBS.map((j) => <option key={j} value={j}>{j === '未填' ? '未填（不特別區分）' : j}</option>)}</select></label>
+      <label>婚姻狀態<select value={p.marriage ?? '未填'} onChange={(e: any) => set('marriage', e.target.value)}>{MARRIAGES.map((j) => <option key={j} value={j}>{j === '未填' ? '未填（不特別區分）' : j}</option>)}</select></label>
+      <label>子女<select value={p.children ?? '未填'} onChange={(e: any) => set('children', e.target.value)}>{CHILDREN.map((j) => <option key={j} value={j}>{j === '未填' ? '未填（不特別區分）' : j}</option>)}</select></label>
+    </div>
     <div class="btns">{onCancel && <button type="button" onClick={onCancel}>取消</button>}<button class="primary" type="submit">排盤</button></div>
   </form>;
 }
