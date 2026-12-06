@@ -11,6 +11,8 @@ import {
   JI_PALACE, JI_STRENGTH, JI_MULT_MIN, JI_MULT_MAX, JI_LAYER, JI_OFFSET, JI_SELF, JI_HUI,
   JI_GOOD_STARS, JI_CITES, JI_STAR_FLAVOR,
 } from '../kb/sihuaJi';
+/** 評分流派：紫微採三合派。 */
+const SCORE_SCHOOL: string = '三合';
 
 export interface JiLayer { stem: string; weight: number; name: string }
 
@@ -157,8 +159,8 @@ export function jiFactors(c: ZChart, natalIdx: number, pn: string, palName: stri
       });
     }
   }
-  // 自化忌：消散、虎頭蛇尾
-  for (const s of [...p.major, ...p.minor]) {
+  // 自化忌屬飛星派技法，評分採三合派，不計入（UI 細盤仍可顯示自化）。
+  for (const s of (SCORE_SCHOOL === '三合' ? [] : [...p.major, ...p.minor])) {
     if (!s.selfHua.includes('忌')) continue;
     out.push({
       label: `${s.name}化忌入${palName}（自化）`, value: JI_SELF,

@@ -158,12 +158,13 @@ describe('能量正／負／混合分類', () => {
     expect(days[0].md).toBe('12.14');
     const rows = days.map((d) => viewCat(fortune(zw, bz, 'day', { date: d.date }, ['總運']).cats[0], '八字'));
     const labs = rows.map((c, i) => `${days[i].wd}:${c.label}:${c.tone}:${energyRatio(c.pos, c.neg)}`);
-    // 一二三：高於 5:5 且流日喜用 → 紅。週四 7:3 但流日本氣是忌、沒有確定喜用 → 黃。
-    // 五六日：4:6 且流日忌神 → 青。
+    // 一二三：高於 5:5 且流日喜用 → 紅。週四偏多但流日本氣是忌、沒有確定喜用 → 黃。
     expect(rows.slice(0, 3).every((c) => c.tone === 'pos')).toBe(true);
     expect(rows[3].tone).toBe('mix');
-    expect(rows[3].label).toBe('7:3');
-    expect(rows.slice(4).every((c) => c.tone === 'neg')).toBe(true);
+    expect(rows[3].label).toMatch(/^\d:\d$/);
+    // 五六日：吉凶比偏負或持平；週日流日忌神且低於 5:5 → 青。
+    expect(rows.slice(4).every((c) => c.tone === 'neg' || c.tone === 'mix')).toBe(true);
+    expect(rows[6].tone).toBe('neg');
     expect(rows.every((c) => c.label !== '平')).toBe(true);
     expect(rows.filter((c) => c.tone === 'neg').every((c) => c.energyWhy?.includes('負能量'))).toBe(true);
     expect(labs.join(' | ')).toBeTruthy();

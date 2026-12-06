@@ -44,7 +44,8 @@ export const GENERIC_DEFAULTS: Readonly<EngineParams> = Object.freeze({
  * 結果只有紫微權重 0.50 → 0.55 存活，其餘參數在留一法下都沒有可靠改善，維持原值。
  * 參考命盤的事件與擬合腳本不在 repo 內。對 11 位華人測試組的外部檢驗見 docs/validation-public-figures.md。
  */
-export const CALIBRATED: Readonly<Partial<EngineParams>> = Object.freeze({ weight: 0.55 });
+// 規則評分版（T-10）起不再採用任何依事件擬合的值，紫微權重回到 0.50。
+export const CALIBRATED: Readonly<Partial<EngineParams>> = Object.freeze({});
 /** 目前使用的全域參數（可在測試／腳本中暫時改動，用 setEngineParams 還原）。 */
 export const ENGINE: EngineParams = { ...GENERIC_DEFAULTS, ...CALIBRATED };
 export function setEngineParams(p: Partial<EngineParams>) { Object.assign(ENGINE, p); }

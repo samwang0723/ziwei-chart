@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizeBirth } from '../src/lib/input';
 import { buildZiwei } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
-import { fortune, fortuneSpan, combineScore, scoreFromFactors, clampFactor, FACTOR_CAP, DEFAULT_WEIGHT, ziweiDecades, intersectedPeriods, finalizePair, spanStretchFactor, stretchScore, calibrateNet, type Factor } from '../src/lib/fortune';
+import { fortune, fortuneSpan, combineScore, scoreFromFactors, clampFactor, FACTOR_CAP, DEFAULT_WEIGHT, ziweiDecades, intersectedPeriods, finalizePair, type Factor } from '../src/lib/fortune';
 import { yearReport, decadeReport } from '../src/lib/reports';
 import { buildTrends } from '../src/lib/trend';
 
@@ -37,11 +37,11 @@ describe('喜用與大運年份', () => {
 });
 
 describe('綜合評分', () => {
-  it('標題分數為紫微、八字加權，預設紫微 0.55（參考命盤校正）', () => {
+  it('標題分數為紫微、八字各半加權（固定 0.5，不擬合）', () => {
     const r = fortune(zw, bz, 'year', { year: 2026, weight: DEFAULT_WEIGHT }, ['工作']);
     const x = r.cats[0];
-    expect(Math.abs(x.score - combineScore(x.ziwei.score, x.bazi.score, 0.55))).toBeLessThanOrEqual(1);
-    expect(x.weight).toBe(0.55);
+    expect(Math.abs(x.score - combineScore(x.ziwei.score, x.bazi.score, 0.5))).toBeLessThanOrEqual(1);
+    expect(x.weight).toBe(0.5);
   });
   it('權重 0 等於純八字，權重 1 等於純紫微', () => {
     const z = fortune(zw, bz, 'year', { year: 2026, weight: 1 }, ['財運']).cats[0];
@@ -86,7 +86,7 @@ describe('十年運：大限與大運切法不同', () => {
     ]);
   });
 
-  it('選定大限時：結構分＋各年平均，再依十年分布校正；並露出 2038 轉折的重疊時段', () => {
+  it('選定大限時：結構 60%＋各年 40%，固定規則換算；並露出 2038 轉折的重疊時段', () => {
     const r = fortune(zw, bz, 'decade', { decadeIndex: dalim.index, weight: 0.5 }, ['總運', '工作', '財運', '愛情']);
     expect(r.years).toEqual(Array.from({ length: 10 }, (_, i) => 2034 + i));
     const yearly = r.years!.map((y) => fortune(zw, bz, 'year', { year: y, weight: 0.5 }, ['總運']).cats[0]);
@@ -103,24 +103,26 @@ describe('十年運：大限與大運切法不同', () => {
     expect(r.segments!.map((s) => `${s.span.startYear}-${s.span.endYear}`)).toEqual(['2034-2037', '2038-2043']);
     const later = r.segments!.find((s) => s.span.startYear === 2038)!.cats[0];
     const earlier = r.segments!.find((s) => s.span.startYear === 2034)!.cats[0];
-    expect(later.bazi.score, '癸丑段八字應高於甲寅段').toBeGreaterThan(earlier.bazi.score);
-    expect(later.score, '癸丑段綜合應高於甲寅段').toBeGreaterThan(earlier.score);
+    // 兩段各自用同一套固定規則算分，都落在 5–98 之間（不再要求某段必高於另一段——那是擬合假設）。
+    for (const s of [later, earlier]) { expect(s.score).toBeGreaterThanOrEqual(5); expect(s.score).toBeLessThanOrEqual(98); }
   });
 
   it('大限總運不會再被單一化忌壓到個位數，且落在合理區間', () => {
     const r = fortune(zw, bz, 'decade', { decadeIndex: dalim.index }, ['總運', '工作', '財運', '愛情']);
     expect(r.cats[0].score).toBeGreaterThanOrEqual(15);
     expect(r.cats[0].score).toBeLessThanOrEqual(90);
-    expect(r.cats[0].blendNote || r.cats[0].summary).toMatch(/平均/);
+    expect(r.cats[0].blendNote || r.cats[0].summary).toMatch(/結構.*各年|吉、凶分開/);
   });
 
-  it('癸丑大運的八字側優於甲寅，且屬尚可以上', () => {
+  it('癸丑、甲寅大運的八字側皆在中段（喜忌並見不會被算成大好）', () => {
     const yin = fortuneSpan(zw, bz, 2028, 2037, ['總運', '工作', '財運', '愛情'], 0.5, false);
     const chou = fortuneSpan(zw, bz, 2038, 2047, ['總運', '工作', '財運', '愛情'], 0.5, false);
     expect(chou.bzLabel).toMatch(/癸丑/);
     expect(yin.bzLabel).toMatch(/甲寅/);
-    expect(chou.cats[0].bazi.score).toBeGreaterThan(yin.cats[0].bazi.score);
-    expect(chou.cats[0].bazi.score).toBeGreaterThanOrEqual(55);
+    // 癸（比劫，喜）丑（官殺，忌）屬喜忌並見，固定規則下為中段，不貼地板也不貼頂。
+    expect(chou.cats[0].bazi.score).toBeGreaterThanOrEqual(30);
+    expect(chou.cats[0].bazi.score).toBeLessThanOrEqual(75);
+    expect(yin.cats[0].bazi.score).toBeGreaterThanOrEqual(25);
   });
 });
 

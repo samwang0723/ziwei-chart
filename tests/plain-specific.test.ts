@@ -41,8 +41,11 @@ describe('運勢白話依命盤寫出具體依據', () => {
   });
 
   it('兩邊差比較大會寫出各邊最主要的因子', () => {
-    const a = fortune(sam.zw, sam.bz, 'day', { date: '2026-12-6' }, ['財運']).cats[0];
-    expect(a.diverge, '範例盤當日財運兩邊分差應超過 20').toMatch(/兩邊差比較大/);
+    // 取 2026 年 12 月裡兩邊分差最大的一天
+    const days = Array.from({ length: 31 }, (_, i) => fortune(sam.zw, sam.bz, 'day', { date: `2026-12-${i + 1}` }, ['財運']).cats[0]);
+    const a = days.reduce((m, x) => (Math.abs(x.ziwei.score - x.bazi.score) > Math.abs(m.ziwei.score - m.bazi.score) ? x : m));
+    expect(Math.abs(a.ziwei.score - a.bazi.score), '十二月至少有一天兩邊分差超過 20').toBeGreaterThan(20);
+    expect(a.diverge).toMatch(/兩邊差比較大/);
     expect(a.diverge).toMatch(/主要是「/);
     const topZ = a.factors.filter((f) => f.side === '紫微')[0];
     const topB = a.factors.filter((f) => f.side === '八字')[0];

@@ -530,3 +530,33 @@ export function liuyueList(lunarYear: number) {
   }
   return out;
 }
+
+/** 歲運干支層；大運可只取天干或地支（「前五年看天干、後五年看地支」）。 */
+export type GzLayer = { gz: string; name: string; weight: number; part?: '干' | '支' };
+/** 取出該層實際作用的天干、地支；不作用的一半為空字串。 */
+export function gzParts(e: { gz: string; part?: '干' | '支' }): { g: string; z: string } {
+  return { g: e.part === '支' ? '' : e.gz[0], z: e.part === '干' ? '' : e.gz[1] };
+}
+/** 第 k 步大運的實際交運日（第一步依起運日，之後每十年同月同日）。 */
+export function jiaoyunDate(bz: BaZi, k: number): string {
+  const [y, m, d] = bz.startSolar.split('-').map(Number);
+  return `${y + 10 * k}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+const iso = (s: string) => { const [y, m, d] = s.split('-').map(Number); return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; };
+/**
+ * 依實際交運日找出某日所在的大運，以及該日在這步大運的前五年（看天干）或後五年（看地支）。
+ * 子平通行：「大運十年，上五年看天干，下五年看地支」。
+ */
+export function dayunAt(bz: BaZi, date: string): { dy: DaYun; k: number; part: '干' | '支'; yearsIn: number } | null {
+  const D = iso(date);
+  for (let k = bz.dayun.length - 1; k >= 0; k--) {
+    const s = jiaoyunDate(bz, k);
+    if (D >= s) {
+      if (k === bz.dayun.length - 1 && D >= jiaoyunDate(bz, k + 1)) return null;
+      const [y0, m0, d0] = s.split('-').map(Number), [y1, m1, d1] = D.split('-').map(Number);
+      const yearsIn = (y1 - y0) + ((m1 - m0) * 31 + (d1 - d0)) / 372;
+      return { dy: bz.dayun[k], k, part: yearsIn < 5 ? '干' : '支', yearsIn };
+    }
+  }
+  return null;
+}

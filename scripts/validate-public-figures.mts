@@ -3,6 +3,8 @@
  * *-calibrated.json（依參考命盤校正、加六親規則前）與 *-liuqin.json（目前預設：校正＋六親規則）產生 docs/validation-public-figures.md 與 src/kb/validationSummary.json。
  * 先跑：OUT=docs/validation-runs/after-liuqin.json npx tsx scripts/validate-after.mts、
  *       OUT=docs/validation-runs/chinese-holdout-liuqin.json npx tsx scripts/validate-chinese.mts
+ * 規則評分版：OUT=docs/validation-runs/after-rules.json npx tsx scripts/validate-after.mts、
+ *       OUT=docs/validation-runs/chinese-holdout-rules.json npx tsx scripts/validate-chinese.mts
  * 再跑：npx tsx scripts/validate-public-figures.mts
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -16,6 +18,14 @@ const AC = JSON.parse(readFileSync('docs/validation-runs/after-calibrated.json',
 const C = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-liuqin.json', 'utf8'));
 const AL = JSON.parse(readFileSync('docs/validation-runs/after-liuqin.json', 'utf8'));
 const GC = CC.pooled as Record<string, any>;
+/** 規則評分版（三合派紫微＋子平八字，固定換算、不擬合）＝目前預設 */
+const R = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-rules.json', 'utf8'));
+const AR = JSON.parse(readFileSync('docs/validation-runs/after-rules.json', 'utf8'));
+const GR = R.pooled as Record<string, any>;
+/** 私人參考命盤 14 件事在規則評分版的命中數（事件本身不入庫；改完後才對照，沒有回頭調參數） */
+const REF_RULES = { n: 14, hits: 10, hitsBefore: 10 };
+/** 上一個上線版本（評分審核版，5566c0f）的華人測試組結果 */
+const GA = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-audit.json', 'utf8')).pooled as Record<string, any>;
 import { GENERIC_DEFAULTS, CALIBRATED } from '../src/lib/engineParams';
 /** 參考命盤擬合的彙總數字（事件本身不入庫），見 src/lib/engineParams.ts */
 const REF = { n: 14, lambda: 0.3, lambdas: [[0, 9, 9], [0.003, 9, 9], [0.01, 10, 9], [0.03, 10, 10], [0.1, 11, 11], [0.3, 11, 11]] as [number, number, number][],
@@ -42,9 +52,18 @@ const all = G['全部'];
 const L: string[] = [];
 const P = (s = '') => L.push(s);
 const row = (g: string) => { const x = G[g]; return `| ${g} | ${x.people.length}（${x.people.join('、')}） | ${x.bazi.n} | ${pct(x.bazi.hit)} / ${pct(x.bazi.perm)} / ${p3(x.bazi.pFisher)} | ${pct(x.comb.hit)} / ${pct(x.comb.perm)} / ${p3(x.comb.pFisher)} | ${x.rank.meanRank.toFixed(1)}（前三 ${x.rank.top3}/${x.people.length}）/ ${p2(x.rank.p)} |`; };
-P('# 算法驗證：公眾人物大事件（第五版：參考命盤校正＋古籍六親規則，華人測試組做外部檢驗）');
+P('# 算法驗證：公眾人物大事件（第六版：規則評分版——三合派紫微＋子平八字，固定換算、不擬合）');
 P();
-P(`> 由 \`scripts/validate-public-figures.mts\` 從 \`docs/validation-runs/\` 產生。打亂次數 ${C.nPerm}，亂數種子固定。華人測試組資料先凍結提交（commit ${C.frozenDataCommit}）。本版的全域預設參數是用**一張私人參考命盤**（出生時辰確定）的大事件校正的，測試組完全沒有參與校正；下表的數字都是目前的預設（校正＋六親規則），「校正前」欄是 0c90e74 的原始參數。前幾版報告見 git 歷史（42480fc、fbe0c99、0c90e74、0780912）。`);
+P(`> 由 \`scripts/validate-public-figures.mts\` 從 \`docs/validation-runs/\` 產生。打亂次數 ${C.nPerm}，亂數種子固定。華人測試組資料先凍結提交（commit ${C.frozenDataCommit}）。**本版（規則評分版）取消了依參考命盤的校正與依分布的拉伸**，所有分值都是事先寫定的古法規則（見 \`docs/scoring-rules.md\`），紫微、八字各半。「規則評分版」一節是目前預設的結果；其後各節保留上一版（校正＋六親規則）的歷史數字供對照，「校正前」欄是 0c90e74 的原始參數。前幾版報告見 git 歷史（42480fc、fbe0c99、0c90e74、0780912）。`);
+P();
+P('## 規則評分版（目前預設）');
+P();
+P('依作者要求「依照正確最常用紫微跟八字的解讀來打分」「紫微用三合，八字用子平」：移除事件擬合的權重與分層級百分位校正，改成固定規則與固定換算（分數＝50＋45·吉凶比·力度）。不用飛星派的自化、宮干飛化、來因宮、忌轉忌；八字加入沖月令、伏吟、天剋地沖、三合三會成局、歲運並臨與《子平真詮》格局成敗。');
+P();
+P('| 分組 | 事件 | 綜合分命中（評分審核版→規則版） | 打亂基準 | p（Fisher） | 八字命中／基準 | 真實時辰平均名次 |');
+P('|---|---|---|---|---|---|---|');
+for (const g of ['全部', '不含海外出生華裔', '1940 後出生', '晚清民初（1920 前）', '時辰品質高']) { const a = GA[g], b = GR[g]; P(`| ${g} | ${b.comb.n} | ${pct(a.comb.hit)}→${pct(b.comb.hit)} | ${pct(a.comb.perm)}→${pct(b.comb.perm)} | ${p3(b.comb.pFisher)} | ${pct(b.bazi.hit)}／${pct(b.bazi.perm)} | ${a.rank.meanRank.toFixed(1)}→${b.rank.meanRank.toFixed(1)} |`); }
+{ const n = (X: any) => X.original.reduce((s: number, o: any) => s + Math.round(o.atHourHit * o.n), 0); const N = AR.original.reduce((s: number, o: any) => s + o.n, 0); P(`| 原 3 人（預設時辰） | ${N} | ${pct(n(AL) / N)}→${pct(n(AR) / N)} | — | — | — | — |`); }
 P();
 P('## 為什麼改成華人測試組');
 P();
@@ -54,6 +73,7 @@ P('**現代華人的出生時辰很難找到可靠來源。** 掃過 Astro-Datab
 P();
 P('## 結論');
 P();
+P(`- **規則評分版仍是隨機水準。** 華人測試組 ${GR['全部'].comb.n} 件事，綜合分命中 ${pct(GA['全部'].comb.hit)}（上一版）→ ${pct(GR['全部'].comb.hit)}，但打亂日期的基準也從 ${pct(GA['全部'].comb.perm)} 升到 ${pct(GR['全部'].comb.perm)}（p＝${p3(GR['全部'].comb.pFisher)}）；八字命中 ${pct(GR['全部'].bazi.hit)}，基準 ${pct(GR['全部'].bazi.perm)}。命中率上升主要來自分數整體偏高（三合派祿權科三吉對一忌），好事較容易過 50，不是辨識力變好。私人參考命盤 ${REF_RULES.n} 件事命中 ${REF_RULES.hits}（上一版 ${REF_RULES.hitsBefore}），只作事後對照。`);
 P(`- **參考命盤的校正沒有推廣到別人。** 用參考命盤校正後只有「紫微占比 50%→55%」存活。套到華人測試組（沒參與校正）：綜合分命中 ${pct(G0['全部'].comb.hit)}→${pct(GC['全部'].comb.hit)}，但打亂基準也是 ${pct(G0['全部'].comb.perm)}→${pct(GC['全部'].comb.perm)}，仍低於基準（p＝${p3(GC['全部'].comb.pFisher)}）；真實時辰平均名次 ${G0['全部'].rank.meanRank.toFixed(1)}→${GC['全部'].rank.meanRank.toFixed(1)}。詳見「全域參數校正」。`);
 P(`- **六親規則讓家庭類壞事比較會被抓到，但整體仍未超過基準。** 依《紫微斗數全書》《子平真詮》《淵海子平》《神峰通考》加上父母、子女、兄弟、夫妻宮與六親星受沖剋的扣分，並把家庭事件改算新的「家庭」類別。測試組 ${famN} 件家庭事件命中 ${famBefore}→${famAfter}；全部 ${all.comb.n} 件綜合分 ${pct(GC['全部'].comb.hit)}→${pct(all.comb.hit)}，打亂基準 ${pct(GC['全部'].comb.perm)}→${pct(all.comb.perm)}（p＝${p3(GC['全部'].comb.pFisher)}→${p3(all.comb.pFisher)}），仍不顯著。詳見「六親規則（家庭）」。`);
 P(`- **仍是隨機水準，沒有一項贏過打亂日期的基準。** 11 人 ${all.bazi.n} 件事：八字命中 ${pct(all.bazi.hit)}，打亂基準 ${pct(all.bazi.perm)}（p＝${p3(all.bazi.pFisher)}）；用真實時辰算的綜合分命中 ${pct(all.comb.hit)}，基準 ${pct(all.comb.perm)}（p＝${p3(all.comb.pFisher)}）。實際命中率甚至略低於基準，但差距小，在這個樣本量下不能說反向有效。`);
@@ -147,7 +167,7 @@ P('## 每人結果');
 P();
 P('| 人物 | 出生 | 時辰（品質） | 事件 | 真實時辰名次 | 定盤第一名 | 綜合@真實時辰 / 基準 / p | 八字 / 基準 / p |');
 P('|---|---|---|---|---|---|---|---|');
-for (const a of C.people) P(`| ${a.name}${a.overseas ? '（華裔・海外出生）' : ''} | ${a.born} | ${a.trueHour}時（${a.quality}：${a.qualityKind}） | ${a.n} | ${a.trueRank} | ${a.best} | ${pct(a.atHourHit)} / ${pct(a.atHourPerm)} / ${p2(a.atHourP)} | ${pct(a.baziHit)} / ${pct(a.baziPerm)} / ${p2(a.baziPPerm)} |`);
+for (const a of R.people) P(`| ${a.name}${a.overseas ? '（華裔・海外出生）' : ''} | ${a.born} | ${a.trueHour}時（${a.quality}：${a.qualityKind}） | ${a.n} | ${a.trueRank} | ${a.best} | ${pct(a.atHourHit)} / ${pct(a.atHourPerm)} / ${p2(a.atHourP)} | ${pct(a.baziHit)} / ${pct(a.baziPerm)} / ${p2(a.baziPPerm)} |`);
 P();
 P('## 原本 3 人（時辰未公開；「修正後」為 0c90e74 原始參數）');
 P();
@@ -176,7 +196,7 @@ P('- 布蘭登・李（Astro-Databank AA）：父為李小龍、母為美國人�
 P();
 P('## 每件事的分數（真實時辰）');
 P();
-for (const a of C.people) {
+for (const a of R.people) {
   const f = fig(a.id);
   P(`### ${a.name}（${a.trueHour}時）`);
   P();
@@ -198,15 +218,19 @@ P('- 11 人裡只有 4 人是 1940 後出生，其中 3 人是海外出生華裔
 P('- 時辰品質有高有低：毛澤東（族譜轉錄）、李光耀（占星書轉引）、姚明（只知傍晚）為低，結果另列「時辰品質高」的拆分。');
 P('- 李敖的日期有家人異說（農曆三月二十三或三月初三）；孫中山另有十月十六日一說（國父年譜採初六）。');
 P('- 「方向」與「引動」各半是事先定下的，沒有測試別的比例，避免在同一批資料上挑最好看的。');
-P('- 全域預設是用一張命盤、14 件事校正的；正則強度也是在同一批事件上用留一法挑的（沒有再套一層巢狀交叉驗證），所以參考命盤上的留一法數字仍偏樂觀。');
+P('- 規則評分版的分值與換算公式是事先寫定的，沒有在測試組或參考命盤上調整；上一版的參考命盤校正（14 件事、留一法挑正則強度）已移除，相關數字只作歷史對照。');
 writeFileSync('docs/validation-public-figures.md', L.join('\n') + '\n');
-const grp = (g: string) => ({ people: G[g].people.length, n: G[g].bazi.n, bazi: G[g].bazi.hit, baziPerm: G[g].bazi.perm, baziP: G[g].bazi.pFisher, comb: G[g].comb.hit, combPerm: G[g].comb.perm, combP: G[g].comb.pFisher, rank: G[g].rank.meanRank, rankP: G[g].rank.p, top3: G[g].rank.top3 });
+const grp = (g: string) => ({ people: GR[g].people.length, n: GR[g].bazi.n, bazi: GR[g].bazi.hit, baziPerm: GR[g].bazi.perm, baziP: GR[g].bazi.pFisher, comb: GR[g].comb.hit, combPerm: GR[g].comb.perm, combP: GR[g].comb.pFisher, rank: GR[g].rank.meanRank, rankP: GR[g].rank.p, top3: GR[g].rank.top3 });
 const sum = {
   generated: '2026-12-06', nPerm: C.nPerm,
-  original: A.original.map((a: any, i: number) => ({ id: a.id, name: a.name, n: a.n, bestBefore: B.original[i].best, best: a.best, pBest: a.pBest, baziBefore: B.original[i].baziHit, bazi: a.baziHit, baziPerm: a.baziPerm })),
-  originalPooled: { hitBefore: B.pooledOriginal.hit, hit: A.pooled.originalBazi.hit, perm: A.pooled.originalBazi.perm, p: A.pooled.originalBazi.pFisher },
-  chinese: C.people.map((a: any) => ({ id: a.id, name: a.name, born: a.born, overseas: a.overseas, quality: a.quality, n: a.n, trueHour: a.trueHour, rank: a.trueRank, comb: a.atHourHit, combPerm: a.atHourPerm, bazi: a.baziHit, baziPerm: a.baziPerm })),
-  groups: Object.fromEntries(Object.keys(G).map((g) => [g, grp(g)])),
+  original: AR.original.map((a: any, i: number) => ({ id: a.id, name: a.name, n: a.n, bestBefore: B.original[i].best, best: a.best, pBest: a.pBest, baziBefore: B.original[i].baziHit, bazi: a.baziHit, baziPerm: a.baziPerm })),
+  originalPooled: { hitBefore: B.pooledOriginal.hit, hit: AR.pooled.originalBazi.hit, perm: AR.pooled.originalBazi.perm, p: AR.pooled.originalBazi.pFisher },
+  chinese: R.people.map((a: any) => ({ id: a.id, name: a.name, born: a.born, overseas: a.overseas, quality: a.quality, n: a.n, trueHour: a.trueHour, rank: a.trueRank, comb: a.atHourHit, combPerm: a.atHourPerm, bazi: a.baziHit, baziPerm: a.baziPerm })),
+  groups: Object.fromEntries(Object.keys(GR).map((g) => [g, grp(g)])),
+  rules: {
+    ref: REF_RULES,
+    holdout: { n: GR['全部'].comb.n, combBefore: GA['全部'].comb.hit, comb: GR['全部'].comb.hit, combPermBefore: GA['全部'].comb.perm, combPerm: GR['全部'].comb.perm, combP: GR['全部'].comb.pFisher, bazi: GR['全部'].bazi.hit, baziPerm: GR['全部'].bazi.perm },
+  },
   calibration: {
     params: Object.fromEntries(Object.keys(CALIBRATED).map((k) => [k, { before: (GENERIC_DEFAULTS as any)[k], after: (CALIBRATED as any)[k] }])),
     ref: { n: REF.n, inGeneric: REF.inGeneric, inTuned: REF.inTuned, loo: REF.looTuned, loy: REF.loyTuned, refitMean: REF.refit.mean, refitP: REF.refit.p },

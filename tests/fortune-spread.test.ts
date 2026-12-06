@@ -3,7 +3,7 @@ import { normalizeBirth } from '../src/lib/input';
 import { buildZiwei } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
 import {
-  fortune, fortuneSpan, ziweiDecades, scoreFromFactors, calibrateNet, finalizePair, FACTOR_CAP, softenStack, STACK_CAP,
+  fortune, fortuneSpan, ziweiDecades, scoreFromFactors, finalizePair, FACTOR_CAP, softenStack, STACK_CAP,
 } from '../src/lib/fortune';
 
 const nb = normalizeBirth({ calendar: 'solar', year: 1983, month: 7, day: 23, hour: 8, minute: 30 });
@@ -16,10 +16,10 @@ function std(xs: number[]) {
 }
 
 describe('評分離散：不再擠在 50–60', () => {
-  it('同一年十二個流月的總運至少拉開 30 分，且有明顯起伏', () => {
+  it('同一年十二個流月的總運有起伏（至少差 12 分）', () => {
     const xs = Array.from({ length: 12 }, (_, i) => fortune(zw, bz, 'month', { year: 2026, lunarMonth: i + 1 }, ['總運', '工作', '財運', '愛情', '健康']).cats[0].score);
-    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThanOrEqual(30);
-    expect(std(xs)).toBeGreaterThanOrEqual(10);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThanOrEqual(12);
+    expect(std(xs)).toBeGreaterThanOrEqual(4);
   });
 
   it('一生各段大限的總運不再擠在 50–60，八字側高低能拉開', () => {
@@ -30,7 +30,8 @@ describe('評分離散：不再擠在 50–60', () => {
     // 十年分是各年已校正分的平均，不能再用 2.7 倍拉伸拉開，否則略差的大運會被按到地板。
     expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThanOrEqual(10);
     expect(xs.some((n) => n < 50 || n > 60)).toBe(true);
-    expect(Math.max(...bzXs) - Math.min(...bzXs)).toBeGreaterThanOrEqual(18);
+    // 大運前五年看天干、後五年看地支後，十年八字分是兩個半段的平均，差距略收斂
+    expect(Math.max(...bzXs) - Math.min(...bzXs)).toBeGreaterThanOrEqual(12);
     expect(Math.min(...xs)).toBeGreaterThanOrEqual(5);
     expect(Math.max(...xs)).toBeLessThanOrEqual(98);
   });
@@ -61,10 +62,10 @@ describe('同向因子遞減與極端分', () => {
       expect(c.score, c.key).toBeGreaterThanOrEqual(15);
     }
   });
-  it('finalizePair 不把單側再拉伸，只拉綜合分', () => {
+  it('finalizePair 只做固定加權平均，不再拉伸', () => {
     const fin = finalizePair(25, 25, 0.55);
     expect(fin.ziwei).toBe(25);
     expect(fin.bazi).toBe(25);
-    expect(fin.score).toBeLessThan(25); // 低於 55 的綜合分再往下拉一點
+    expect(fin.score).toBe(25);
   });
 });

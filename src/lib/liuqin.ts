@@ -7,7 +7,7 @@ import type { ZChart } from './ziwei';
 import { starLocator, opposite, palaceIndexFrom } from './ziwei';
 import { SIHUA, HUA, SHA } from './consts';
 import type { BaZi } from './bazi';
-import { tenGod, tenGodOfBranch, GOD_GROUP } from './bazi';
+import { tenGod, tenGodOfBranch, GOD_GROUP, gzParts, type GzLayer } from './bazi';
 import { ENGINE } from './engineParams';
 import { LQ_CITES, LQ_W } from '../kb/liuqin';
 import type { Factor } from './fortune';
@@ -72,27 +72,27 @@ function relTargets(bz: BaZi, cat: LqCat): { who: string; star: (god: string) =>
   ];
 }
 
-export function liuqinBzFactors(bz: BaZi, cat: LqCat, gzs: { gz: string; name: string; weight: number }[]): Factor[] {
+export function liuqinBzFactors(bz: BaZi, cat: LqCat, gzs: GzLayer[]): Factor[] {
   // 倍率只作用在扣分（沖刑、剋六親星、喪門弔客）；子女星、印星的正面因子固定，不隨倍率變
   const k = ENGINE.lqBz;
   const W = LQ_W.bz; const dm = bz.dayMaster; const out: Factor[] = [];
   const P = bz.pillars;
   const natalGods = [...[P[0], P[1], P[3]].map((p) => tenGod(dm, p.gan)), ...P.map((p) => tenGodOfBranch(dm, p.zhi))];
-  for (const { gz, name, weight: w } of gzs) {
-    const [g, z] = gz.split('');
-    const gg = tenGod(dm, g), zg = tenGodOfBranch(dm, z);
+  for (const e of gzs) {
+    const { name, weight: w } = e; const { g, z } = gzParts(e); const gz = g + z;
+    const gg = g ? tenGod(dm, g) : '', zg = z ? tenGodOfBranch(dm, z) : '';
     // 1) 宮位：家庭看年（祖上，半權）、月（父母）、時（子女）；配偶的日支沖刑已在一般八字因子
     if (cat === '家庭' && k) {
       for (const [pi, who, mult] of [[1, '父母', 1], [0, '祖上', W.祖上宮倍率], [3, '子女', 1]] as [number, string, number][]) {
         const pz = P[pi].zhi; const lab = ['年', '月', '日', '時'][pi];
-        if (CH[pz] === z) out.push({ side: '八字', label: `${name}${z}沖${lab}支${pz}（${who}宮）`, value: r2(W.沖宮 * mult * w * k),
+        if (z && CH[pz] === z) out.push({ side: '八字', label: `${name}${z}沖${lab}支${pz}（${who}宮）`, value: r2(W.沖宮 * mult * w * k),
           why: `《子平真詮》宮分：年月日時依序為祖、父、妻、子。${name}地支${z}沖${lab}支${pz}，${who}宮受沖。算法：${W.沖宮}×${mult}，乘層級 ${w}、六親倍率 ${k}。`, cites: [LQ_CITES.宮分],
           snip: { caution: `${who === '子女' ? '子女晚輩' : '家中長輩'}方面容易有變動`, tip: who === '子女' ? '孩子、懷孕與生產相關的事多一分謹慎' : '多回家看看長輩，健康檢查別拖' } });
-        else if (XING[pz]?.includes(z)) out.push({ side: '八字', label: `${name}${z}刑${lab}支${pz}（${who}宮）`, value: r2(W.刑宮 * mult * w * k),
+        else if (z && XING[pz]?.includes(z)) out.push({ side: '八字', label: `${name}${z}刑${lab}支${pz}（${who}宮）`, value: r2(W.刑宮 * mult * w * k),
           why: `${name}地支${z}刑${lab}支${pz}（${who}宮），主牽制、內耗。算法：${W.刑宮}×${mult}，乘層級 ${w}、六親倍率 ${k}。`, cites: [LQ_CITES.宮分] });
       }
       // 喪門弔客：只看流年
-      if (name === '流年') {
+      if (name === '流年' && z) {
         const yb = BR.indexOf(P[0].zhi), zb = BR.indexOf(z);
         const tag = zb === (yb + 2) % 12 ? '喪門' : zb === (yb + 10) % 12 ? '弔客' : '';
         if (tag) out.push({ side: '八字', label: `流年${z}為${tag}（年支${P[0].zhi}）`, value: r2(W.喪門弔客 * k),
@@ -102,7 +102,7 @@ export function liuqinBzFactors(bz: BaZi, cat: LqCat, gzs: { gz: string; name: s
     }
     // 2) 十神剋六親星
     for (const t of k ? relTargets(bz, cat) : []) {
-      const hit = [gg, zg].some((x) => GOD_GROUP[x] === t.attacker);
+      const hit = [gg, zg].filter(Boolean).some((x) => GOD_GROUP[x] === t.attacker);
       if (!hit) continue;
       const inNatal = natalGods.some((x) => t.star(x));
       const base = (t.spouse ? W.剋配偶星 : W.剋星) * (inNatal ? 1 : W.元無減半);
@@ -114,7 +114,7 @@ export function liuqinBzFactors(bz: BaZi, cat: LqCat, gzs: { gz: string; name: s
     // 3) 家庭的正面：六親星現、印星扶身
     if (cat === '家庭') {
       const child = relTargets(bz, '家庭')[2];
-      if (child.star(gg) || child.star(zg)) out.push({ side: '八字', label: `${name}見子女星（${child.starName}）`, value: r2(W.六親星現 * w),
+      if ((gg && child.star(gg)) || (zg && child.star(zg))) out.push({ side: '八字', label: `${name}見子女星（${child.starName}）`, value: r2(W.六親星現 * w),
         why: `${bz.gender}命以${child.starName}為子女，${name}出現子女星，主子女、添丁之事被引動。`, cites: [LQ_CITES.用神配六親], snip: { good: '家裡有添丁、孩子或晚輩方面的好消息' } });
       if (GOD_GROUP[gg] === '印' || GOD_GROUP[zg] === '印') out.push({ side: '八字', label: `${name}見印星（長輩扶持）`, value: r2(W.印扶 * w),
         why: '印星生身，代表母親、長輩與庇蔭。', cites: [LQ_CITES.用神配六親], snip: { good: '長輩或家人的支持比較到位' } });

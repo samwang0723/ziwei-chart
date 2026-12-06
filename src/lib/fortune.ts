@@ -2,7 +2,7 @@
  * 運勢評分模型（透明、可追溯）
  * ------------------------------------------------------------
  * 每個類別先分別算出「紫微分」與「八字分」，再依權重合成總分（預設各 50%，
- * 可在運勢頁調整，記在 localStorage `zw.fortuneWeight.v1`，紫微權重介於 0.2–0.8）。
+ * 可在運勢頁調整，記在 localStorage `zw.fortuneWeight.v3`，紫微權重介於 0.2–0.8）。
  *
  * 紫微側（對應運限盤宮位，例如工作 → 官祿宮）：
  *  A. 本期四化（流日／流月／流年／大限天干）落入該宮：祿 +3、權 +2、科 +1.5、忌 −3.5；
@@ -22,32 +22,34 @@
  *     人際看比劫，父母看印，出行看驛馬。
  *     本期地支沖日支 −1.5（健康、愛情加重）、刑日支（健康加重）、合日支 +0.4～+1。
  *
- * 校正（避免分數擠在 50–60）：
- *  單一因子上限放寬為 ±FACTOR_CAP（3.5，化忌原值正好入列）。
- *  紫微、八字各自以「正−負」對照該期、該類、該側的樣本中位數與兩側尺度，
- *  對應到中位數約 55、第 10 百分位約 32、第 90 百分位約 78（每個層級、每個類別各自擬合，見 scripts/fit-calibration.mts）：
- *    分 = 55 + 50·tanh((淨分 − 中位) / 該側尺度)。同向因子以 softenStack 遞減疊加。
- *  綜合分在 u＝atanh((分−55)/50) 空間加權，再除以 √(w²+(1−w)²)（兩側實測幾乎不相關），
- *  使綜合分與單側同一把尺；單側最多以 10／100 分的力道計入。
- *  總運淨分改為「命宮／日主 75% ＋ 工作、財運、愛情、健康平均 25%」。
+ * 流派：紫微採三合派（不用飛星派的宮干飛化、自化、來因宮、忌轉忌），八字採子平法（《子平真詮》《滴天髓》）。
+ *  紫微另計三方四正吉煞會照（對宮 ×0.5、三合 ×0.4）、羊陀夾 −1、祿存坐守 +0.8、雙祿會照 +0.8、
+ *  生年權 +0.5／科 +0.4／忌 −1（底盤），命宮格局：紫府朝垣、府相朝垣、日月並明、機月同梁。
+ *  八字另計：沖月令 −0.9、伏吟 −0.6、天剋地沖 −1～−1.5、三合三會成局（依五行喜忌 ±）、歲運並臨（喜 +0.8／忌 −1.5）、
+ *  《子平真詮》格局成敗：歲運透出相神為成格 +0.8、透出破格之神為敗格 −0.8（只計總運、工作）。
+ *  大運前五年看天干、後五年看地支（依實際交運日）：天干段另看運干剋／合日主、與流年天干剋合；地支段另看與流年地支沖合。
  *
- * 十年運：R＝½·(各年 u 平均／其標準差)＋½·(大限／大運結構分 u／其標準差)，再以十年聚合值的分布（SPAN_CAL）映到同一把尺。
- * 結構分＝大限天干四化入宮、運羊陀祿等＋大運干支對命局喜忌，依（大限, 大運）組合按年數加權。
- * 不再用 2.7 倍拉伸。能量顏色改看結構因子。審核報告：docs/scoring-audit.md。
+ * 換算（固定公式，不依任何人的事件或分布擬合，見 docs/scoring-rules.md）：
+ *  吉、凶分開累計，吉凶比 r =(Σ吉 − Σ凶)/(Σ吉 + Σ凶 + 0.5)，力度 I = 1 − e^(−(Σ吉+Σ凶)/3.5)，分 = 50 + 45·r·I。
+ *  綜合分 = 紫微 50% ＋ 八字 50%（可調）。同向因子以 softenStack 遞減疊加，單一因子上限 ±FACTOR_CAP。
+ *  總運：吉、凶各由命宮／日主 75% ＋ 五類（工作、財運、愛情、健康、家庭）中最吉／最凶一類 25% 合成。
+ *
+ * 十年運：吉、凶指數＝大限／大運結構 60% ＋ 各年平均 40%，再用同一公式換算。
+ * 結構分＝大限天干四化入宮、運羊陀祿等＋大運干支對命局喜忌，依（大限, 大運）組合按年數加權。能量顏色看結構因子。
  * 重疊時段（大限 × 大運）仍列成時間軸，避免把換運年份平均進整段大限而看不見轉折。
  *
  * 能量顏色看「比例方向 + 確定的喜／忌驅動」：正：負低於 5:5，且本期因子裡有確定的忌
  *（紫微：化忌沖／偏波動，或羊陀火鈴空劫等重煞；八字：流日／流月干支為忌、或沖刑日支／日主），
  * 才標青色負能量，強度為次強／強／暴強。高於 5:5 且有確定的喜（化祿權科入、或喜用神干支）才標紅色正能量。
  * 其餘（含平、以及有傾斜但沒有確定驅動的日子）一律黃色正負能量，標出比例。紅色／青色絕不標「平」。
- * 柱高依校正後的分數，分數越高柱越長。
+ * 柱高依分數，分數越高柱越長。
  * 紫微與八字相差超過 20 分時，畫面上會用白話說明兩邊為什麼看法不同。
- * 總運已把健康算進「四類平均」那 25%，日／周／月／十年畫面也會顯示健康這第五類。
  */
 import type { ZChart } from './ziwei';
 import { horoscope, starLocator, opposite, sanfang, palaceIndexFrom } from './ziwei';
 import { SIHUA, HUA, LUCKY, SHA, STEM_ELEMENT, BRANCH_ELEMENT, BRANCHES } from './consts';
 import type { BaZi } from './bazi';
+import { gzParts, dayunAt, type GzLayer } from './bazi';
 import { tenGod, tenGodOfBranch, GOD_GROUP, ganzhiOf, HIDDEN, elGradeOf, GRADE_STEM_W, GRADE_HIDE_W, groupOfElement, isWeakStrength } from './bazi';
 import { STARS } from '../kb/stars';
 import { HUA_CITE } from '../kb/sihua';
@@ -74,7 +76,7 @@ export const CORE_CATS: CatKey[] = ['工作', '財運', '愛情', '健康'];
 export const MAIN_CATS: CatKey[] = ['總運', '工作', '財運', '愛情', '健康', '家庭'];
 export type ScopeKind = 'day' | 'month' | 'year' | 'decade';
 export interface Factor { label: string; value: number; why: string; cites?: Cite[]; side?: '紫微' | '八字'; /** 白話一句話（目前用於化忌） */ plain?: string; /** 給「好的地方／要注意／建議」用的片段 */ snip?: { good?: string; caution?: string; tip?: string }; /** 十年檢視時，這條因子出現在哪些年 */ years?: number[]; }
-export interface SideScore { score: number; pos: number; neg: number; net?: number; factors: Factor[]; }
+export interface SideScore { score: number; pos: number; neg: number; net?: number; factors: Factor[]; /** 吉指數、凶指數（0–1，內部用） */ gIdx?: number; xIdx?: number; }
 export interface CatResult {
   key: CatKey; score: number; pos: number; neg: number; label: string; tone: 'pos' | 'neg' | 'mix';
   rating: string; factors: Factor[]; energyWhy?: string; summary: string; plain: PlainTalk;
@@ -100,137 +102,45 @@ export const FACTOR_CAP = 3.5;
 /** @deprecated kept for older notes; day/month/year scores no longer use a single tanh divisor. */
 export const TANH_SCALE = 10;
 export const DEFAULT_WEIGHT = ENGINE.weight;
-/** v2：預設紫微權重改為 0.55（參考命盤校正），舊的 v1 存值不沿用 */
-export const WEIGHT_KEY = 'zw.fortuneWeight.v2';
+/** v3：改回規則評分後預設紫微、八字各半，舊存值不沿用 */
+export const WEIGHT_KEY = 'zw.fortuneWeight.v3';
 export const DIVERGE_GAP = 20;
 export const SCORE_FLOOR = 5;
 export const SCORE_CEIL = 98;
-/** 舊版綜合分線性拉伸係數，已改為 u 空間合成（finalizePair）；保留給 stretchScore 相容。 */
-export const COMBINE_STRETCH = 1.18;
-/** 同向因子堆疊時的飽和上限（與單一因子上限相同）：單筆滿額仍足額，第二筆以後遞減。 */
+/** 同向因子堆疊時的飽和上限（與單一因子上限相同），供 softenStack 使用。 */
 export const STACK_CAP = FACTOR_CAP;
-/** Extra stretch for a 10-year mean of already-calibrated yearly scores. Shorter spans interpolate toward 1. */
-export const DECADE_STRETCH = 2.7;
-/** 總運 net = this share of the 命宮/日主 net, plus the rest from the four core categories. */
+/** 總運：命宮／日主題材占 75%，工作、財運、愛情、健康占 25%（吉取平均、凶取最重的一類）。 */
 export const TOTAL_PALACE_W = 0.75;
+/** 總運的凶要看的其他類別（固定集合，結果不因畫面要求哪些類別而變）。 */
+export const TOTAL_X_CATS: CatKey[] = ['工作', '財運', '愛情', '健康', '家庭'];
 
 export type CalSide = 'ziwei' | 'bazi';
-/** 各層級（日／月／年／十年結構）× 10 類 × 兩側的 tanh 校正，scripts/fit-calibration.mts 以 60 張合成命盤（種子 777）擬合，目標 P10≈32、P50≈55、P90≈78。decade 列是大限／大運結構淨分。 */
-export const CAL: Record<string, { mid: number; lo: number; hi: number }> = {
-  'day:總運:ziwei': { mid: 1.150, lo: 1.790, hi: 1.689 },
-  'day:總運:bazi': { mid: -0.130, lo: 2.152, hi: 2.071 },
-  'day:工作:ziwei': { mid: 1.150, lo: 3.036, hi: 2.554 },
-  'day:工作:bazi': { mid: 0.975, lo: 1.961, hi: 1.337 },
-  'day:財運:ziwei': { mid: 1.330, lo: 2.956, hi: 2.272 },
-  'day:財運:bazi': { mid: 0.450, lo: 1.448, hi: 1.528 },
-  'day:愛情:ziwei': { mid: 0.840, lo: 2.855, hi: 2.574 },
-  'day:愛情:bazi': { mid: 0.400, lo: 2.274, hi: 1.790 },
-  'day:健康:ziwei': { mid: 1.090, lo: 2.775, hi: 2.312 },
-  'day:健康:bazi': { mid: -0.430, lo: 2.071, hi: 1.649 },
-  'day:家庭:ziwei': { mid: 0.710, lo: 1.749, hi: 2.051 },
-  'day:家庭:bazi': { mid: -0.610, lo: 1.448, hi: 1.488 },
-  'day:人際:ziwei': { mid: 1.280, lo: 2.514, hi: 2.252 },
-  'day:人際:bazi': { mid: 0.320, lo: 1.991, hi: 1.468 },
-  'day:出行:ziwei': { mid: 1.010, lo: 3.159, hi: 2.795 },
-  'day:出行:bazi': { mid: 0.300, lo: 1.005, hi: 1.408 },
-  'day:父母:ziwei': { mid: 1.080, lo: 3.119, hi: 2.694 },
-  'day:父母:bazi': { mid: 0.660, lo: 1.387, hi: 0.784 },
-  'day:子女:ziwei': { mid: 1.070, lo: 3.077, hi: 2.654 },
-  'day:子女:bazi': { mid: 0.390, lo: 0.985, hi: 0.824 },
-  'month:總運:ziwei': { mid: 1.080, lo: 1.950, hi: 1.910 },
-  'month:總運:bazi': { mid: -0.150, lo: 2.212, hi: 1.850 },
-  'month:工作:ziwei': { mid: 1.060, lo: 3.139, hi: 2.735 },
-  'month:工作:bazi': { mid: 0.930, lo: 2.312, hi: 1.247 },
-  'month:財運:ziwei': { mid: 1.240, lo: 2.938, hi: 2.312 },
-  'month:財運:bazi': { mid: 0.500, lo: 1.669, hi: 1.327 },
-  'month:愛情:ziwei': { mid: 0.810, lo: 3.097, hi: 2.735 },
-  'month:愛情:bazi': { mid: 0.490, lo: 2.272, hi: 2.111 },
-  'month:健康:ziwei': { mid: 0.950, lo: 2.777, hi: 2.534 },
-  'month:健康:bazi': { mid: -0.450, lo: 2.172, hi: 1.629 },
-  'month:家庭:ziwei': { mid: 0.670, lo: 1.830, hi: 2.071 },
-  'month:家庭:bazi': { mid: -0.670, lo: 1.589, hi: 1.528 },
-  'month:人際:ziwei': { mid: 1.290, lo: 3.117, hi: 2.272 },
-  'month:人際:bazi': { mid: 0.100, lo: 1.548, hi: 1.910 },
-  'month:出行:ziwei': { mid: 0.990, lo: 3.521, hi: 3.036 },
-  'month:出行:bazi': { mid: 0.000, lo: 0.704, hi: 1.729 },
-  'month:父母:ziwei': { mid: 1.040, lo: 3.157, hi: 2.916 },
-  'month:父母:bazi': { mid: 0.660, lo: 1.387, hi: 0.784 },
-  'month:子女:ziwei': { mid: 1.040, lo: 3.038, hi: 2.916 },
-  'month:子女:bazi': { mid: 0.400, lo: 1.086, hi: 0.804 },
-  'year:總運:ziwei': { mid: 0.980, lo: 1.930, hi: 1.912 },
-  'year:總運:bazi': { mid: -0.090, lo: 2.373, hi: 2.111 },
-  'year:工作:ziwei': { mid: 0.940, lo: 3.298, hi: 2.755 },
-  'year:工作:bazi': { mid: 0.970, lo: 2.051, hi: 1.609 },
-  'year:財運:ziwei': { mid: 1.170, lo: 2.976, hi: 2.433 },
-  'year:財運:bazi': { mid: 0.480, lo: 1.649, hi: 1.589 },
-  'year:愛情:ziwei': { mid: 0.670, lo: 3.117, hi: 2.835 },
-  'year:愛情:bazi': { mid: 0.570, lo: 2.576, hi: 1.649 },
-  'year:健康:ziwei': { mid: 1.030, lo: 3.016, hi: 2.413 },
-  'year:健康:bazi': { mid: -0.440, lo: 2.111, hi: 1.830 },
-  'year:家庭:ziwei': { mid: 0.730, lo: 1.870, hi: 2.172 },
-  'year:家庭:bazi': { mid: -0.690, lo: 1.609, hi: 1.609 },
-  'year:人際:ziwei': { mid: 1.325, lo: 2.787, hi: 2.222 },
-  'year:人際:bazi': { mid: 0.250, lo: 1.991, hi: 1.790 },
-  'year:出行:ziwei': { mid: 1.010, lo: 3.539, hi: 2.875 },
-  'year:出行:bazi': { mid: 0.000, lo: 0.704, hi: 1.790 },
-  'year:父母:ziwei': { mid: 1.090, lo: 3.137, hi: 2.875 },
-  'year:父母:bazi': { mid: 0.630, lo: 1.267, hi: 1.026 },
-  'year:子女:ziwei': { mid: 1.100, lo: 3.217, hi: 2.875 },
-  'year:子女:bazi': { mid: 0.400, lo: 1.026, hi: 0.945 },
-  'decade:總運:ziwei': { mid: 1.245, lo: 1.942, hi: 1.860 },
-  'decade:總運:bazi': { mid: 0.000, lo: 2.815, hi: 2.057 },
-  'decade:工作:ziwei': { mid: 1.075, lo: 2.912, hi: 2.847 },
-  'decade:工作:bazi': { mid: 0.650, lo: 2.011, hi: 1.568 },
-  'decade:財運:ziwei': { mid: 1.335, lo: 2.727, hi: 2.365 },
-  'decade:財運:bazi': { mid: 0.500, lo: 1.890, hi: 0.865 },
-  'decade:愛情:ziwei': { mid: 0.935, lo: 3.008, hi: 2.584 },
-  'decade:愛情:bazi': { mid: 0.200, lo: 2.011, hi: 1.609 },
-  'decade:健康:ziwei': { mid: 1.250, lo: 2.759, hi: 2.355 },
-  'decade:健康:bazi': { mid: -0.255, lo: 2.343, hi: 1.699 },
-  'decade:家庭:ziwei': { mid: 1.060, lo: 2.192, hi: 2.254 },
-  'decade:家庭:bazi': { mid: -0.440, lo: 1.609, hi: 1.488 },
-  'decade:人際:ziwei': { mid: 1.525, lo: 2.606, hi: 2.085 },
-  'decade:人際:bazi': { mid: 0.000, lo: 1.005, hi: 1.609 },
-  'decade:出行:ziwei': { mid: 1.130, lo: 3.398, hi: 2.797 },
-  'decade:出行:bazi': { mid: 0.000, lo: 0.704, hi: 2.011 },
-  'decade:父母:ziwei': { mid: 1.280, lo: 3.139, hi: 2.534 },
-  'decade:父母:bazi': { mid: 0.450, lo: 0.905, hi: 0.704 },
-  'decade:子女:ziwei': { mid: 1.205, lo: 2.849, hi: 2.769 },
-  'decade:子女:bazi': { mid: 0.250, lo: 0.704, hi: 0.704 },
-};
-
-export function calKey(kind: ScopeKind, cat: CatKey, side: CalSide) {
-  return `${kind}:${cat}:${side}`;
-}
-/** 校正目標：每個層級、每個類別各自擬合，P10≈32、P50≈55、P90≈78（tanh 在 ±0.46 處）。 */
-export const CAL_P = 0.46;
-export function calibrateNet(net: number, kind: ScopeKind, cat: CatKey, side: CalSide): number {
-  const c = CAL[calKey(kind, cat, side)] ?? CAL[calKey(kind === 'decade' ? 'year' : kind, cat, side)] ?? CAL[calKey(kind, '總運', side)] ?? { mid: 0, lo: 4, hi: 4 };
-  const scale = net >= c.mid ? c.hi : c.lo;
-  return 55 + 50 * Math.tanh((net - c.mid) / Math.max(0.3, scale));
-}
-/** 合成時單側最多以 10／100 分的力道計入，避免一側貼地板、另一側中性時，綜合被拖到個位數。 */
-const U_MAX = 0.9;
-/** 分數 → 校正前的 tanh 內部值（u）。55 分＝0，32／78 分≈∓0.5。 */
-export const toU = (s: number) => Math.atanh(Math.max(-U_MAX, Math.min(U_MAX, (s - 55) / 50)));
-export const fromU = (u: number) => Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, 55 + 50 * Math.tanh(u)));
-export function stretchScore(score: number, k = COMBINE_STRETCH): number {
-  return Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, 55 + (score - 55) * k));
-}
-export function spanStretchFactor(nYears: number): number {
-  if (nYears <= 1) return 1;
-  const t = Math.min(1, (nYears - 1) / 9);
-  return 1 + (DECADE_STRETCH - 1) * Math.sqrt(t);
-}
 /**
- * 紫微、八字合成：兩側在 u 空間加權，再除以 √(w²+(1−w)²)。
- * 審核發現兩側幾乎不相關（r≈0），直接平均會讓綜合分縮到 40–75；這樣合成後綜合分與單側用同一把尺（P10≈32、P90≈78）。
- * 權重 0 或 1 時就是該側原分。
+ * 規則分 → 0–100 的固定公式（不依任何人的事件或分布擬合）：
+ *   吉、凶分開累計（Σ吉、Σ凶），不先互相抵銷。
+ *   吉凶比 r = (Σ吉 − Σ凶) / (Σ吉 + Σ凶 + RULE_EPS)，介於 −1 與 1；
+ *   力度 I = 1 − e^(−(Σ吉 + Σ凶) / RULE_S)，RULE_S = 3.5（一條滿額化祿或化忌 ≈ 0.63）。
+ *   分數 = 50 + 45·r·I。
+ * 古法「吉多凶少為吉、凶多吉少為凶、吉凶相半論平（主起伏）」：大起大落的時段吉凶比接近 0，
+ * 不會讀成很好；只有吉明顯多於凶、且力度夠時才高。吉指數 G、凶指數 X（各自 1 − e^(−Σ/RULE_S)）只供內部檢查。
  */
+export const RULE_S = 3.5;
+export const RULE_EPS = 0.5;
+export const saturate = (sum: number) => 1 - Math.exp(-Math.max(0, sum) / RULE_S);
+const unsat = (i: number) => -RULE_S * Math.log(1 - Math.min(Math.max(i, 0), 0.99999));
+/** 以 Σ吉、Σ凶 直接計分。 */
+export function ruleScoreSums(g: number, x: number): number {
+  g = Math.max(0, g); x = Math.max(0, x);
+  const r = (g - x) / (g + x + RULE_EPS), I = 1 - Math.exp(-(g + x) / RULE_S);
+  return Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, Math.round(50 + 45 * r * I)));
+}
+/** 以吉、凶指數計分（十年結構與各年指數加權後使用），先還原成等效的 Σ。 */
+export function ruleScore(G: number, X: number): number { return ruleScoreSums(unsat(G), unsat(X)); }
+/** 紫微、八字合成：直接加權平均（預設各半），權重 0 或 1 時就是該側原分。 */
 export function finalizePair(z: number, b: number, weight = DEFAULT_WEIGHT) {
   const zs = Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, z));
   const bs = Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, b));
-  const mixed = weight <= 0 ? bs : weight >= 1 ? zs : fromU((weight * toU(zs) + (1 - weight) * toU(bs)) / Math.sqrt(weight * weight + (1 - weight) * (1 - weight)));
+  const mixed = weight <= 0 ? bs : weight >= 1 ? zs : zs * weight + bs * (1 - weight);
   return { ziwei: Math.round(zs), bazi: Math.round(bs), score: Math.round(mixed) };
 }
 
@@ -418,9 +328,9 @@ export function scoreFromFactors(factors: Factor[], opt?: { kind: ScopeKind; cat
   const negParts = capped.filter((x) => x.value < 0).map((x) => -x.value);
   const pos = posParts.reduce((a, b) => a + b, 0);
   const neg = negParts.reduce((a, b) => a + b, 0);
-  const net = softenStack(posParts) - softenStack(negParts);
-  const raw = opt ? calibrateNet(net, opt.kind, opt.cat, opt.side) : 55 + 50 * Math.tanh(net / 5);
-  return { score: Math.round(raw), pos: +pos.toFixed(2), neg: +neg.toFixed(2), net: +net.toFixed(2), factors: capped };
+  void opt;
+  const G = saturate(pos), X = saturate(neg);
+  return { score: Math.round(ruleScore(G, X)), pos: +pos.toFixed(2), neg: +neg.toFixed(2), net: +(pos - neg).toFixed(2), factors: capped, gIdx: +G.toFixed(4), xIdx: +X.toFixed(4) };
 }
 
 export function divergeText(z: number, b: number, factors?: Factor[]): string | undefined {
@@ -463,30 +373,71 @@ function palaceFactors(c: ZChart, natalIdx: number, palName: string, cat: CatKey
     if (s.birthHua === '祿' && !layers.some((l) => l.name === '生年')) f.push({ label: `生年${s.name}化祿（底盤）`, value: 0.8, why: '原局生年化祿在此，先天有福。', side: '紫微' });
   }
   f.push(...jiFactors(c, natalIdx, pn, palName, layers).map((x) => (ENGINE.zwJi === 1 ? x : { ...x, value: +(x.value * ENGINE.zwJi).toFixed(3) })));
+  f.push(...sanheBase(c, natalIdx, palName, cat, layers));
   const g = p.minor.filter((s) => LUCKY.includes(s.name)), b = p.minor.filter((s) => SHA.includes(s.name));
   if (g.length) f.push({ label: `${g.map((s) => s.name).join('')}（底盤）`, value: 0.3 * g.length, why: '原局六吉星在此，有助力。', side: '紫微' });
   if (b.length) f.push({ label: `${b.map((s) => s.name).join('')}（底盤）`, value: -0.5 * b.length, why: '原局六煞星在此，帶來壓力或波折。', side: '紫微' });
   return f;
 }
 
-function periodHasSupport(bz: BaZi, gzs: { gz: string }[]): boolean {
+/**
+ * 三合派底盤規則（本宮以外）：三方四正的吉煞會照、羊陀夾、祿存與雙祿、生年權科忌，以及命宮常見格局。
+ * 分值固定：本宮已另計；對宮 ×0.5、三合宮 ×0.4。
+ */
+const allStars = (p: ZChart['palaces'][number]) => [...p.major, ...p.minor, ...p.adj];
+function sanheBase(c: ZChart, i: number, palName: string, cat: CatKey, layers: Layer[]): Factor[] {
+  const f: Factor[] = []; const P = c.palaces;
+  const ring = [[(i + 6) % 12, 0.5, '對宮'], [(i + 4) % 12, 0.4, '三合'], [(i + 8) % 12, 0.4, '三合']] as [number, number, string][];
+  let gW = 0, bW = 0; const gN: string[] = [], bN: string[] = [];
+  for (const [k, w] of ring) for (const s of P[k].minor) {
+    if (LUCKY.includes(s.name)) { gW += 0.3 * w; gN.push(s.name); }
+    if (SHA.includes(s.name)) { bW += 0.5 * w; bN.push(s.name); }
+  }
+  if (gW) f.push({ label: `三方四正會${[...new Set(gN)].join('')}`, value: +gW.toFixed(3), why: `${palName}的三方四正有六吉星會照（對宮 ×0.5、三合 ×0.4），三合派以「三方四正」論吉凶，吉多則得助。`, side: '紫微' });
+  if (bW) f.push({ label: `三方四正會${[...new Set(bN)].join('')}`, value: -(+bW.toFixed(3)), why: `${palName}的三方四正有六煞（含空劫）會照，煞多則多阻滯波折。`, side: '紫微' });
+  const nb = [P[(i + 11) % 12], P[(i + 1) % 12]].map((x) => allStars(x).map((s) => s.name));
+  if ((nb[0].includes('擎羊') && nb[1].includes('陀羅')) || (nb[0].includes('陀羅') && nb[1].includes('擎羊'))) f.push({ label: `羊陀夾${palName}`, value: -1, why: '擎羊、陀羅分居左右夾宮，三合派以羊陀夾為受制、進退兩難。', side: '紫微' });
+  const self = allStars(P[i]).map((s) => s.name);
+  const sf = [i, (i + 4) % 12, (i + 8) % 12, (i + 6) % 12];
+  if (self.includes('祿存')) f.push({ label: `祿存坐${palName}`, value: 0.8, why: '祿存主財祿、保守穩定，坐守本宮有底氣。', side: '紫微' });
+  const luHere = sf.some((k) => allStars(P[k]).some((s) => s.birthHua === '祿')) || layers.some((L) => { const st = SIHUA[L.stem]?.[0]; const at = st ? starLocator(c)[st] : undefined; return at != null && sf.includes(at); });
+  const cunHere = sf.some((k) => allStars(P[k]).some((s) => s.name === '祿存'));
+  if (luHere && cunHere) f.push({ label: `${palName}雙祿會照`, value: 0.8, why: '祿存與化祿同會於三方四正，稱雙祿交流，主財祿豐厚（三合派常用格）。', side: '紫微' });
+  if (!layers.some((l) => l.name === '生年')) for (const s of P[i].major.concat(P[i].minor)) {
+    if (s.birthHua === '權') f.push({ label: `生年${s.name}化權（底盤）`, value: 0.5, why: '生年化權坐本宮，先天有掌握力。', side: '紫微' });
+    if (s.birthHua === '科') f.push({ label: `生年${s.name}化科（底盤）`, value: 0.4, why: '生年化科坐本宮，先天有名聲、貴人。', side: '紫微' });
+    if (s.birthHua === '忌') f.push({ label: `生年${s.name}化忌（底盤）`, value: -1, why: '生年化忌坐本宮，先天在此較執著、多牽絆。算法：底盤生年忌固定 −1（三合派以生年四化為先天背景）。', side: '紫微', plain: `〔底盤〕${s.name}生年化忌坐${palName}：這方面先天容易執著、放不下，遇事多一層牽絆。` });
+  }
+  if (cat === '總運' && palName.endsWith('命宮')) {
+    const inSf = (n: string) => sf.some((k) => P[k].major.some((s) => s.name === n));
+    const br = (n: string) => sf.flatMap((k) => P[k].major).find((s) => s.name === n)?.brightness ?? '';
+    const good = (b: string) => b === '廟' || b === '旺';
+    if (inSf('紫微') && inSf('天府')) f.push({ label: '紫府朝垣', value: 0.8, why: '紫微、天府會於命宮三方四正，三合派稱紫府朝垣，主格局穩重、有領導力。', side: '紫微' });
+    if (inSf('天府') && inSf('天相') && !inSf('紫微')) f.push({ label: '府相朝垣', value: 0.6, why: '天府、天相會照命宮，稱府相朝垣，主衣祿穩定。', side: '紫微' });
+    if (inSf('太陽') && inSf('太陰') && good(br('太陽')) && good(br('太陰'))) f.push({ label: '日月並明', value: 0.8, why: '太陽、太陰皆廟旺且會照命宮，稱日月並明，主光明、得貴。', side: '紫微' });
+    if (['天機', '太陰', '天同', '天梁'].every(inSf)) f.push({ label: '機月同梁格', value: 0.4, why: '天機、太陰、天同、天梁會於命宮三方，稱機月同梁，主宜公職、穩定任事。', side: '紫微' });
+    if (['七殺', '破軍', '貪狼'].every(inSf)) f.push({ label: '殺破狼格', value: 0, why: '七殺、破軍、貪狼會於命宮三方，主變動開創，吉凶看四化與煞忌，不另加減分。', side: '紫微' });
+  }
+  return f;
+}
+function periodHasSupport(bz: BaZi, gzs: { gz: string; part?: '干' | '支' }[]): boolean {
   const yin = elOf(bz.dayMaster, '印'), peer = elOf(bz.dayMaster, '比劫');
   const els: string[] = [];
   for (const p of bz.pillars) els.push(STEM_ELEMENT[p.gan], BRANCH_ELEMENT[p.zhi], ...p.hidden.map((s) => STEM_ELEMENT[s]));
-  for (const { gz } of gzs) {
-    const g = gz[0], z = gz[1];
+  for (const e of gzs) {
+    const { g, z } = gzParts(e);
     els.push(STEM_ELEMENT[g], BRANCH_ELEMENT[z], ...(HIDDEN[z] || []).map((s) => STEM_ELEMENT[s]));
   }
   return els.includes(yin) || els.includes(peer);
 }
-function softenShiShang(bz: BaZi, el: string, grade: string, value: number, gzs: { gz: string }[]): { value: number; extra: string } {
+function softenShiShang(bz: BaZi, el: string, grade: string, value: number, gzs: { gz: string; part?: '干' | '支' }[]): { value: number; extra: string } {
   if (grade !== '輕忌' || groupOfElement(bz.dayMaster, el) !== '食傷' || !isWeakStrength(bz.strength) || !periodHasSupport(bz, gzs)) {
     return { value, extra: '' };
   }
   return { value: value * 0.45, extra: '；身弱見食傷本為輕洩，但原局或流年有印／比劫可配印或生身，扣分再減輕' };
 }
 const gradeScale = (v: number) => v * (v > 0 ? ENGINE.xiScale : v < 0 ? ENGINE.jiScale : 1);
-function polarizeStem(bz: BaZi, stem: string, gzs: { gz: string }[]): { value: number; grade: string; why: string } {
+function polarizeStem(bz: BaZi, stem: string, gzs: { gz: string; part?: '干' | '支' }[]): { value: number; grade: string; why: string } {
   const el = STEM_ELEMENT[stem];
   const g = elGradeOf(bz.yongshen, el);
   // 調候用神只有在扶抑上偏忌時才改成中性略喜；本身已是喜用的辛、癸保持喜用分。
@@ -497,7 +448,7 @@ function polarizeStem(bz: BaZi, stem: string, gzs: { gz: string }[]): { value: n
   const tiao = bz.yongshen.tiaohou?.includes(stem) ? '（兼調候用神）' : '';
   return { value: soft.value, grade: g.grade, why: `屬${g.grade}${g.note ? `（${g.note}）` : ''}${tiao}。${soft.extra}` };
 }
-function polarizeHidden(bz: BaZi, stem: string, gzs: { gz: string }[]): { value: number; grade: string; why: string } {
+function polarizeHidden(bz: BaZi, stem: string, gzs: { gz: string; part?: '干' | '支' }[]): { value: number; grade: string; why: string } {
   const el = STEM_ELEMENT[stem];
   const g = elGradeOf(bz.yongshen, el);
   if (bz.yongshen.tiaohou?.includes(stem) && g.grade !== '喜用' && g.grade !== '次喜') {
@@ -508,27 +459,27 @@ function polarizeHidden(bz: BaZi, stem: string, gzs: { gz: string }[]): { value:
   return { value: soft.value, grade: g.grade, why: `屬${g.grade}${g.note ? `（${g.note}）` : ''}${tiao}。${soft.extra}` };
 }
 
-function baziFactors(bz: BaZi, gzs: { gz: string; name: string; weight: number }[], cat: CatKey): Factor[] {
+function baziFactors(bz: BaZi, gzs: GzLayer[], cat: CatKey): Factor[] {
   const f: Factor[] = []; const dm = bz.dayMaster; const fav = (el: string) => bz.yongshen.favorable.includes(el);
   const dayZhi = bz.pillars[2].zhi;
   const CH: Record<string, string> = { 子: '午', 午: '子', 丑: '未', 未: '丑', 寅: '申', 申: '寅', 卯: '酉', 酉: '卯', 辰: '戌', 戌: '辰', 巳: '亥', 亥: '巳' };
   const HE: Record<string, string> = { 子: '丑', 丑: '子', 寅: '亥', 亥: '寅', 卯: '戌', 戌: '卯', 辰: '酉', 酉: '辰', 巳: '申', 申: '巳', 午: '未', 未: '午' };
   const TAOHUA: Record<string, string> = { 申: '酉', 子: '酉', 辰: '酉', 寅: '卯', 午: '卯', 戌: '卯', 巳: '午', 酉: '午', 丑: '午', 亥: '子', 卯: '子', 未: '子' };
   const YIMA: Record<string, string> = { 申: '寅', 子: '寅', 辰: '寅', 寅: '申', 午: '申', 戌: '申', 巳: '亥', 酉: '亥', 丑: '亥', 亥: '巳', 卯: '巳', 未: '巳' };
-  for (const { gz, name, weight: w } of gzs) {
-    const [g, z] = gz.split('');
-    const gg = GOD_GROUP[tenGod(dm, g)], zg = GOD_GROUP[tenGodOfBranch(dm, z)];
-    const hidAll = HIDDEN[z] || [];
-    const groups = [gg, zg, ...hidAll.map((s) => GOD_GROUP[tenGod(dm, s)])];
+  for (const e of gzs) {
+    const { name, weight: w } = e; const { g, z } = gzParts(e);
+    const gg = g ? GOD_GROUP[tenGod(dm, g)] : '', zg = z ? GOD_GROUP[tenGodOfBranch(dm, z)] : '';
+    const hidAll = z ? HIDDEN[z] || [] : [];
+    const groups = [gg, zg, ...hidAll.map((s) => GOD_GROUP[tenGod(dm, s)])].filter(Boolean);
     const has = (x: string) => groups.includes(x);
     if (cat === '總運') {
-      const st = polarizeStem(bz, g, gzs);
-      f.push({ side: '八字', label: `${name}${g}（${tenGod(dm, g)}，${st.grade}）`, value: st.value * w, why: `${name}天干${g}屬${STEM_ELEMENT[g]}，為日主${dm}的${tenGod(dm, g)}，${st.why}` });
+      if (g) { const st = polarizeStem(bz, g, gzs);
+      f.push({ side: '八字', label: `${name}${g}（${tenGod(dm, g)}，${st.grade}）`, value: st.value * w, why: `${name}天干${g}屬${STEM_ELEMENT[g]}，為日主${dm}的${tenGod(dm, g)}，${st.why}${e.part ? '（大運前五年看天干）' : ''}` }); }
       const ws = hidAll.length === 1 ? [1.2] : hidAll.length === 2 ? [0.8, 0.4] : [0.7, 0.35, 0.15];
       hidAll.forEach((s, k) => {
         const el = STEM_ELEMENT[s], god = tenGod(dm, s), tag = k === 0 ? `本氣${s}` : `藏${s}`;
         const hd = polarizeHidden(bz, s, gzs);
-        f.push({ side: '八字', label: `${name}${z}${tag}（${god}，${hd.grade}）`, value: hd.value * ws[k] * w, why: `${name}地支${z}${k === 0 ? '本氣' : '所藏'}${s}屬${el}，為${god}，${hd.why}地支按藏干比例計分，不以本氣五行一概而論。` });
+        f.push({ side: '八字', label: `${name}${z}${tag}（${god}，${hd.grade}）`, value: hd.value * ws[k] * w, why: `${name}地支${z}${k === 0 ? '本氣' : '所藏'}${s}屬${el}，為${god}，${hd.why}地支按藏干比例計分，不以本氣五行一概而論。${e.part ? '（大運後五年看地支）' : ''}` });
       });
     }
     if (cat === '工作') {
@@ -550,7 +501,7 @@ function baziFactors(bz: BaZi, gzs: { gz: string; name: string; weight: number }
     if (cat === '父母' && has('印')) f.push({ side: '八字', label: `${name}見印星`, value: 0.8 * w, why: '印星代表母親與長輩。' });
     if (cat === '子女' && has('食傷')) f.push({ side: '八字', label: `${name}見食傷`, value: 0.6 * w, why: '食傷為子女星。' });
     if (cat === '健康') {
-      const el = STEM_ELEMENT[g];
+      const el = g ? STEM_ELEMENT[g] : '';
       if (has('印')) f.push({ side: '八字', label: `${name}見印星`, value: (fav(elOf(dm, '印')) ? 0.8 : 0.3) * w, why: '印星主身體資源與休養；印為喜時較能養身，為忌時容易思慮過重。' });
       if (has('食傷')) {
         const sg = elGradeOf(bz.yongshen, elOf(dm, '食傷')).grade;
@@ -559,6 +510,7 @@ function baziFactors(bz: BaZi, gzs: { gz: string; name: string; weight: number }
         f.push({ side: '八字', label: `${name}見食傷`, value: soft.value * w, why: `食傷主洩氣與勞心勞力，五行屬${sg}。${soft.extra}` });
       }
       if (has('官殺')) f.push({ side: '八字', label: `${name}見官殺`, value: (fav(elOf(dm, '官殺')) ? 0.2 : -0.5) * w, why: '官殺主壓力，壓力過大時身體也容易緊繃。' });
+      if (g) {
       const organ = ORGAN[el];
       const lifeEl = LIFESTYLE[el];
       const stH = polarizeStem(bz, g, gzs);
@@ -571,6 +523,7 @@ function baziFactors(bz: BaZi, gzs: { gz: string; name: string; weight: number }
           ? { good: `${el}氣較得用，${organ}這塊相對有休養的本錢`, tip: lifeEl.tip }
           : { caution: `${el}氣偏旺或偏耗時，${lifeEl.watch}`, tip: lifeEl.tip },
       });
+      }
       const bel = BRANCH_ELEMENT[z];
       if (bel && bel !== el) {
         const bg = elGradeOf(bz.yongshen, bel);
@@ -585,7 +538,7 @@ function baziFactors(bz: BaZi, gzs: { gz: string; name: string; weight: number }
             : { caution: `地支${bel}氣較擾或偏耗時，${lifeB.watch}`, tip: lifeB.tip },
         });
       }
-      if (STEM_CH[dm] === g) {
+      if (g && STEM_CH[dm] === g) {
         f.push({
           side: '八字', label: `${name}${g}沖日主${dm}`, value: -0.55 * ENGINE.chongW * w,
           why: '流運天干沖日主，心神較易起伏，作息容易被打亂。這是節奏上的提醒，不是診斷。',
@@ -594,9 +547,95 @@ function baziFactors(bz: BaZi, gzs: { gz: string; name: string; weight: number }
       }
     }
     if (cat === '人際' && has('比劫')) f.push({ side: '八字', label: `${name}見比劫`, value: (fav(elOf(dm, '比劫')) ? 0.8 : -0.5) * w, why: '比劫代表朋友同儕。' });
-    if (CH[dayZhi] === z) f.push({ side: '八字', label: `${name}${z}沖日支${dayZhi}`, value: (['健康', '愛情'].includes(cat) ? -1.5 : -0.7) * ENGINE.chongW * w, why: '日支為自身與配偶宮，被沖主身體、情緒或婚姻上的波動。', cites: [{ book: '滴天髓闡微', chapter: '通神論·歲運', text: '休囚繫乎運，尤系乎歲，戰衝視孰降，和好視孰切。' }], snip: cat === '健康' ? { caution: '身體節奏或情緒較容易起伏，宜放慢、少硬撐', tip: '作息先求規律；若有不適就去檢查，不要自己對號入座' } : undefined });
-    if (XING[dayZhi]?.includes(z)) f.push({ side: '八字', label: `${name}${z}${dayZhi === z ? '自刑' : '刑'}日支${dayZhi}`, value: (cat === '健康' ? -0.8 : -0.35) * ENGINE.chongW * w, why: '刑主牽制與內耗，身體或作息較容易緊繃，宜放慢。這是傾向提醒，不是診斷。', snip: { caution: '作息或身體容易有緊繃、不順的感覺，宜放慢、少硬撐', tip: '睡眠與飲食先求規律；不適就去檢查，不要自己硬扛' } });
-    if (HE[dayZhi] === z) f.push({ side: '八字', label: `${name}${z}合日支${dayZhi}`, value: (cat === '愛情' ? 1 : 0.4) * ENGINE.heW * w, why: '與日支相合，主和諧、有人相伴。' });
+    if (z && CH[dayZhi] === z) f.push({ side: '八字', label: `${name}${z}沖日支${dayZhi}`, value: (['健康', '愛情'].includes(cat) ? -1.5 : -0.7) * ENGINE.chongW * w, why: '日支為自身與配偶宮，被沖主身體、情緒或婚姻上的波動。', cites: [{ book: '滴天髓闡微', chapter: '通神論·歲運', text: '休囚繫乎運，尤系乎歲，戰衝視孰降，和好視孰切。' }], snip: cat === '健康' ? { caution: '身體節奏或情緒較容易起伏，宜放慢、少硬撐', tip: '作息先求規律；若有不適就去檢查，不要自己對號入座' } : undefined });
+    if (z && XING[dayZhi]?.includes(z)) f.push({ side: '八字', label: `${name}${z}${dayZhi === z ? '自刑' : '刑'}日支${dayZhi}`, value: (cat === '健康' ? -0.8 : -0.35) * ENGINE.chongW * w, why: '刑主牽制與內耗，身體或作息較容易緊繃，宜放慢。這是傾向提醒，不是診斷。', snip: { caution: '作息或身體容易有緊繃、不順的感覺，宜放慢、少硬撐', tip: '睡眠與飲食先求規律；不適就去檢查，不要自己硬扛' } });
+    if (z && HE[dayZhi] === z) f.push({ side: '八字', label: `${name}${z}合日支${dayZhi}`, value: (cat === '愛情' ? 1 : 0.4) * ENGINE.heW * w, why: '與日支相合，主和諧、有人相伴。' });
+  }
+  return f;
+}
+/**
+ * 子平通行的歲運結構規則（固定分值，依通行斷法的輕重排序，不依事件擬合）：
+ *  沖提綱（月令）、天剋地沖（反吟）、伏吟、歲運並臨、三合／三會成局。
+ */
+const BR_CH: Record<string, string> = { 子: '午', 午: '子', 丑: '未', 未: '丑', 寅: '申', 申: '寅', 卯: '酉', 酉: '卯', 辰: '戌', 戌: '辰', 巳: '亥', 亥: '巳' };
+const SANHE: [string[], string][] = [[['申', '子', '辰'], '水'], [['亥', '卯', '未'], '木'], [['寅', '午', '戌'], '火'], [['巳', '酉', '丑'], '金']];
+const SANHUI: [string[], string][] = [[['亥', '子', '丑'], '水'], [['寅', '卯', '辰'], '木'], [['巳', '午', '未'], '火'], [['申', '酉', '戌'], '金']];
+const STEM_KE: Record<string, string> = { 甲: '戊', 乙: '己', 丙: '庚', 丁: '辛', 戊: '壬', 己: '癸', 庚: '甲', 辛: '乙', 壬: '丙', 癸: '丁' };
+const stemClash = (a: string, b: string) => STEM_KE[a] === b || STEM_KE[b] === a;
+const PILLAR_NAME = ['年柱', '月柱', '日柱', '時柱'];
+const CAT_PILLAR: Partial<Record<CatKey, number[]>> = { 總運: [1, 2], 工作: [1], 父母: [0, 1], 家庭: [0, 3], 愛情: [2], 健康: [2], 子女: [3] };
+const STEM_HE: Record<string, string> = { 甲: '己', 己: '甲', 乙: '庚', 庚: '乙', 丙: '辛', 辛: '丙', 丁: '壬', 壬: '丁', 戊: '癸', 癸: '戊' };
+const BR_HE6: Record<string, string> = { 子: '丑', 丑: '子', 寅: '亥', 亥: '寅', 卯: '戌', 戌: '卯', 辰: '酉', 酉: '辰', 巳: '申', 申: '巳', 午: '未', 未: '午' };
+function baziClassicRules(bz: BaZi, gzs: GzLayer[], cat: CatKey): Factor[] {
+  const f: Factor[] = [];
+  const P = bz.pillars;
+  const want = CAT_PILLAR[cat] ?? [];
+  const gradeOf = (el: string) => elGradeOf(bz.yongshen, el).grade;
+  const good = (g: string) => g === '喜用' || g === '次喜';
+  const ly = gzs.find((x) => x.name === '流年');
+  for (const e of gzs) {
+    const { gz, name, weight: w } = e; const { g, z } = gzParts(e);
+    if (cat === '總運' || cat === '工作' || cat === '父母') {
+      if (z && BR_CH[P[1].zhi] === z) f.push({ side: '八字', label: `${name}${z}沖月令${P[1].zhi}`, value: -0.9 * w, why: '月令為提綱，被歲運所沖，主環境、工作或長輩方面的根本變動（子平「提綱不可沖」）。' });
+    }
+    // 大運只看半邊（前五年天干、後五年地支）：天干看剋日主、與流年天干的剋合；地支看與流年地支的沖合
+    if (e.part === '干' && (cat === '總運' || cat === '健康')) {
+      if (STEM_KE[g] === bz.dayMaster) { const gr = gradeOf(STEM_ELEMENT[g]); f.push({ side: '八字', label: `${name}${g}剋日主${bz.dayMaster}`, value: (good(gr) ? -0.3 : -0.8) * w, why: `大運前五年看天干：${g}剋日主${bz.dayMaster}，主壓力、身心受制${good(gr) ? '；但此五行為喜用，壓力可化為動力，減輕' : ''}。` }); }
+      if (cat === '總運' && STEM_HE[g] === bz.dayMaster) f.push({ side: '八字', label: `${name}${g}合日主${bz.dayMaster}`, value: 0.4 * w, why: '大運前五年看天干：運干與日主相合，主人際和合、有人相助。' });
+      if (cat === '總運' && ly && ly.gz[0] !== g) {
+        const lg = ly.gz[0];
+        if (stemClash(g, lg)) f.push({ side: '八字', label: `歲運天干相剋（大運${g}・流年${lg}）`, value: -0.6 * w, why: '《滴天髓》「戰衝視孰降」：大運天干與流年天干相剋，主內外拉扯、計畫多變。' });
+        else if (STEM_HE[g] === lg) f.push({ side: '八字', label: `歲運天干相合（大運${g}・流年${lg}）`, value: 0.3 * w, why: '《滴天髓》「和好視孰切」：大運天干與流年天干相合，主順勢、助力。' });
+      }
+    }
+    if (e.part === '支' && cat === '總運' && ly && ly.gz[1] !== z) {
+      const lz = ly.gz[1];
+      if (BR_CH[z] === lz) f.push({ side: '八字', label: `歲運地支相沖（大運${z}・流年${lz}）`, value: -0.6 * w, why: '大運後五年看地支：運支與流年地支相沖，主變動、奔波（「戰衝視孰降」）。' });
+      else if (BR_HE6[z] === lz) f.push({ side: '八字', label: `歲運地支相合（大運${z}・流年${lz}）`, value: 0.3 * w, why: '大運後五年看地支：運支與流年地支六合，主和順。' });
+    }
+    if (g && z) for (const i of want) {
+      const pl = P[i];
+      if (pl.gan + pl.zhi === gz) f.push({ side: '八字', label: `${name}${gz}伏吟${PILLAR_NAME[i]}`, value: -0.6 * w, why: `歲運干支與原局${PILLAR_NAME[i]}相同，稱伏吟，主事情反覆、心中不安（「伏吟反吟，哭泣淋淋」）。` });
+      else if (stemClash(pl.gan, g) && BR_CH[pl.zhi] === z) f.push({ side: '八字', label: `${name}${gz}天剋地沖${PILLAR_NAME[i]}`, value: (i === 2 ? -1.5 : -1) * w, why: `歲運與原局${PILLAR_NAME[i]}天干相剋、地支相沖，稱反吟（天剋地沖），主劇烈變動${i === 2 ? '，日柱為自身與配偶，影響最直接' : ''}。` });
+    }
+    if (cat === '總運' && z) {
+      const branches = [...P.map((x) => x.zhi), z];
+      for (const [set, el] of [...SANHE, ...SANHUI]) {
+        if (!set.includes(z)) continue;
+        if (!set.every((b) => branches.includes(b)) || set.every((b) => P.some((x) => x.zhi === b))) continue;
+        const gr = gradeOf(el);
+        const kind = SANHE.some(([s]) => s === set) ? '三合' : '三會';
+        const v = good(gr) ? 1 : gr === '閒' ? 0 : gr === '輕忌' ? -0.5 : -1;
+        if (v) f.push({ side: '八字', label: `${name}${z}與原局成${set.join('')}${kind}${el}局（${gr}）`, value: v * w, why: `歲運地支補齊${kind}${el}局，${el}氣大增；對本命為${gr}，${v > 0 ? '主助力集中而來' : '主忌神成勢、壓力集中'}。` });
+      }
+    }
+  }
+  // 《子平真詮》格局成敗：歲運帶來相神為成、帶來破格之神為敗（只計總運、工作）
+  if (cat === '總運' || cat === '工作') {
+    const gj = bz.geju?.name ?? '';
+    const RULE: Record<string, { good: string[]; bad: string[]; gw: string; bw: string }> = {
+      正官格: { good: ['財', '印'], bad: ['傷官', '七殺'], gw: '官逢財印', bw: '傷官見官、官殺混雜' },
+      七殺格: { good: ['食神', '印'], bad: ['財'], gw: '殺逢食制、印化', bw: '財黨七殺' },
+      正財格: { good: ['食傷', '正官'], bad: ['比劫'], gw: '財逢食傷生、官護', bw: '比劫奪財' },
+      偏財格: { good: ['食傷', '正官'], bad: ['比劫'], gw: '財逢食傷生、官護', bw: '比劫奪財' },
+      正印格: { good: ['官殺'], bad: ['財'], gw: '印逢官殺生', bw: '財星壞印' },
+      偏印格: { good: ['官殺'], bad: ['財'], gw: '印逢官殺生', bw: '財星壞印' },
+      食神格: { good: ['財'], bad: ['偏印'], gw: '食神生財', bw: '梟神奪食' },
+      傷官格: { good: ['印', '財'], bad: ['正官'], gw: '傷官配印、傷官生財', bw: '傷官見官' },
+    };
+    const r = RULE[gj];
+    if (r) for (const e of gzs) {
+      const { name, weight: w } = e; const { g } = gzParts(e); if (!g) continue; const god = tenGod(bz.dayMaster, g); const grp = GOD_GROUP[god];
+      const hit = (xs: string[]) => xs.some((x) => x === god || x === grp);
+      if (hit(r.bad)) f.push({ side: '八字', label: `${name}${g}（${god}）破${gj}`, value: -0.8 * w, why: `《子平真詮》論${gj}：${r.bw}為敗格之象，歲運透出${god}，格局受損。` });
+      else if (hit(r.good)) f.push({ side: '八字', label: `${name}${g}（${god}）成${gj}`, value: 0.8 * w, why: `《子平真詮》論${gj}：${r.gw}為成格，歲運透出${god}，格局得用。` });
+    }
+  }
+  // 歲運並臨：流年干支與大運相同
+  const ln = gzs.find((x) => x.name === '流年'), dy = gzs.find((x) => x.name === '大運');
+  if (ln && dy && ln.gz === dy.gz && (cat === '總運' || cat === '健康')) {
+    const gr = gradeOf(STEM_ELEMENT[ln.gz[0]]);
+    f.push({ side: '八字', label: `歲運並臨（${ln.gz}，${gr}）`, value: good(gr) ? 0.8 : -1.5, why: `流年與大運干支相同，稱歲運並臨，力量加倍；${good(gr) ? '為喜用則吉上加吉' : '為忌則凶上加凶（「歲運並臨，災殃立至」）'}。` });
   }
   return f;
 }
@@ -637,21 +676,22 @@ function applyTotalBlend(cats: CatResult[], weight: number, kind: ScopeKind, lif
   const t = cats.find((c) => c.key === '總運');
   const parts = CORE_CATS.map((k) => cats.find((c) => c.key === k)).filter((x): x is CatResult => !!x);
   if (!t || parts.length < 4) return;
-  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-  const palaceZ = t.ziwei.net ?? (t.ziwei.pos - t.ziwei.neg);
-  const palaceB = t.bazi.net ?? (t.bazi.pos - t.bazi.neg);
-  const coreZ = avg(parts.map((p) => p.ziwei.net ?? (p.ziwei.pos - p.ziwei.neg)));
-  const coreB = avg(parts.map((p) => p.bazi.net ?? (p.bazi.pos - p.bazi.neg)));
-  const netZ = TOTAL_PALACE_W * palaceZ + (1 - TOTAL_PALACE_W) * coreZ;
-  const netB = TOTAL_PALACE_W * palaceB + (1 - TOTAL_PALACE_W) * coreB;
+  const others = cats.filter((c) => TOTAL_X_CATS.includes(c.key));
+  const side = (k: 'ziwei' | 'bazi') => {
+    const gSum = TOTAL_PALACE_W * t[k].pos + (1 - TOTAL_PALACE_W) * Math.max(...others.map((p) => p[k].pos));
+    const xSum = TOTAL_PALACE_W * t[k].neg + (1 - TOTAL_PALACE_W) * Math.max(...others.map((p) => p[k].neg));
+    const G = saturate(gSum), X = saturate(xSum);
+    return { G, X, score: ruleScore(G, X), net: gSum - xSum };
+  };
+  const sz = side('ziwei'), sb = side('bazi');
   const origZ = t.ziwei.score, origB = t.bazi.score;
-  const fin = finalizePair(calibrateNet(netZ, kind, '總運', 'ziwei'), calibrateNet(netB, kind, '總運', 'bazi'), weight);
-  t.ziwei = { ...t.ziwei, score: fin.ziwei, net: +netZ.toFixed(2) };
-  t.bazi = { ...t.bazi, score: fin.bazi, net: +netB.toFixed(2) };
+  const fin = finalizePair(sz.score, sb.score, weight);
+  t.ziwei = { ...t.ziwei, score: fin.ziwei, net: +sz.net.toFixed(2), gIdx: +sz.G.toFixed(4), xIdx: +sz.X.toFixed(4) };
+  t.bazi = { ...t.bazi, score: fin.bazi, net: +sb.net.toFixed(2), gIdx: +sb.G.toFixed(4), xIdx: +sb.X.toFixed(4) };
   t.score = fin.score;
   t.rating = ratingOf(fin.score);
   t.diverge = divergeText(fin.ziwei, fin.bazi, t.factors);
-  t.blendNote = `總運淨分由命宮／日主題材 ${Math.round(TOTAL_PALACE_W * 100)}% 與工作、財運、愛情、健康平均 ${Math.round((1 - TOTAL_PALACE_W) * 100)}% 合成後再校正：紫微 ${fin.ziwei}（宮位題材原 ${origZ}），八字 ${fin.bazi}（干支題材原 ${origB}），以紫微 ${Math.round(weight * 100)}%・八字 ${Math.round((1 - weight) * 100)}% 加權並輕微拉伸，得 ${fin.score} 分。`;
+  t.blendNote = `總運的吉、凶各自由命宮／日主題材 ${Math.round(TOTAL_PALACE_W * 100)}% 加工作、財運、愛情、健康、家庭中最強的一類 ${Math.round((1 - TOTAL_PALACE_W) * 100)}% 合成（吉取最吉、凶取最凶），別處的重凶不會被命宮的吉抵掉。吉、凶分開累計，依吉凶比與力度換算（吉凶相半論平）：紫微 ${fin.ziwei}（宮位題材原 ${origZ}），八字 ${fin.bazi}（干支題材原 ${origB}），紫微 ${Math.round(weight * 100)}%・八字 ${Math.round((1 - weight) * 100)}% 平均得 ${fin.score} 分。`;
   t.plain = plainFromFactors(t.factors, '總運', { rating: t.rating, life });
   const el = energyLabel(t.pos, t.neg, t.score, t.factors);
   t.label = el.label; t.tone = el.tone; t.energyWhy = el.why;
@@ -659,7 +699,7 @@ function applyTotalBlend(cats: CatResult[], weight: number, kind: ScopeKind, lif
 
 function neededCats(cats: CatKey[]): CatKey[] {
   if (!cats.includes('總運')) return cats;
-  const extra = CORE_CATS.filter((k) => !cats.includes(k));
+  const extra = TOTAL_X_CATS.filter((k) => !cats.includes(k));
   return extra.length ? [...cats, ...extra] : cats;
 }
 
@@ -701,56 +741,23 @@ function yearTag(ys: number[], n: number): string {
   return ys.length >= n ? `（每年）` : `（${ys.length} 年有）`;
 }
 
-/**
- * 十年（或大限×大運重疊段）分數的校正參數，依合成命盤的「十年聚合值」分布擬合，不沿用年度曲線。
- * s1：單年 u 的標準差；s10：十年平均 u 的標準差（兩者推出年與年之間的相關，用來換算任意年數的平均）；
- * sS：大限／大運結構分 u 的標準差；mid/lo/hi：把合成值 R 映到 P10≈32、P50≈55、P90≈78。
- */
-export const SPAN_ALPHA = 0.5;
-export const SPAN_CAL: Record<string, { s1: number; s10: number; sS: number; mid: number; lo: number; hi: number }> = {
-  '總運:ziwei': { s1: 0.387, s10: 0.122, sS: 0.373, mid: -0.035, lo: 1.985, hi: 1.902 },
-  '總運:bazi': { s1: 0.378, s10: 0.177, sS: 0.319, mid: 0.006, lo: 2.550, hi: 2.655 },
-  '工作:ziwei': { s1: 0.383, s10: 0.121, sS: 0.379, mid: -0.005, lo: 1.926, hi: 1.992 },
-  '工作:bazi': { s1: 0.383, s10: 0.183, sS: 0.318, mid: 0.163, lo: 2.867, hi: 2.235 },
-  '財運:ziwei': { s1: 0.384, s10: 0.121, sS: 0.387, mid: 0.034, lo: 1.903, hi: 1.658 },
-  '財運:bazi': { s1: 0.400, s10: 0.173, sS: 0.388, mid: -0.053, lo: 2.184, hi: 2.318 },
-  '愛情:ziwei': { s1: 0.378, s10: 0.126, sS: 0.382, mid: 0.015, lo: 1.830, hi: 2.051 },
-  '愛情:bazi': { s1: 0.411, s10: 0.183, sS: 0.384, mid: 0.374, lo: 2.918, hi: 2.020 },
-  '健康:ziwei': { s1: 0.381, s10: 0.113, sS: 0.384, mid: 0.004, lo: 1.757, hi: 1.756 },
-  '健康:bazi': { s1: 0.383, s10: 0.195, sS: 0.306, mid: 0.031, lo: 2.511, hi: 2.599 },
-  '家庭:ziwei': { s1: 0.386, s10: 0.118, sS: 0.362, mid: -0.040, lo: 1.831, hi: 2.082 },
-  '家庭:bazi': { s1: 0.378, s10: 0.171, sS: 0.332, mid: 0.101, lo: 2.785, hi: 2.101 },
-  '人際:ziwei': { s1: 0.380, s10: 0.099, sS: 0.389, mid: 0.033, lo: 1.857, hi: 1.630 },
-  '人際:bazi': { s1: 0.354, s10: 0.277, sS: 0.362, mid: 0.211, lo: 3.285, hi: 1.998 },
-  '出行:ziwei': { s1: 0.379, s10: 0.117, sS: 0.374, mid: -0.016, lo: 1.764, hi: 1.973 },
-  '出行:bazi': { s1: 0.387, s10: 0.167, sS: 0.274, mid: 0.044, lo: 2.487, hi: 2.324 },
-  '父母:ziwei': { s1: 0.377, s10: 0.106, sS: 0.379, mid: 0.018, lo: 1.758, hi: 1.720 },
-  '父母:bazi': { s1: 0.430, s10: 0.191, sS: 0.475, mid: 0.121, lo: 2.578, hi: 2.063 },
-  '子女:ziwei': { s1: 0.371, s10: 0.105, sS: 0.378, mid: -0.048, lo: 1.605, hi: 1.815 },
-  '子女:bazi': { s1: 0.434, s10: 0.193, sS: 0.450, mid: 0.142, lo: 2.409, hi: 2.163 },
-};
-function spanSd(p: { s1: number; s10: number }, n: number) {
-  const rho = Math.min(1, Math.max(0, ((p.s10 * p.s10) / (p.s1 * p.s1) - 0.1) / 0.9));
-  return p.s1 * Math.sqrt(rho + (1 - rho) / Math.max(1, n));
-}
-/** 合成值 R＝α·(各年平均 u／其標準差)＋(1−α)·(結構 u／其標準差)。 */
-export function spanR(uMean: number, uStruct: number, n: number, cat: CatKey, side: CalSide): number {
-  const p = SPAN_CAL[`${cat}:${side}`] ?? SPAN_CAL[`總運:${side}`] ?? { s1: 0.39, s10: 0.15, sS: 0.39, mid: 0, lo: 2, hi: 2 };
-  return SPAN_ALPHA * (uMean / Math.max(0.02, spanSd(p, n))) + (1 - SPAN_ALPHA) * (uStruct / Math.max(0.02, p.sS));
-}
-export function spanScore(uMean: number, uStruct: number, n: number, cat: CatKey, side: CalSide): number {
-  const p = SPAN_CAL[`${cat}:${side}`] ?? SPAN_CAL[`總運:${side}`] ?? { s1: 0.39, s10: 0.15, sS: 0.39, mid: 0, lo: 2, hi: 2 };
-  const r = spanR(uMean, uStruct, n, cat, side);
-  return Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, 55 + 50 * Math.tanh((r - p.mid) / Math.max(0.3, r >= p.mid ? p.hi : p.lo))));
-}
+/** 十年：大限／大運本身的結構占 60%，十年內各年的吉、凶指數平均占 40%（吉、凶各自平均，不互抵）。 */
+export const SPAN_STRUCT_W = 0.6;
 type StructPart = { cat: CatResult; n: number };
 function avgCat(key: CatKey, list: CatResult[], weight: number, yrs?: number[], life?: LifeContext, structs: StructPart[] = []): CatResult {
   const n = list.length || 1;
   const mean = (f: (x: CatResult) => number) => list.reduce((a, x) => a + f(x), 0) / n;
   const sN = structs.reduce((a, s) => a + s.n, 0);
   const sMean = (f: (x: CatResult) => number) => (sN ? structs.reduce((a, s) => a + f(s.cat) * s.n, 0) / sN : 0);
-  const zsc = spanScore(mean((x) => toU(x.ziwei.score)), sMean((x) => toU(x.ziwei.score)), n, key, 'ziwei');
-  const bsc = spanScore(mean((x) => toU(x.bazi.score)), sMean((x) => toU(x.bazi.score)), n, key, 'bazi');
+  const sideSpan = (k: 'ziwei' | 'bazi') => {
+    const gY = mean((x) => x[k].gIdx ?? saturate(x[k].pos)), xY = mean((x) => x[k].xIdx ?? saturate(x[k].neg));
+    const sw = sN ? SPAN_STRUCT_W : 0;
+    const G = sw * sMean((x) => x[k].gIdx ?? saturate(x[k].pos)) + (1 - sw) * gY;
+    const X = sw * sMean((x) => x[k].xIdx ?? saturate(x[k].neg)) + (1 - sw) * xY;
+    return { G, X, score: ruleScore(G, X) };
+  };
+  const SZ = sideSpan('ziwei'), SB = sideSpan('bazi');
+  const zsc = SZ.score, bsc = SB.score;
   const fin = finalizePair(zsc, bsc, weight);
   const score = fin.score, zwS = fin.ziwei, bzS = fin.bazi;
   const pos = +(list.reduce((a, x) => a + x.pos, 0) / n).toFixed(2);
@@ -789,15 +796,15 @@ function avgCat(key: CatKey, list: CatResult[], weight: number, yrs?: number[], 
     return { ...f, label: f.label + yearTag(ys, n), years: ys, plain: f.plain?.replace(/^(〔[^〕]*〕)今年/, `$1${tw}`) };
   });
   const allFactors = [...structF.slice(0, 8), ...factors];
-  const summary = `這段期間共 ${n} 年。分數一半看大限／大運本身（四化入宮、大運干支對命局的喜忌），一半看各年平均，再和許多命盤的十年分布比較後校正。主要影響：${allFactors.slice(0, 3).map((x) => x.label).join('、') || '各年流年起伏為主'}。`;
-  const ziwei: SideScore = { score: zwS, pos: zp, neg: zn, factors: allFactors.filter((f) => f.side !== '八字') };
-  const bazi: SideScore = { score: bzS, pos: bp, neg: bn, factors: allFactors.filter((f) => f.side === '八字') };
+  const summary = `這段期間共 ${n} 年。分數六成看大限／大運本身（四化入宮、大運干支對命局的喜忌），四成看各年的吉凶；八字大運前五年看天干、後五年看地支，兩段分開算再平均；吉與凶分開計，吉凶相半論平。主要影響：${allFactors.slice(0, 3).map((x) => x.label).join('、') || '各年流年起伏為主'}。`;
+  const ziwei: SideScore = { score: zwS, pos: zp, neg: zn, factors: allFactors.filter((f) => f.side !== '八字'), gIdx: +SZ.G.toFixed(4), xIdx: +SZ.X.toFixed(4) };
+  const bazi: SideScore = { score: bzS, pos: bp, neg: bn, factors: allFactors.filter((f) => f.side === '八字'), gIdx: +SB.G.toFixed(4), xIdx: +SB.X.toFixed(4) };
   // 能量顏色：用大限／大運結構因子判斷（各年因子聯集幾乎一定含「確定喜」，會讓 95% 的十年都變紅）
   const sp = sN ? structs.reduce((a, s) => a + s.cat.pos * s.n, 0) / sN : pos;
   const sn = sN ? structs.reduce((a, s) => a + s.cat.neg * s.n, 0) / sN : neg;
   const el = energyLabel(sp, sn, score, sN ? structF : factors);
   const plain = plainFromFactors(allFactors, key, { rating: ratingOf(score), life });
-  const blendNote = key === '總運' ? `十年分＝大限／大運結構 ${Math.round((1 - SPAN_ALPHA) * 100)}%＋各年平均 ${Math.round(SPAN_ALPHA * 100)}%，再依合成命盤的十年分布校正（紫微 ${zwS}、八字 ${bzS}，綜合 ${score}）。` : undefined;
+  const blendNote = key === '總運' ? `十年分＝大限／大運結構 ${Math.round(SPAN_STRUCT_W * 100)}%＋各年吉凶 ${Math.round((1 - SPAN_STRUCT_W) * 100)}%，吉、凶分開累計，吉凶相半論平；大運天干五年、地支五年分開算（紫微 ${zwS}、八字 ${bzS}，綜合 ${score}）。` : undefined;
   return { key, score, pos: sN ? +sp.toFixed(2) : pos, neg: sN ? +sn.toFixed(2) : neg, label: el.label, tone: el.tone, rating: ratingOf(score), factors: allFactors, energyWhy: el.why, summary, plain, ziwei, bazi, weight, diverge: divergeText(zwS, bzS, allFactors), blendNote };
 }
 
@@ -815,9 +822,10 @@ export function fortuneSpan(c: ZChart, bz: BaZi, startYear: number, endYear: num
   const groups: { key: string; years: number[]; res: FortuneResult }[] = [];
   for (const y of years) {
     const dl = dals.find((d) => y >= d.startYear && y <= d.endYear);
-    const dy = bz.dayun.find((d) => y >= d.startYear && y <= d.endYear);
+    const du = dayunAt(bz, `${y}-7-1`);
     if (!dl) continue;
-    const gk = `${dl.index}|${dy?.gz ?? ''}|${dy?.startYear ?? ''}`;
+    // 同一（大限, 大運, 干／支半段）只算一次結構分；十年分因此是天干五年與地支五年按年數平均，吉、凶各自平均，壞的半段不會被好的半段抵掉
+    const gk = `${dl.index}|${du?.dy.gz ?? ''}|${du?.k ?? ''}|${du?.part ?? ''}`;
     const g = groups.find((x) => x.key === gk);
     if (g) { g.years.push(y); continue; }
     groups.push({ key: gk, years: [y], res: fortune(c, bz, 'decade', { structural: true, decadeIndex: dl.index, anchorDate: `${y}-7-1`, weight: w, startYear: y, endYear: y }, cats) });
@@ -876,11 +884,13 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
   else layers.push({ stem: c.yearStem, weight: 0.5, name: '生年' });
   const [Y, M, D] = date.split('-').map(Number);
   const gzi = ganzhiOf(Y, M, D);
-  const dayun = bz.dayun.find((d) => Y >= d.startYear && Y <= d.endYear);
-  const gzs = kind === 'day' ? [{ gz: gzi.day, name: '流日', weight: 1 }, { gz: gzi.month, name: '流月', weight: ENGINE.bzUpperW }]
+  // 依實際交運日定大運；子平「大運前五年看天干、後五年看地支」
+  const du = dayunAt(bz, date);
+  const dayun = du?.dy;
+  const gzs: GzLayer[] = kind === 'day' ? [{ gz: gzi.day, name: '流日', weight: 1 }, { gz: gzi.month, name: '流月', weight: ENGINE.bzUpperW }]
     : kind === 'month' ? [{ gz: gzi.month, name: '流月', weight: 1 }, { gz: gzi.year, name: '流年', weight: ENGINE.bzUpperW }]
-    : kind === 'year' ? [{ gz: gzi.year, name: '流年', weight: 1 }, ...(dayun ? [{ gz: dayun.gz, name: '大運', weight: ENGINE.dayunW }] : [])]
-    : dayun ? [{ gz: dayun.gz, name: '大運', weight: 1 }] : [];
+    : kind === 'year' ? [{ gz: gzi.year, name: '流年', weight: 1 }, ...(du ? [{ gz: du.dy.gz, name: '大運', weight: ENGINE.dayunW, part: du.part }] : [])]
+    : du ? [{ gz: du.dy.gz, name: '大運', weight: 1, part: du.part }] : [];
   const mingIdx = sc.index;
   const want = cats;
   const compute = neededCats(cats);
@@ -890,7 +900,7 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
       const ni = palaceIndexFrom(mingIdx, pn);
       zwF.push(...palaceFactors(c, ni, `${SCOPE_NAME[kind][0]}${pn}`, key, layers, pn).map((x) => ({ ...x, value: x.value * pw })));
     }
-    const bzF = baziFactors(bz, gzs, key);
+    const bzF = [...baziFactors(bz, gzs, key), ...baziClassicRules(bz, gzs, key)];
     if (key === '愛情' || key === '家庭') { zwF.push(...liuqinZwFactors(c, key, layers)); bzF.push(...liuqinBzFactors(bz, key, gzs)); }
     const ni = palaceIndexFrom(mingIdx, CAT_PALACES[key][0][0]);
     const np = c.palaces[ni];
@@ -902,7 +912,7 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
   const out = want.map((k) => all.find((x) => x.key === k)!);
   const mp = c.palaces[mingIdx];
   const zwName = SCOPE_NAME[kind];
-  const bzBits = gzs.map((g) => `${g.name} ${g.gz}`).join('、');
+  const bzBits = gzs.map((g) => `${g.name} ${g.part ? `${g.gz}（${g.part === '干' ? '前五年看天干' : '後五年看地支'}${g.part === '干' ? g.gz[0] : g.gz[1]}）` : g.gz}`).join('、');
   return { kind, title, range, mingIndex: mingIdx, stem: sc.stem, branch: sc.branch, gz: sc.stem + sc.branch, dominant: (mp.major.length ? mp.major : c.palaces[opposite(mingIdx)].major).map((s) => s.name), cats: out, horoDate: date, weight, zwLabel: `紫微${zwName} ${sc.stem}${sc.branch}`, bzLabel: bzBits ? `八字 ${bzBits}` : undefined };
 }
 

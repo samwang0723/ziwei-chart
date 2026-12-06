@@ -4,7 +4,7 @@ import path from 'node:path';
 import { normalizeBirth } from '../src/lib/input';
 import { buildZiwei, type ZChart, type ZPalace, type ZStar } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
-import { fortune, fortuneSpan, finalizePair, spanStretchFactor } from '../src/lib/fortune';
+import { fortune, fortuneSpan, finalizePair } from '../src/lib/fortune';
 import { jiFactors, starNuance, jiLayerWeight, type JiLayer } from '../src/lib/ji';
 import { JI_PALACE, JI_STRENGTH, JI_CITES, JI_LAYER } from '../src/kb/sihuaJi';
 import { SIHUA } from '../src/lib/consts';
@@ -130,12 +130,11 @@ describe('化忌依情況評分：祿忌、雙忌', () => {
     expect(doubled.value / single.value).toBeGreaterThan(1.1);
     expect(doubled.why).toMatch(/雙忌/);
   });
-  it('自化忌只給很輕的權重', () => {
-    const hit = zw.palaces.find((p) => [...p.major, ...p.minor].some((s) => s.selfHua.includes('忌')));
-    if (!hit) return;
-    const f = jiFactors(zw, hit.index, hit.name, '流' + hit.name, []).filter((x) => /自化/.test(x.label));
-    expect(f.length).toBeGreaterThan(0);
-    for (const x of f) { expect(x.value).toBeGreaterThan(-0.5); expect(x.value).toBeLessThan(0); expect(x.plain).toMatch(/虎頭蛇尾|後勁散/); }
+  it('三合派評分：自化忌（飛星技法）不計分', () => {
+    for (const hit of zw.palaces) {
+      const f = jiFactors(zw, hit.index, hit.name, '流' + hit.name, [L('癸')]).filter((x) => /自化/.test(x.label));
+      expect(f).toEqual([]);
+    }
   });
 });
 

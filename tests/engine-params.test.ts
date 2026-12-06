@@ -10,15 +10,15 @@ const bz = buildBazi(1990, 3, 15, 12, 0, '女');
 afterEach(() => resetEngineParams());
 
 describe('全域引擎參數', () => {
-  it('校正值只動紫微權重，其餘維持 0c90e74 原值', () => {
-    expect(Object.keys(CALIBRATED)).toEqual(['weight']);
-    expect(ENGINE.weight).toBe(0.55);
-    expect(DEFAULT_WEIGHT).toBe(0.55);
+  it('規則評分版不使用任何依事件擬合的校正值，權重回到 0.5', () => {
+    expect(Object.keys(CALIBRATED)).toEqual([]);
+    expect(ENGINE.weight).toBe(0.5);
+    expect(DEFAULT_WEIGHT).toBe(0.5);
     for (const k of Object.keys(GENERIC_DEFAULTS) as (keyof typeof GENERIC_DEFAULTS)[]) if (k !== 'weight') expect(ENGINE[k]).toBe(GENERIC_DEFAULTS[k]);
   });
   it('未指定權重時用全域預設', () => {
     const r = fortune(zw, bz, 'year', { year: 2026 }, ['工作']);
-    expect(r.weight).toBe(0.55);
+    expect(r.weight).toBe(0.5);
   });
   it('大運權重參數會改變八字流年分，紫微分不變', () => {
     const a = fortune(zw, bz, 'year', { year: 2026 }, ['總運']).cats[0];
