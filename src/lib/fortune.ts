@@ -187,53 +187,72 @@ export function energyMagLabel(mass: number): string {
   return '平';
 }
 
-/** 柱高依能量質量（0–100），負向日子也可以長。 */
-export function energyHeight(pos: number, neg: number, tone: 'pos' | 'neg' | 'mix' = 'mix'): number {
-  const mass = tone === 'pos' ? pos : tone === 'neg' ? neg : Math.max(pos, neg, (pos + neg) / 2);
-  return Math.round(Math.min(100, Math.max(14, 16 + mass * 9)));
+/** 顯示用正負比，例如 7:3、5:5。 */
+export function energyRatio(pos: number, neg: number): string {
+  const tot = pos + neg;
+  if (tot <= 0) return '5:5';
+  const p = Math.round((pos / tot) * 10);
+  return `${p}:${10 - p}`;
+}
+
+export type EnergyTone = 'pos' | 'neg' | 'mix';
+export type EnergyLevel = '暴強' | '強' | '次強' | '平';
+export interface EnergyClass {
+  tone: EnergyTone;
+  level: EnergyLevel;
+  ratio: string;
+  label: string;
+  height: number;
+}
+
+const POS_H: Record<EnergyLevel, [number, number]> = { 平: [70, 76], 次強: [80, 87], 強: [90, 95], 暴強: [97, 100] };
+const NEG_H: Record<EnergyLevel, [number, number]> = { 平: [38, 42], 次強: [30, 36], 強: [22, 28], 暴強: [15, 20] };
+
+function energyLevel(mass: number, score?: number): EnergyLevel {
+  const swing = score != null ? Math.abs(score - 55) : 0;
+  if (mass >= 8 || swing >= 32) return '暴強';
+  if (mass >= 5 || swing >= 18) return '強';
+  if (mass >= 2 || swing >= 8) return '次強';
+  return '平';
 }
 
 /**
- * 以正、負質量分類：明顯偏正 → 紅，明顯偏負 → 青，只有 4:6–6:4 或兩邊都明顯才是黃。
- * 可傳入綜合分，用來核對顏色方向（高分不當負向、低分不當正向）。
+ * 顏色、標籤、柱高的唯一來源。
+ * 比例超過 6:4（7:3 以上）為紅或青，只有 4:6–6:4 是黃。
+ * 柱高落在同一條「好→壞」尺上：正向最高、參半居中、負向最短，負向越強越矮。
  */
-export function energyLabel(pos: number, neg: number, score?: number): { label: string; tone: 'pos' | 'neg' | 'mix' } {
+export function energyClass(pos: number, neg: number, score?: number): EnergyClass {
   const tot = pos + neg;
-  const ratioLabel = () => {
-    if (tot <= 0) return '5:5';
-    const p = Math.round((pos / tot) * 10);
-    return `${p}:${10 - p}`;
-  };
-  const r = tot > 0 ? pos / tot : 0.5;
-  const bothStrong = pos >= 2 && neg >= 2;
-  const close = r >= 0.4 && r <= 0.6;
-  // 校正後的分數中位數約 55，原始正負質量常略偏正，故方向以分數為主，質量比用來判斷是不是真正的「正負交織」。
-  if (tot < 0.8 && (score == null || (score < 58 && score > 42))) {
-    return { label: '平', tone: 'mix' };
+  const ratio = energyRatio(pos, neg);
+  const p = tot <= 0 ? 5 : Math.round((pos / tot) * 10);
+  // 顯示比例超過 6:4 一律紅／青；4:6–6:4 再依校正分判斷，低分可為青、高分為紅。
+  let tone: EnergyTone;
+  if (p >= 7) tone = 'pos';
+  else if (p <= 3) tone = 'neg';
+  else if (score != null && score >= 58) tone = 'pos';
+  else if (score != null && score <= 48) tone = 'neg';
+  else tone = 'mix';
+  const mass = tone === 'pos' ? pos : tone === 'neg' ? neg : Math.max(pos, neg, tot / 2);
+  const level = tot < 0.8 && tone === 'mix' ? '平' : energyLevel(mass, score);
+  const label = tone === 'mix' ? (tot < 0.8 ? '平' : ratio) : level;
+  const s = Math.max(0, Math.min(100, score ?? (tone === 'pos' ? 70 : tone === 'neg' ? 30 : 50)));
+  let height: number;
+  if (tone === 'mix') height = Math.round(48 + s * 0.17);
+  else {
+    const [lo, hi] = (tone === 'pos' ? POS_H : NEG_H)[level];
+    height = Math.round(lo + (hi - lo) * (s / 100));
   }
-  let tone: 'pos' | 'neg' | 'mix';
-  if (close && (bothStrong || tot >= 2)) tone = 'mix';
-  else if (score != null) {
-    if (score >= 58) tone = close && bothStrong ? 'mix' : 'pos';
-    else if (score <= 48) tone = close && bothStrong ? 'mix' : 'neg';
-    else if (r >= 0.7 && (pos - neg) >= 1.8) tone = 'pos';
-    else if (r <= 0.3 && (neg - pos) >= 1.8) tone = 'neg';
-    else tone = 'mix';
-  } else {
-    if (r > 0.6 && (pos - neg) >= 1.6) tone = 'pos';
-    else if (r < 0.4 && (neg - pos) >= 1.6) tone = 'neg';
-    else tone = 'mix';
-  }
-  // 最後再跟分數方向核對一次
-  if (score != null) {
-    if (tone === 'neg' && score >= 58) tone = 'mix';
-    if (tone === 'pos' && score <= 48) tone = 'mix';
-  }
-  if (tone === 'mix') return { label: tot < 0.8 ? '平' : ratioLabel(), tone };
-  const mass = tone === 'pos' ? pos : neg;
-  const swing = score != null ? Math.abs(score - 55) : 0;
-  const mag = mass >= 8 || swing >= 32 ? '暴強' : mass >= 5 || swing >= 18 ? '強' : mass >= 2 || swing >= 8 ? '次強' : '平';
-  return { label: mag, tone };
+  return { tone, level, ratio, label, height };
+}
+
+export function energyLabel(pos: number, neg: number, score?: number): { label: string; tone: EnergyTone } {
+  const c = energyClass(pos, neg, score);
+  return { label: c.label, tone: c.tone };
+}
+
+/** 柱高：校正分映射到 15–100，並保證紅 > 黃 > 青。 */
+export function energyHeight(pos: number, neg: number, _tone: EnergyTone = 'mix', score?: number): number {
+  return energyClass(pos, neg, score).height;
 }
 
 export const ratingOf = (s: number) => (s >= 80 ? '極佳' : s >= 65 ? '良好' : s >= 55 ? '尚可' : s >= 45 ? '平穩' : s >= 35 ? '欠佳' : '低迷');

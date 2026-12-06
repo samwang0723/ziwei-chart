@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ZChart } from '../lib/ziwei';
 import type { BaZi } from '../lib/bazi';
-import { fortune, fortuneSpan, weekDays, lunarMonthDays, dominantText, ziweiDecades, intersectedPeriods, lifeYearRange, loadFortuneWeight, saveFortuneWeight, DEFAULT_WEIGHT, MAIN_CATS, HEALTH_DISCLAIMER, energyHeight, type CatKey, type CatResult, type FortuneResult } from '../lib/fortune';
+import { fortune, fortuneSpan, weekDays, lunarMonthDays, dominantText, ziweiDecades, intersectedPeriods, lifeYearRange, loadFortuneWeight, saveFortuneWeight, DEFAULT_WEIGHT, MAIN_CATS, HEALTH_DISCLAIMER, energyClass, type CatKey, type CatResult, type FortuneResult } from '../lib/fortune';
 import type { LifeContext } from '../lib/life';
 import { liunianList } from '../lib/bazi';
 import { withTiming, timingFromScores, monthNames } from '../lib/plain';
 import { LUNAR_MONTH_CN } from '../lib/consts';
 import { Donut, CiteBox, PlainBlock } from './common';
+import { MonthEnergyChart } from './MonthEnergyChart';
 import { IconBtn, IconChevronLeft, IconChevronRight, IconChevronDown, IconChevronUp } from './icons';
 import L from 'lunar-javascript';
 const { Solar } = L as any;
@@ -115,11 +116,16 @@ function DayPanel({ c, bz, date, weight, detail, life }: { c: ZChart; bz: BaZi; 
 
 const SUB: { k: CatKey; t: string }[] = [{ k: '總運', t: '總體' }, { k: '工作', t: '工作' }, { k: '財運', t: '財運' }, { k: '愛情', t: '愛情' }, { k: '健康', t: '健康' }];
 
-function EnergyBars({ items }: { items: { key: string; md: string; wd?: string; prefix?: string; cat: CatResult }[] }) {
-  return <div class={`bars${items.length > 10 ? ' many' : ''}`}>{items.map((d) => {
+function EnergyBars({ items, today }: { items: { key: string; md: string; wd?: string; prefix?: string; cat: CatResult }[]; today?: string }) {
+  return <div class="bars clean">{items.map((d) => {
     const x = d.cat;
-    const h = energyHeight(x.pos, x.neg, x.tone);
-    return <div class="bar" key={d.key}><span class={`blabel t-${x.tone}`}>{x.label}</span><div class="bwrap"><div class={`bfill t-${x.tone}`} style={{ height: `${h}%` }} /></div>{d.wd && <small>{d.prefix ?? '週'}{d.wd}</small>}<small class="bd">{d.md}</small></div>;
+    const ev = energyClass(x.pos, x.neg, x.score);
+    const isToday = today != null && d.key === today;
+    return <div class="bar" key={d.key}>
+      <span class="blabel">{ev.label}</span>
+      <div class="bwrap"><div class={`bfill t-${ev.tone}`} style={{ height: `${ev.height}%` }} /></div>
+      {d.wd && <small class={isToday ? 'is-today' : ''}>{d.prefix ?? '週'}{d.wd}</small>}
+    </div>;
   })}</div>;
 }
 
@@ -131,8 +137,8 @@ function WeekPanel({ c, bz, date, weight, detail, life }: { c: ZChart; bz: BaZi;
   return <div class="fpanel">
     <div class="fhead"><h3>本周能量（{days[0].md}-{days[6].md}）</h3></div>
     <div class="subtabs">{SUB.map((s) => <button key={s.k} class={s.k === sub ? 'on' : ''} onClick={() => setSub(s.k)}>{s.t}</button>)}</div>
-    <EnergyBars items={res.map((r, i) => ({ key: days[i].date, md: days[i].md, wd: days[i].wd, cat: r.cats[ci] }))} />
-    <div class="blegend"><span><i class="t-pos" />正能量</span><span><i class="t-neg" />負能量</span><span><i class="t-mix" />正負能量</span></div>
+    <div class="blegend top"><span><i class="t-pos" />正能量</span><span><i class="t-neg" />負能量</span><span><i class="t-mix" />正負能量</span></div>
+    <EnergyBars today={ymd(new Date())} items={res.map((r, i) => ({ key: days[i].date, md: days[i].md, wd: days[i].wd, cat: r.cats[ci] }))} />
     {SUB.map((s, k) => { const best = res.reduce((a, r, i) => (r.cats[k].score > res[a].cats[k].score ? i : a), 0); const worst = res.reduce((a, r, i) => (r.cats[k].score < res[a].cats[k].score ? i : a), 0); return <div key={s.k}>
       <CatCard r={res[best].cats[k]} title={`${s.k === '總運' ? '總運' : s.t} 週${days[best].wd}最強`} detail={detail} />
       {s.k === sub && <p class="note">最弱：週{days[worst].wd}（{res[worst].cats[k].rating}・{res[worst].cats[k].score}，紫微 {res[worst].cats[k].ziwei.score}・八字 {res[worst].cats[k].bazi.score}）</p>}
@@ -156,7 +162,7 @@ function MonthPanel({ c, bz, date, onEnter, weight, detail, life }: { c: ZChart;
     <div class="msel"><button onClick={() => setLy(ly - 1)} aria-label="上一年"><IconChevronLeft size={16} />{ly - 1}</button>{list.map((x, i) => <button key={i} class={i + 1 === lm ? 'on' : ''} onClick={() => setLm(i + 1)}><b>{LUNAR_MONTH_CN[i]}</b><small>{x.range}</small></button>)}<button onClick={() => setLy(ly + 1)} aria-label="下一年">{ly + 1}<IconChevronRight size={16} /></button></div>
     <Donuts r={r} />
     <div class="subtabs">{SUB.map((s) => <button key={s.k} class={s.k === sub ? 'on' : ''} onClick={() => setSub(s.k)}>{s.t}</button>)}</div>
-    <EnergyBars items={dayRes.map((fr, i) => ({ key: days[i].date, md: days[i].md, wd: days[i].wd, prefix: '週', cat: fr.cats[ci] }))} />
+    <MonthEnergyChart today={ymd(new Date())} items={dayRes.map((fr, i) => ({ date: days[i].date, md: days[i].md, wd: days[i].wd, lunar: days[i].lunar, cat: fr.cats[ci] }))} />
     <div class="blegend"><span><i class="t-pos" />正能量</span><span><i class="t-neg" />負能量</span><span><i class="t-mix" />正負能量</span></div>
     <button class="enter" onClick={() => onEnter({ year: ly, month: lm })}>進入流月盤 <IconChevronRight size={16} /></button>
     <p class="dom">本月{dominantText(r)}</p>

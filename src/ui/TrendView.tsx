@@ -3,24 +3,13 @@ import type { LifeContext } from '../lib/life';
 import { HEALTH_DISCLAIMER } from '../lib/life';
 import type { CatTrend, MonthPoint } from '../lib/trend';
 import { TREND_DISCLAIMER } from '../lib/trend';
+import { splinePath } from '../lib/spline';
 
 const W = 360, H = 232, ML = 36, MR = 16, MT = 16, MB = 38;
 const PW = W - ML - MR, PH = H - MT - MB;
 const xOf = (i: number) => ML + (PW * i) / 11;
 const yOf = (v: number) => MT + PH * (1 - Math.max(0, Math.min(12, v)) / 12);
-
-/** Catmull-Rom → 三次貝茲，控制點 y 夾在繪圖區內，避免曲線衝出座標軸 */
-function spline(pts: { x: number; y: number }[]): string {
-  const cl = (y: number) => Math.max(MT, Math.min(MT + PH, y));
-  let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] ?? pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] ?? p2;
-    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: cl(p1.y + (p2.y - p0.y) / 6) };
-    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: cl(p2.y - (p3.y - p1.y) / 6) };
-    d += ` C${c1.x.toFixed(1)},${c1.y.toFixed(1)} ${c2.x.toFixed(1)},${c2.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
-  }
-  return d;
-}
+const spline = (pts: { x: number; y: number }[]) => splinePath(pts, (y) => Math.max(MT, Math.min(MT + PH, y)));
 
 export function TrendChart({ t, uid }: { t: CatTrend; uid: string }) {
   const bestSet = new Set(t.best.map((b) => b.m)), worstSet = new Set(t.worst.map((b) => b.m));
