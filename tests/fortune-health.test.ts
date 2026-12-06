@@ -36,5 +36,7 @@ describe('健康為第五評分類別', () => {
     expect(blob).toMatch(/肝|心|脾胃|肺|腎|作息|飲食|眼/);
     expect(blob).not.toMatch(/癌症|腫瘤|肝炎|腎衰竭|心臟病發作|必死|罹患/);
     expect(HEALTH_DISCLAIMER).toMatch(/不能取代醫療建議/);
+    expect(blob).not.toMatch(/主管或規則唱反調|提案先對齊目標/);
   });
 });
+

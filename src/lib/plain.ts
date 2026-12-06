@@ -156,6 +156,13 @@ const BAZI_SNIP: Record<string, Snip> = {
   合日: { good: '較有人作伴，合作或感情比較合得來', tip: '適合把合作關係定下來' },
 };
 
+const HEALTH_BAZI_SNIP: Record<string, Snip> = {
+  官殺: { caution: '壓力大的時候，身體也容易緊繃、睡不好', tip: '事情排滿也要留睡前緩衝，有不適就去檢查，不要硬撐' },
+  印: { good: '比較有休養的本錢，適合把作息調回來', caution: '想太多時，睡眠與腸胃也容易受影響', tip: '固定睡眠與短散步，比一次大補更有用' },
+  食傷: { caution: '勞心勞力時比較耗神，容易覺得疲乏或口乾', tip: '飲食定時、少熬夜；不舒服就先休息或就醫，不要自行對號入座' },
+};
+
+
 const FALLBACK: Record<CatKey, { good: string; caution: string; advice: string }> = {
   總運: { good: '這一塊沒有特別突出的利多，整體仍可按原本的步調走。', caution: '沒有明顯的警報，只需維持日常節奏，避免一次承諾太多。', advice: '把心力放在已經在進行的事情上，穩穩做完比新開戰場重要。' },
   工作: { good: '工作上沒有特別耀眼的助攻，照常把本份做完就會有交代。', caution: '溝通與期限仍是日常功課，別等到最後一天才對齊。', advice: '每週列出三件最重要的工作，完成再加新的。' },
@@ -294,9 +301,9 @@ export function parseFactor(f: Factor, cat: CatKey = '總運'): { snips: Snip; c
   if (/羊刀|陀羅|火星|鈴星|地空|地劫|擎羊/.test(l) || (/底盤/.test(l) && /羊|陀|火|鈴|空|劫/.test(l))) {
     return { snips: { caution: '過程可能比較費勁，計劃外的小阻礙會多一些', tip: '預留緩衝，一次只處理一個難題' } };
   }
-  if (/見官殺/.test(l)) return { snips: BAZI_SNIP.官殺 };
-  if (/見印星/.test(l)) return { snips: BAZI_SNIP.印 };
-  if (/見食傷/.test(l)) return { snips: BAZI_SNIP.食傷 };
+  if (/見官殺/.test(l)) return { snips: cat === '健康' ? HEALTH_BAZI_SNIP.官殺 : BAZI_SNIP.官殺 };
+  if (/見印星/.test(l)) return { snips: cat === '健康' ? HEALTH_BAZI_SNIP.印 : BAZI_SNIP.印 };
+  if (/見食傷/.test(l)) return { snips: cat === '健康' ? HEALTH_BAZI_SNIP.食傷 : BAZI_SNIP.食傷 };
   if (/見財星/.test(l)) return { snips: BAZI_SNIP.財 };
   if (/見比劫/.test(l)) return { snips: BAZI_SNIP.比劫 };
   if (/見配偶星/.test(l)) return { snips: BAZI_SNIP.配偶星 };
