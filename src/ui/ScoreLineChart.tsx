@@ -54,7 +54,10 @@ export function ScoreLineChart({
       {points.map((p, i) => {
         const isHi = hi.has(p.id), isLo = lo.has(p.id), isCur = currentId != null && p.id === currentId;
         const col = isHi ? COL_HI : isLo ? COL_LO : COL_LN;
-        const ty = pts[i].y + (isLo && !isHi ? markFont + 5 : -(markFont - 1));
+        const below = (isLo && !isHi) || pts[i].y < MT + markFont + 6;
+        let ty = pts[i].y + (below ? markFont + 5 : -(markFont - 1));
+        if (ty < MT + 8) ty = pts[i].y + markFont + 5;
+        if (ty > MT + PH - 2) ty = pts[i].y - (markFont - 1);
         const lab = String(p.score);
         const xLab = compact && /^\d{4}$/.test(p.label) ? p.label.slice(2) : p.label;
         return <g key={p.id} onClick={() => onSelect?.(p.id)} style={{ cursor: onSelect ? 'pointer' : 'default' }}>

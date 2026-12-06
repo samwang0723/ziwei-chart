@@ -72,8 +72,8 @@ export function pickReasonFactors(factors: Factor[], n = 5): Factor[] {
 }
 
 export function formatReason(f: Factor): string {
-  const bit = (f.plain || f.why || '').replace(/\s+/g, ' ').replace(/[。．.]+$/, '').trim();
-  return bit && !f.label.includes(bit) ? `${f.label}（${bit}）` : f.label;
+  // 標籤本身已含四化、流曜與落宮；過長的 why／plain 改留給建議欄，避免重點變成一整段。
+  return f.label.replace(/\s+/g, ' ').trim();
 }
 
 export type AffectedCat = { key: CatKey; score: number; kind: '高' | '低' };

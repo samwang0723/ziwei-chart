@@ -404,6 +404,9 @@ header.top .icon-btn:hover,header.top .icon-btn:focus-visible{background:rgba(25
 .focus-item p{margin:4px 0;line-height:1.6;font-size:14px}
 .focus-item small{display:block;color:var(--mute);font-size:12px;margin-bottom:1px}
 .focus-go{flex-shrink:0;font-size:13px;color:var(--acc);border-color:var(--acc);background:#fff}
+.focus-why ul{margin:2px 0 0;padding-left:1.2em;line-height:1.65;font-size:14px}
+.focus-why li{margin:2px 0}
+@media(min-width:900px){.focus-why ul{font-size:15px}}
 @media(min-width:900px){
   .score-period{padding:16px 18px 10px}
   .focus-item p{font-size:15px}

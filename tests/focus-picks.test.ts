@@ -83,7 +83,7 @@ describe('受影響類別與紫微理由', () => {
     const picked = pickReasonFactors(factors, 4);
     expect(picked.map((x) => x.label)).toEqual(['廉貞化祿入命宮', '破軍化權入遷移宮', '流羊入夫妻宮', '紫府朝垣']);
     expect(factors.filter(isHighlightFactor)).toHaveLength(4);
-    expect(formatReason(factors[1])).toBe('廉貞化祿入命宮（事業有機會往上）');
+    expect(formatReason(factors[1])).toBe('廉貞化祿入命宮');
   });
 
   it('focusDetail 整理分數、理由、受影響類別與建議', () => {

@@ -79,7 +79,6 @@ function FocusGroup({ title, side, cat, unit, items, onOpen }: {
     <h5>{title}</h5>
     {items.map((p) => {
       const d = focusDetail(p.item.result, cat);
-      const why = d.reasons.length ? d.reasons.join('；') : '這段沒有特別突出的四化或流曜，分數主要來自宮位星曜的整體組合。';
       const cats = d.cats.length
         ? d.cats.map((c) => `${c.key} ${c.score}（${c.kind}）`).join('、')
         : '各類別差距不大';
@@ -92,7 +91,12 @@ function FocusGroup({ title, side, cat, unit, items, onOpen }: {
           <button type="button" class="focus-go" onClick={() => onOpen(p.item.id)}>看這{unit === 'year' ? '年' : '月'}</button>
         </header>
         <p><small>受影響類別</small>{cats}</p>
-        <p><small>紫微要點</small>{why}</p>
+        <div class="focus-why">
+          <small>紫微要點</small>
+          {d.reasons.length
+            ? <ul>{d.reasons.map((x) => <li key={x}>{x}</li>)}</ul>
+            : <p>這段沒有特別突出的四化或流曜，分數主要來自宮位星曜的整體組合。</p>}
+        </div>
         <p><small>建議</small>{d.advice}</p>
       </article>;
     })}
