@@ -24,6 +24,11 @@ export const SR = R as unknown as {
   axes: { quantile: number };
   year: { mingBaseW: number; mingBaseCap: number; overlapW: number; overlapCap: number; luJieSameStar: number; luJieSamePalace: number; luJieBirth: number };
   decade: { structW: number; luJieBirth: number };
+  stack3: Record<string, number>;
+  quanJi: { total: number; wealth: number; toPeople: number; toWork: number; peopleCap: number; workCap: number };
+  shaMing: { total: number; toHealth: number; healthCap: number };
+  yearAxis: { sanfangW: number };
+  loadFloor: { score: number };
 };
 export interface SLayer { stem: string; weight: number; name: string }
 type F = { label: string; value: number; why: string; side?: '紫微'; plain?: string };
@@ -39,14 +44,22 @@ export function stackCount(c: ZChart, layers: SLayer[], star: string, hua: strin
   if (!layers.some((l) => l.name === '生年')) stems.push(c.yearStem);
   return stems.filter((s) => SIHUA[s]?.[k] === star).length;
 }
-/** 疊化倍數：祿 1.8、權 1.5、科 1.4；忌不在這裡（ji.ts 的雙忌） */
+/** 疊化倍數：雙疊 祿 1.8、權 1.5、科 1.4；三疊（流年＝大限＝生年天干）祿 2.2、權 1.8、科 1.6；忌不在這裡（ji.ts 的雙忌 1.8、三忌 2.2） */
 export function stackMult(c: ZChart, layers: SLayer[], star: string, hua: string): number {
   if (hua === '忌') return 1;
-  return stackCount(c, layers, star, hua) >= 2 ? (SR.stack[hua] ?? 1) : 1;
+  const n = stackCount(c, layers, star, hua);
+  return n >= 3 ? (SR.stack3[hua] ?? SR.stack[hua] ?? 1) : n >= 2 ? (SR.stack[hua] ?? 1) : 1;
 }
 export const STACK_TAG: Record<string, string> = { 祿: '疊祿', 權: '疊權', 科: '疊科' };
+export const STACK3_TAG: Record<string, string> = { 祿: '三祿', 權: '三權', 科: '三科', 忌: '三忌' };
+/** 疊化標籤：雙疊「疊祿／疊權／疊科／雙忌」，三疊「三祿／三權／三科／三忌」 */
+export function stackTag(n: number, hua: string): string {
+  if (n >= 3) return STACK3_TAG[hua];
+  if (n >= 2) return hua === '忌' ? '雙忌' : STACK_TAG[hua];
+  return '';
+}
 
-export interface HuaPt { star: string; hua: string; at: number; layer: SLayer; value: number; stacked: boolean }
+export interface HuaPt { star: string; hua: string; at: number; layer: SLayer; value: number; stacked: boolean; n: number }
 /** 各層四化的落點與點數（祿權科含疊化；忌以 −20 × 星性 × 廟陷 × 層級，雙忌 ×1.8） */
 export function huaPoints(c: ZChart, layers: SLayer[]): HuaPt[] {
   const loc = starLocator(c); const out: HuaPt[] = [];
@@ -57,8 +70,8 @@ export function huaPoints(c: ZChart, layers: SLayer[]): HuaPt[] {
     if (hua === '忌') {
       const br = allStars(at).find((s) => s.name === star)?.brightness ?? '';
       const lw = L.name === '生年' ? 0.25 : L.weight === 1 ? (SR.route.jiLayer[L.name] ?? 1) : SR.route.jiLayer.upper;
-      out.push({ star, hua, at, layer: L, value: -20 * jiSeverityOf(star).severity * (JI_STRENGTH[br] ?? 1) * lw * (n >= 2 ? 1.8 : 1), stacked: n >= 2 });
-    } else out.push({ star, hua, at, layer: L, value: BASE_PTS[hua] * L.weight * (n >= 2 ? SR.stack[hua] : 1), stacked: n >= 2 });
+      out.push({ star, hua, at, layer: L, value: -20 * jiSeverityOf(star).severity * (JI_STRENGTH[br] ?? 1) * lw * (n >= 3 ? 2.2 : n >= 2 ? 1.8 : 1), stacked: n >= 2, n });
+    } else out.push({ star, hua, at, layer: L, value: BASE_PTS[hua] * L.weight * stackMult(c, layers, star, hua), stacked: n >= 2, n });
   });
   return out;
 }
@@ -74,7 +87,7 @@ export function routeFactors(c: ZChart, cat: string, layers: SLayer[], movingIdx
     const nn = c.palaces[hp.at].name, on = c.palaces[opposite(hp.at)].name;
     for (const [pn, w] of catPalaces) {
       if (movingIdx(pn) === hp.at) continue;
-      const tag = hp.stacked ? `（${hp.hua === '忌' ? '雙忌' : STACK_TAG[hp.hua]}）` : '';
+      const tag = hp.stacked ? `（${stackTag(hp.n, hp.hua)}）` : '';
       if (nn === pn) {
         const v = hp.value * w * SR.route.w; sum += v;
         out.push({ label: `〔落宮論事〕${hp.layer.name}${hp.star}化${hp.hua}落本命${pn}${tag}`, value: v, why: `${hp.layer.name}${hp.star}化${hp.hua}落在本命${pn}宮，依落宮的宮位論事，計入「${cat}」×${SR.route.w}${w !== 1 ? `（此宮在本類權重 ${w}）` : ''}。運限宮位那一份另計。${TAIL}`, side: '紫微', plain: `〔落宮論事〕${hp.star}化${hp.hua}落在本命${pn}：${hp.hua === '忌' ? `${pn}的事要多費心，這裡只計一小部分（×${SR.route.w}）` : `${pn}的事得到助力（×${SR.route.w}）`}。` });
@@ -126,7 +139,7 @@ export function luJieFactors(c: ZChart, cur: string, upper: string | null, curNa
 
 /** 規則 4：吉凶雙軸標籤 */
 export type LoadKind = '高承重' | '高波動';
-export interface LoadInfo { g: number; x: number; gq: number; xq: number; kind?: LoadKind; text?: string }
+export interface LoadInfo { g: number; x: number; gq: number; xq: number; kind?: LoadKind; text?: string; /** 吉量最大的類別 */ good?: string[]; /** 凶量最大的類別 */ risk?: string[]; /** 權忌交戰、三疊、煞坐流命等說明 */ notes?: string[]; /** 年運兩軸都高時，總運不計拖累、最低 40 */ floored?: boolean }
 export function loadLabel(g: number, x: number, th?: { g: number; x: number }): LoadInfo {
   const gq = th?.g ?? Infinity, xq = th?.x ?? Infinity;
   const info: LoadInfo = { g: r2(g), x: r2(x), gq, xq };
@@ -137,4 +150,36 @@ export function loadLabel(g: number, x: number, th?: { g: number; x: number }): 
       : '高波動：吉凶都很強，但壓力略多於助力。事情多、變化快，先守住現金流、健康與關係，再談擴張。';
   }
   return info;
+}
+
+/** 三疊：本期天干＝上一層天干＝生年天干（流年看大限；大限只有兩層，不算三疊） */
+export function tripleStack(c: ZChart, layers: SLayer[]): boolean {
+  const moving = layers.filter((l) => l.name !== '生年');
+  return moving.length >= 2 && moving.every((l) => l.stem === c.yearStem);
+}
+
+export interface QuanJiClash { layer: string; jiStar: string; at: number; quanStar: string; n: number }
+/** 權忌交戰：運限（非生年）化忌落進有疊權（雙權以上）的宮位。 */
+export function quanJiClashes(c: ZChart, layers: SLayer[]): QuanJiClash[] {
+  const loc = starLocator(c); const out: QuanJiClash[] = [];
+  const quanStars = [...new Set([...layers.map((l) => l.stem), c.yearStem].map((st) => SIHUA[st]?.[1]).filter(Boolean) as string[])];
+  for (const L of layers) {
+    if (L.name === '生年') continue;
+    const ji = SIHUA[L.stem]?.[3]; const at = ji ? loc[ji] : undefined; if (!ji || at == null) continue;
+    for (const q of quanStars) {
+      if (loc[q] !== at) continue;
+      const n = stackCount(c, layers, q, '權');
+      if (n >= 2) { out.push({ layer: L.name, jiStar: ji, at, quanStar: q, n }); break; }
+    }
+  }
+  return out;
+}
+const SHA_RE = /^(擎羊|陀羅|火星|鈴星|地空|地劫)(（底盤）)?$|^流[羊陀]入/;
+export const isShaFactor = (label: string) => SHA_RE.test(label);
+
+/** 吉軸補項：各層祿權科落在命宮三方四正（本宮、兩個三合、對宮）的點數 × sanfangW，換成能量單位（÷5） */
+export function sanfangJiAxis(c: ZChart, layers: SLayer[], mingIdx: number): number {
+  const sf = [mingIdx, (mingIdx + 4) % 12, (mingIdx + 8) % 12, (mingIdx + 6) % 12];
+  const s = huaPoints(c, layers).filter((h) => h.hua !== '忌' && sf.includes(h.at)).reduce((a, h) => a + h.value, 0);
+  return r2(s * SR.yearAxis.sanfangW / 5);
 }

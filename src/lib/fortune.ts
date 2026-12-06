@@ -16,7 +16,7 @@
 
 import type { ZChart } from './ziwei';
 import { natalFeixing, movingFeixing, dieGongFactors } from './feixing';
-import { SR, stackMult, STACK_TAG, routeFactors, themeFactors, luJieFactors, loadLabel, fullStack, huaPoints, type LoadInfo } from './stackRoute';
+import { SR, stackMult, stackCount, stackTag, tripleStack, quanJiClashes, isShaFactor, sanfangJiAxis, routeFactors, themeFactors, luJieFactors, loadLabel, fullStack, huaPoints, type LoadInfo } from './stackRoute';
 const themeSum = (c: ZChart, idx: number, layers: { stem: string; weight: number; name: string }[]) => huaPoints(c, layers).filter((x) => x.at === idx).reduce((a, x) => a + x.value, 0);
 import { horoscope, starLocator, opposite, sanfang, palaceIndexFrom } from './ziwei';
 import { SIHUA, HUA, LUCKY, SHA, STEM_ELEMENT, BRANCH_ELEMENT, BRANCHES } from './consts';
@@ -102,10 +102,14 @@ export const SCORE_SCALE = SCALE as unknown as { version: number; kappa: number;
 /** 吉凶雙軸：總運＋工作、財運、愛情、健康、家庭的吉量、凶量合計，門檻是合成樣本同層級的第 70 百分位 */
 export const LOAD_CATS: CatKey[] = ['總運', ...TOTAL_X_CATS_LIST()];
 function TOTAL_X_CATS_LIST(): CatKey[] { return ['工作', '財運', '愛情', '健康', '家庭']; }
-export function loadOf(list: CatResult[], kind: ScopeKind): LoadInfo {
+export function loadOf(list: CatResult[], kind: ScopeKind, gExtra = 0): LoadInfo {
   const xs = list.filter((x) => LOAD_CATS.includes(x.key));
-  const g = xs.reduce((a, x) => a + x.pos, 0), n = xs.reduce((a, x) => a + x.neg, 0);
-  return loadLabel(g, n, SCORE_SCALE.load?.[kind]);
+  const g = xs.reduce((a, x) => a + x.pos, 0) + gExtra, n = xs.reduce((a, x) => a + x.neg, 0);
+  const info = loadLabel(g, n, SCORE_SCALE.load?.[kind]);
+  const sub = xs.filter((x) => x.key !== '總運');
+  info.good = sub.filter((x) => x.pos >= 1).sort((a, b) => b.pos - a.pos).slice(0, 2).map((x) => x.key);
+  info.risk = sub.filter((x) => x.neg >= 1).sort((a, b) => b.neg - a.neg).slice(0, 2).map((x) => x.key);
+  return info;
 }
 const FALLBACK: [number, number] = [0, 40];
 const statOf = (kind: ScopeKind, cat: CatKey | '總運pre'): [number, number] => SCORE_SCALE.stats[`${kind}|${cat}|ziwei`] ?? FALLBACK;
@@ -365,9 +369,10 @@ function palaceFactors(c: ZChart, natalIdx: number, palName: string, cat: CatKey
       const hua = HUA[k], at = loc[star]; if (at == null) return;
       if (hua === '忌') return; // 化忌依情況另算（見 ji.ts）
       const stack = stackMult(c, layers, star, hua);
-      const tag = stack > 1 ? `（${STACK_TAG[hua]}）` : '';
+      const sn = stackCount(c, layers, star, hua);
+      const tag = stack > 1 ? `（${stackTag(sn, hua)}）` : '';
       const base = huaW(hua) * L.weight * stack;
-      if (at === natalIdx) f.push({ label: `${L.name}${star}化${hua}入${palName}${tag}`, value: base, why: `${L.name}天干${L.stem}使${star}化${hua}，正落${palName}（原局${p.name}位）。${stack > 1 ? `同一顆星在多個層級都化${hua}，稱${STACK_TAG[hua]}，加成 ×${stack}。` : ''}`, cites: Math.abs(base) >= 1.5 && HUA_CITE[hua] ? [HUA_CITE[hua]] : undefined, side: '紫微' });
+      if (at === natalIdx) f.push({ label: `${L.name}${star}化${hua}入${palName}${tag}`, value: base, why: `${L.name}天干${L.stem}使${star}化${hua}，正落${palName}（原局${p.name}位）。${stack > 1 ? `同一顆星在${sn >= 3 ? '流年、大限、生年三層' : '多個層級'}都化${hua}，稱${stackTag(sn, hua)}，加成 ×${stack}。` : ''}`, cites: Math.abs(base) >= 1.5 && HUA_CITE[hua] ? [HUA_CITE[hua]] : undefined, side: '紫微' });
       else if (at === opposite(natalIdx) && hua === '祿') f.push({ label: `${L.name}${star}化祿照${palName}${tag}`, value: 1 * L.weight * stack, why: `${star}化祿落在${palName}的對宮，從對宮照入，有外來助力。`, side: '紫微' });
       else if (sanfang(natalIdx).slice(1, 3).includes(at)) f.push({ label: `${L.name}${star}化${hua}會${palName}${tag}`, value: base * 0.4, why: `${star}化${hua}落在${palName}的三合宮，間接影響。`, side: '紫微' });
     });
@@ -685,13 +690,29 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
     }
     for (const x of luJieFactors(c, sc.stem, h.decadal.stem, '流年', '大限')) { addX('總運', x.f); for (const k of jiCats(x.jiAt)) addX(k, x.f); }
   }
+  // 規則（T-15 續）：權忌交戰、煞坐流命（見 stackRoute.json quanJi、shaMing）
+  const clashes = quanJiClashes(c, layers);
+  const triple = tripleStack(c, layers);
+  const notes: string[] = [];
+  if (triple) notes.push(`三疊四化：流年、大限、生年天干都是${sc.stem}，祿權科忌整組三疊（祿 ×${SR.stack3.祿}、權 ×${SR.stack3.權}、科 ×${SR.stack3.科}、忌 ×2.2），收穫與風險都放大`);
+  for (const q of clashes) notes.push(`權忌交戰：${q.layer}${q.jiStar}化忌進入${q.quanStar}${stackTag(q.n, '權')}所在的本命${c.palaces[q.at].name}，凶主要是口舌、職場政治與合約／分潤摩擦，不是錢沒了`);
+  let shaMoved = 0; const shaNames: string[] = [];
+  const hp0 = huaPoints(c, layers);
+  const clashPts = clashes.map((q) => hp0.find((h) => h.hua === '忌' && h.star === q.jiStar && h.layer.name === q.layer)?.value ?? 0);
+  const rawF: Partial<Record<CatKey, Factor[]>> = {};
   const all: CatResult[] = compute.map((key) => {
     const zwF: Factor[] = [];
     zwF.push(...routeFactors(c, key, layers, (pn) => palaceIndexFrom(mingIdx, pn)) as Factor[]);
     zwF.push(...(extra[key] ?? []));
     for (const [pn, pw] of CAT_PALACES[key]) {
       const ni = palaceIndexFrom(mingIdx, pn);
-      zwF.push(...palaceFactors(c, ni, `${SCOPE_NAME[kind][0]}${pn}`, key, layers, pn, mingIdx).map((x) => ({ ...x, value: x.value * pw })));
+      let pf = palaceFactors(c, ni, `${SCOPE_NAME[kind][0]}${pn}`, key, layers, pn, mingIdx).map((x) => ({ ...x, value: x.value * pw }));
+      if (kind === 'year' && key === '總運' && pn === '命宮') pf = pf.map((x) => {
+        if (!isShaFactor(x.label) || x.value >= 0) return x;
+        shaMoved += x.value * SR.shaMing.toHealth; shaNames.push(x.label.replace('（底盤）', ''));
+        return { ...x, label: `${x.label}（煞坐流命 ×${SR.shaMing.total}）`, value: +(x.value * SR.shaMing.total).toFixed(2), why: `${x.why}煞星坐流年命宮，主要應在健康與突發變動：總運只計 ×${SR.shaMing.total}，其餘 ×${SR.shaMing.toHealth} 改計健康。算法：T-15 一般規則。` };
+      });
+      zwF.push(...pf);
     }
     if (key === '總運') {
       const um = kind === 'decade' ? c.soulIndex : kind === 'year' ? h.decadal.index : kind === 'month' ? h.yearly.index : h.monthly.index;
@@ -699,14 +720,44 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
       zwF.push(...dieGongFactors(c, sc.stem, SCOPE_NAME[kind], um, un));
     }
     if (key === '愛情' || key === '家庭') zwF.push(...liuqinZwFactors(c, key, layers).map((x) => ({ ...x, value: +(x.value * ZW_UNIT).toFixed(2) })));
+    if (clashes.length && (key === '總運' || key === '財運')) clashes.forEach((q, qi) => {
+      const k = key === '總運' ? SR.quanJi.total : SR.quanJi.wealth; const pat = `${q.layer}${q.jiStar}化忌`;
+      for (let i = 0; i < zwF.length; i++) {
+        const x = zwF[i];
+        if (x.value >= 0 || !x.label.includes(pat) || x.label.includes('權忌交戰')) continue;
+                zwF[i] = { ...x, label: `${x.label}（權忌交戰 ×${k}）`, value: +(x.value * k).toFixed(2), why: `${x.why}${q.jiStar}化忌進入${q.quanStar}${stackTag(q.n, '權')}所在的宮位，權忌交戰：有實權、也有是非，凶多半是口舌與摩擦而不是失去，${key}只計 ×${k}，扣掉的一部分改計人際、工作的摩擦。算法：T-15 一般規則。`, plain: `〔權忌交戰〕${q.jiStar}化忌撞上${stackTag(q.n, '權')}：煩在是非、口舌與分潤拉扯，不是沒有錢。` };
+      }
+    });
     const ni = palaceIndexFrom(mingIdx, CAT_PALACES[key][0][0]);
     const np = c.palaces[ni];
     const top = zwF.slice().sort((a, b) => factorMag(b) - factorMag(a)).slice(0, 3).map((x) => x.label).join('、');
     const summary = `${SCOPE_NAME[kind]}${CAT_PALACES[key][0][0]}落在原局${np.name}（${np.stem}${np.branch}，${np.major.map((s) => s.name).join('、') || '無主星'}）。主要影響：${top || '無明顯引動'}。`;
+    rawF[key] = zwF;
     return assembleCat(key, zwF, summary, kind, opt.life);
   });
+  // 權忌交戰扣掉的部分改計人際、工作摩擦；煞坐流命移出的部分改計健康
+  const pushF = (k: CatKey, f: Factor) => { const i = all.findIndex((x) => x.key === k); if (i < 0) return; rawF[k] = [...rawF[k]!, f]; all[i] = assembleCat(k, rawF[k]!, all[i].summary, kind, opt.life); };
+  clashes.forEach((q, qi) => {
+    const R0 = clashPts[qi]; if (R0 >= -0.05) return;
+    const lbl = `〔權忌交戰〕${q.layer}${q.jiStar}化忌撞${q.quanStar}${stackTag(q.n, '權')}`;
+    const why = `${q.layer}${q.jiStar}化忌進入${q.quanStar}${stackTag(q.n, '權')}所在的本命${c.palaces[q.at].name}。總運、財運的扣分減輕（×${SR.quanJi.total}、×${SR.quanJi.wealth}），這顆忌（${R0.toFixed(1)} 點）改以 ×${SR.quanJi.toWork} 計工作、×${SR.quanJi.toPeople} 計人際，寫成口舌、職場政治、合約／分潤的摩擦。算法：T-15 一般規則（src/kb/stackRoute.json quanJi）。`;
+    pushF('工作', { label: `${lbl}：職場政治與口舌`, value: +Math.max(-SR.quanJi.workCap, R0 * SR.quanJi.toWork).toFixed(2), why, side: '紫微', plain: '〔權忌交戰〕職場政治、口舌與分潤拉扯多，事情做得好也要應付是非。' });
+    pushF('人際', { label: `${lbl}：人際摩擦`, value: +Math.max(-SR.quanJi.peopleCap, R0 * SR.quanJi.toPeople).toFixed(2), why, side: '紫微', plain: '〔權忌交戰〕容易遇到強勢的對手或意見分歧，公事公辦、白紙黑字。' });
+  });
+  if (shaMoved <= -0.05) pushF('健康', { label: `〔煞坐流命〕${[...new Set(shaNames)].join('、')}坐流年命宮：健康與突發變動`, value: +Math.max(-SR.shaMing.healthCap, shaMoved).toFixed(2), why: `煞星坐流年命宮，主急躁、發炎、外傷、開刀或突如其來的變動；從總運移出 ×${SR.shaMing.toHealth} 改計健康（上限 ${SR.shaMing.healthCap}）。算法：T-15 一般規則（src/kb/stackRoute.json shaMing）。`, side: '紫微', plain: '〔煞坐流命〕這一年容易急躁、發炎或有突發變動，健康要多留意。' });
+  if (shaMoved <= -0.05) notes.push(`煞坐流命：${[...new Set(shaNames)].join('、')}在流年命宮，主要應在健康與突發變動，總運只計一部分`);
   applyTotalBlend(all, kind, opt.life);
-  const load = loadOf(all, kind);
+  const load = loadOf(all, kind, kind === 'year' ? sanfangJiAxis(c, layers, mingIdx) : 0);
+  if (notes.length) load.notes = notes;
+  // 年運兩軸都高：總運不再被別類拖累，最低 40（吉凶並存不判為衰年）
+  if (kind === 'year' && load.kind) {
+    const t = all.find((x) => x.key === '總運');
+    if (t) {
+      const raw = t.ziwei.raw ?? 0; const fin = zwDisplay(Math.max(raw, t.ziwei.rawAdj ?? raw), kind, '總運');
+      const sc2 = Math.max(SR.loadFloor.score, fin.score);
+      if (sc2 !== t.score) { t.score = sc2; t.ziwei = { ...t.ziwei, score: sc2 }; t.rating = ratingOf(sc2); load.floored = true; t.blendNote = `${t.blendNote ?? ''}這一年吉凶兩軸都高（${load.kind}），總運不再計入別類的拖累，且最低 ${SR.loadFloor.score}：吉凶並存的壓力年，不判為衰年。`; }
+    }
+  }
   const out = want.map((k) => all.find((x) => x.key === k)!);
   const mp = c.palaces[mingIdx];
   const zwName = SCOPE_NAME[kind];

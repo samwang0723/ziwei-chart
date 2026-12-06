@@ -1,8 +1,12 @@
-# 算法驗證：公眾人物大事件（第十一版：疊化、十年主題、落宮論事與吉凶雙軸）
+# 算法驗證：公眾人物大事件（第十二版：三疊、權忌交戰、煞坐流命與壓力年）
 
 > 由 `scripts/validate-public-figures.mts` 從 `docs/validation-runs/` 產生。打亂次數 1000，亂數種子固定。華人測試組資料先凍結提交（commit 90934e4）。**本版運勢與報告都只看三合派紫微**，並依三合實務補上化忌三條修正：祿忌同見減傷、生年忌改為背景執念、依星性分級並套廟旺減傷（見 `src/kb/jiSeverity.json`、`docs/scoring-rules.md`）。規則分再用合成命盤的 μ、σ 換成顯示分（50＋50z），沒有依參考命盤或任何事件擬合。八字命盤、干支時間軸與稱骨只作展示，不計入分數。「只看紫微（化忌修正）」一節是目前預設的結果，比較欄的「上一版」是未改化忌的紫微單系統版（18281ba／96c2336）；其後各節保留更早版本的歷史數字供對照。前幾版報告見 git 歷史（18281ba、7d59654、9ac7f89、5566c0f、42480fc）。
 
-## 疊化、十年主題、落宮論事與吉凶雙軸（目前預設）
+## 三疊、權忌交戰、煞坐流命與壓力年（目前預設，第 8 版）
+
+本版再加四條一般規則：流年＝大限＝生年天干時祿權科三疊（三祿 ×2.2、三權 ×1.8、三科 ×1.6，三忌 ×2.2 照舊）；運限化忌落進疊權宮稱權忌交戰，這顆忌在總運 ×0.5、財運 ×0.6，另以 ×0.3、×0.5 計工作與人際的摩擦；煞星坐流年命宮時總運只計 0.6，其餘改計健康；年運吉量加看命宮三方吉化，兩軸都高的年份總運不計拖累、最低 40。分數尺度以同一組合成樣本重新凍結（第 8 版，κ＝1.96）。下表「上一版」是第 7 版。
+
+### 前一版說明：疊化、十年主題、落宮論事與吉凶雙軸（第 7 版）
 
 本版把另一份多派分析的推理拆成一般規則：同星多層疊權 ×1.5、疊科 ×1.4（疊祿、雙忌 ×1.8 照舊）；大限命宮落在本命某宮時，大限命宮四化的一半計入該宮的類別（上限 ±10），同時是身宮或來因宮時總運再加 1/4（上限 ±6）；運限四化另依落在本命哪一宮論事（×0.35），落在疾厄的忌不直接扣財運；總運被健康、家庭拖累只算 0.6，吉凶並見時最多減半；年運加看流年命宮星曜、流命疊大命與祿解忌；十年分改為結構與各年各半。分數尺度用同一組合成樣本重新凍結（第 7 版，κ＝1.96）。下表「上一版」是多派技法版。
 
@@ -16,12 +20,12 @@
 
 | 分組 | 事件 | 紫微命中（上一版→本版） | 打亂基準 | p（Fisher） | 真實時辰平均名次 |
 |---|---|---|---|---|---|
-| 全部 | 144 | 51%→51% | 50%→50% | 0.79 | 8.1→7.9 |
-| 不含海外出生華裔 | 106 | 55%→55% | 51%→51% | 0.64 | 7.0→6.8 |
-| 1940 後出生 | 51 | 47%→47% | 46%→47% | 0.59 | 8.5→8.5 |
-| 晚清民初（1920 前） | 65 | 57%→60% | 53%→54% | 0.53 | 8.0→8.0 |
-| 時辰品質高 | 78 | 47%→53% | 52%→52% | 0.77 | 8.2→8.2 |
-| 原 3 人（預設時辰） | 45 | 49%→53% | — | — | — |
+| 全部 | 144 | 51%→51% | 50%→49% | 0.65 | 7.9→8.0 |
+| 不含海外出生華裔 | 106 | 55%→56% | 51%→51% | 0.46 | 6.8→6.9 |
+| 1940 後出生 | 51 | 47%→45% | 47%→45% | 0.51 | 8.5→8.5 |
+| 晚清民初（1920 前） | 65 | 60%→62% | 54%→54% | 0.39 | 8.0→8.0 |
+| 時辰品質高 | 78 | 53%→53% | 52%→51% | 0.63 | 8.2→8.2 |
+| 原 3 人（預設時辰） | 45 | 53%→51% | — | — | — |
 
 ## 為什麼改成華人測試組
 
@@ -31,7 +35,7 @@ Sam 的要求是「不要測外國人，不準，只用中國人」。上一版�
 
 ## 結論
 
-- **第 7 版仍是隨機水準。** 華人測試組 144 件事，紫微分命中 51%（上一版多派技法）→ 51%，打亂日期的基準 50%→50%（p＝0.79）。沒有證據顯示辨識力比亂猜好。私人參考命盤 14 件事命中 9（上一版 9），只作事後對照、沒有回頭調參數。
+- **第 8 版仍是隨機水準。** 華人測試組 144 件事，紫微分命中 51%（上一版第 7 版）→ 51%，打亂日期的基準 50%→49%（p＝0.65）。沒有證據顯示辨識力比亂猜好。私人參考命盤 14 件事命中 8（上一版 8），只作事後對照、沒有回頭調參數。
 - **參考命盤的校正沒有推廣到別人。** 用參考命盤校正後只有「紫微占比 50%→55%」存活。套到華人測試組（沒參與校正）：綜合分命中 49%→51%，但打亂基準也是 53%→54%，仍低於基準（p＝0.97）；真實時辰平均名次 7.5→7.5。詳見「全域參數校正」。
 - **六親規則讓家庭類壞事比較會被抓到，但整體仍未超過基準。** 依《紫微斗數全書》《子平真詮》《淵海子平》《神峰通考》加上父母、子女、兄弟、夫妻宮與六親星受沖剋的扣分，並把家庭事件改算新的「家庭」類別。測試組 12 件家庭事件命中 0→3；全部 144 件綜合分 51%→55%，打亂基準 54%→55%（p＝0.97→0.93），仍不顯著。詳見「六親規則（家庭）」。
 - **歷史對照（校正＋六親那一版）也仍是隨機水準。** 11 人 144 件事，綜合分命中 55%，打亂基準 55%（p＝0.93）。
@@ -146,17 +150,17 @@ Sam 的要求是「不要測外國人，不準，只用中國人」。上一版�
 
 | 人物 | 出生 | 時辰（品質） | 事件 | 真實時辰名次 | 定盤第一名 | 綜合@真實時辰 / 基準 / p | 八字 / 基準 / p |
 |---|---|---|---|---|---|---|---|
-| 孫中山 | 1866 | 寅時（高：年譜） | 14 | 3 | 酉 | 57% / 49% / 0.35 | 57% / 53% / 0.47 |
-| 蔣中正 | 1887 | 午時（中：年表＋族譜） | 13 | 12 | 寅 | 46% / 44% / 0.57 | 46% / 53% / 0.81 |
+| 孫中山 | 1866 | 寅時（高：年譜） | 14 | 3 | 酉 | 57% / 48% / 0.30 | 50% / 50% / 0.63 |
+| 蔣中正 | 1887 | 午時（中：年表＋族譜） | 13 | 12 | 寅 | 46% / 45% / 0.59 | 46% / 53% / 0.83 |
 | 毛澤東 | 1893 | 辰時（低：族譜轉錄） | 12 | 12 | 子 | 67% / 53% / 0.24 | 67% / 52% / 0.16 |
 | 李小龍（華裔・海外出生） | 1940 | 辰時（高：出生紀錄（Astro-Databank AA 級）） | 11 | 12 | 卯 | 45% / 44% / 0.58 | 64% / 46% / 0.17 |
-| 曾國藩 | 1811 | 亥時（高：年譜） | 12 | 1 | 亥 | 67% / 59% / 0.36 | 67% / 64% / 0.52 |
+| 曾國藩 | 1811 | 亥時（高：年譜） | 12 | 1 | 亥 | 75% / 60% / 0.18 | 67% / 64% / 0.52 |
 | 左宗棠 | 1812 | 寅時（高：年譜） | 14 | 12 | 丑 | 64% / 64% / 0.65 | 57% / 58% / 0.66 |
-| 李敖 | 1935 | 辰時（中：本人自述） | 14 | 4 | 子 | 43% / 60% / 1.00 | 36% / 62% / 1.00 |
+| 李敖 | 1935 | 辰時（中：本人自述） | 14 | 5 | 子 | 43% / 58% / 1.00 | 36% / 60% / 1.00 |
 | 李光耀 | 1923 | 巳時（低：Astro-Databank A 級（轉引占星書，未見回憶錄原文）） | 14 | 9 | 申 | 36% / 34% / 0.58 | 50% / 60% / 0.93 |
-| 姚明 | 1980 | 戌時（低：傳記（Astro-Databank B 級；僅知「傍晚」）） | 13 | 1 | 戌 | 62% / 47% / 0.19 | 62% / 52% / 0.32 |
-| 張德培（華裔・海外出生） | 1972 | 未時（高：出生紀錄（Astro-Databank AA 級）） | 13 | 11 | 戌 | 62% / 54% / 0.36 | 54% / 52% / 0.60 |
-| 關穎珊（華裔・海外出生） | 1980 | 巳時（高：出生紀錄（Astro-Databank AA 級）） | 14 | 10 | 辰 | 21% / 42% / 0.98 | 36% / 54% / 0.97 |
+| 姚明 | 1980 | 戌時（低：傳記（Astro-Databank B 級；僅知「傍晚」）） | 13 | 1 | 戌 | 62% / 45% / 0.13 | 62% / 49% / 0.23 |
+| 張德培（華裔・海外出生） | 1972 | 未時（高：出生紀錄（Astro-Databank AA 級）） | 13 | 11 | 戌 | 62% / 54% / 0.36 | 54% / 52% / 0.57 |
+| 關穎珊（華裔・海外出生） | 1980 | 巳時（高：出生紀錄（Astro-Databank AA 級）） | 14 | 10 | 辰 | 14% / 37% / 0.99 | 29% / 51% / 0.98 |
 
 ## 原本 3 人（時辰未公開；「修正後」為 0c90e74 原始參數）
 
@@ -203,18 +207,18 @@ Sam 的要求是「不要測外國人，不準，只用中國人」。上一版�
 |---|---|---|---|---|---|---|---|---|
 | 1892 | 香港西醫書院首屆畢業（成績第一） | 好 | 工作 | 60 ✓ | 60 | 60 | +0.07 | [1](https://en.wikipedia.org/wiki/Sun_Yat-sen) [2](https://zh.wikipedia.org/zh-tw/%E5%AD%AB%E4%B8%AD%E5%B1%B1) |
 | 1894-11-24 | 在檀香山成立興中會 | 好 | 工作 | 68.3 ✓ | 68.3 | 68.3 | -0.13 | [1](https://en.wikipedia.org/wiki/Revive_China_Society) |
-| 1895-10-26 | 第一次廣州起義事洩失敗，遭清廷通緝、流亡 | 壞 | 總運 | 35.3 ✓ | 35.3 | 35.3 | -0.23 | [1](https://en.wikipedia.org/wiki/First_Guangzhou_Uprising) |
-| 1896-10-11 | 倫敦蒙難：被誘禁於清使館（10/23 獲釋） | 壞 | 總運 | 42.3 ✓ | 42.3 | 42.3 | -0.32 | [1](https://en.wikipedia.org/wiki/Sun_Yat-sen) [2](https://zh.wikipedia.org/zh-tw/%E5%80%AB%E6%95%A6%E8%92%99%E9%9B%A3) |
+| 1895-10-26 | 第一次廣州起義事洩失敗，遭清廷通緝、流亡 | 壞 | 總運 | 34.7 ✓ | 34.7 | 34.7 | -0.23 | [1](https://en.wikipedia.org/wiki/First_Guangzhou_Uprising) |
+| 1896-10-11 | 倫敦蒙難：被誘禁於清使館（10/23 獲釋） | 壞 | 總運 | 47.7 ✓ | 47.7 | 47.7 | -0.38 | [1](https://en.wikipedia.org/wiki/Sun_Yat-sen) [2](https://zh.wikipedia.org/zh-tw/%E5%80%AB%E6%95%A6%E8%92%99%E9%9B%A3) |
 | 1905-08-20 | 在東京成立中國同盟會並任總理 | 好 | 工作 | 31 | 31 | 31 | -0.49 | [1](https://en.wikipedia.org/wiki/Tongmenghui) |
-| 1911-04-27 | 黃花崗起義失敗 | 壞 | 工作 | 49.3 ✓ | 49.3 | 49.3 | -0.49 | [1](https://en.wikipedia.org/wiki/Second_Guangzhou_uprising) |
+| 1911-04-27 | 黃花崗起義失敗 | 壞 | 工作 | 49.7 ✓ | 49.7 | 49.7 | -0.5 | [1](https://en.wikipedia.org/wiki/Second_Guangzhou_uprising) |
 | 1912-01-01 | 就任中華民國臨時大總統 | 好 | 工作 | 43.3 | 43.3 | 43.3 | -0.32 | [1](https://en.wikipedia.org/wiki/Sun_Yat-sen) [2](https://zh.wikipedia.org/zh-tw/%E5%AD%AB%E4%B8%AD%E5%B1%B1) |
-| 1912-04-01 | 正式解除臨時大總統職，讓位袁世凱 | 壞 | 工作 | 19.7 ✓ | 19.7 | 19.7 | -0.05 | [1](https://en.wikipedia.org/wiki/Sun_Yat-sen) [2](https://zh.wikipedia.org/zh-tw/%E5%AD%AB%E4%B8%AD%E5%B1%B1) |
-| 1913-09-01 | 二次革命失敗，再度流亡日本 | 壞 | 總運 | 42.3 ✓ | 42.3 | 42.3 | +0.13 | [1](https://en.wikipedia.org/wiki/Second_Revolution_(China)) |
-| 1915-10-25 | 在東京與宋慶齡結婚 | 好 | 愛情 | 40 | 40 | 40 | -0.31 | [1](https://en.wikipedia.org/wiki/Soong_Ching-ling) |
-| 1917-09-10 | 在廣州就任護法軍政府大元帥 | 好 | 工作 | 49.3 | 49.3 | 49.3 | -0.16 | [1](https://en.wikipedia.org/wiki/Constitutional_Protection_Movement) |
+| 1912-04-01 | 正式解除臨時大總統職，讓位袁世凱 | 壞 | 工作 | 20 ✓ | 20 | 20 | -0.05 | [1](https://en.wikipedia.org/wiki/Sun_Yat-sen) [2](https://zh.wikipedia.org/zh-tw/%E5%AD%AB%E4%B8%AD%E5%B1%B1) |
+| 1913-09-01 | 二次革命失敗，再度流亡日本 | 壞 | 總運 | 43.3 ✓ | 43.3 | 43.3 | +0.12 | [1](https://en.wikipedia.org/wiki/Second_Revolution_(China)) |
+| 1915-10-25 | 在東京與宋慶齡結婚 | 好 | 愛情 | 40.3 | 40.3 | 40.3 | -0.31 | [1](https://en.wikipedia.org/wiki/Soong_Ching-ling) |
+| 1917-09-10 | 在廣州就任護法軍政府大元帥 | 好 | 工作 | 49.7 | 49.7 | 49.7 | -0.15 | [1](https://en.wikipedia.org/wiki/Constitutional_Protection_Movement) |
 | 1922-06-16 | 陳炯明部隊砲轟總統府，倉皇登永豐艦 | 壞 | 總運 | 39 ✓ | 39 | 39 | -0.07 | [1](https://en.wikipedia.org/wiki/Chen_Jiongming) [2](https://zh.wikipedia.org/zh-tw/%E5%85%AD%E4%B8%80%E5%85%AD%E4%BA%8B%E8%AE%8A) |
 | 1924-01-20 | 主持中國國民黨第一次全國代表大會 | 好 | 工作 | 30 | 30 | 30 | -0.6 | [1](https://en.wikipedia.org/wiki/1st_National_Congress_of_the_Kuomintang) |
-| 1925-03-12 | 肝癌病逝北京 | 壞 | 健康 | 58 | 58 | 58 | -0.48 | [1](https://en.wikipedia.org/wiki/Sun_Yat-sen) [2](https://zh.wikipedia.org/zh-tw/%E5%AD%AB%E4%B8%AD%E5%B1%B1) |
+| 1925-03-12 | 肝癌病逝北京 | 壞 | 健康 | 57.7 | 57.7 | 57.7 | -0.48 | [1](https://en.wikipedia.org/wiki/Sun_Yat-sen) [2](https://zh.wikipedia.org/zh-tw/%E5%AD%AB%E4%B8%AD%E5%B1%B1) |
 
 ### 蔣中正（午時）
 
@@ -228,8 +232,8 @@ Sam 的要求是「不要測外國人，不準，只用中國人」。上一版�
 | 1927-12-01 | 在上海與宋美齡結婚 | 好 | 愛情 | 42 | 42 | 42 | -0.58 | [1](https://en.wikipedia.org/wiki/Soong_Mei-ling) |
 | 1928-10-10 | 就任國民政府主席 | 好 | 工作 | 44 | 44 | 44 | -0.56 | [1](https://en.wikipedia.org/wiki/Chiang_Kai-shek) |
 | 1936-12-12 | 西安事變，遭張學良、楊虎城扣押 | 壞 | 總運 | 50.3 | 50.3 | 50.3 | -0.4 | [1](https://en.wikipedia.org/wiki/Xi%27an_Incident) |
-| 1943-11-22 | 出席開羅會議，與羅斯福、邱吉爾並列 | 好 | 總運 | 41.7 | 41.7 | 41.7 | -0.43 | [1](https://en.wikipedia.org/wiki/Cairo_Conference) |
-| 1945-08-15 | 日本宣布投降，抗戰勝利 | 好 | 總運 | 51.3 ✓ | 51.3 | 51.3 | -0.14 | [1](https://en.wikipedia.org/wiki/Surrender_of_Japan) |
+| 1943-11-22 | 出席開羅會議，與羅斯福、邱吉爾並列 | 好 | 總運 | 41.3 | 41.3 | 41.3 | -0.44 | [1](https://en.wikipedia.org/wiki/Cairo_Conference) |
+| 1945-08-15 | 日本宣布投降，抗戰勝利 | 好 | 總運 | 50.7 ✓ | 50.7 | 50.7 | -0.14 | [1](https://en.wikipedia.org/wiki/Surrender_of_Japan) |
 | 1949-01-21 | 內戰失利，宣布引退 | 壞 | 工作 | 42.3 ✓ | 42.3 | 42.3 | -0.42 | [1](https://en.wikipedia.org/wiki/Chiang_Kai-shek) [2](https://zh.wikipedia.org/zh-tw/%E8%94%A3%E4%B8%AD%E6%AD%A3) |
 | 1950-03-01 | 在臺北復行視事 | 好 | 工作 | 51 ✓ | 51 | 51 | -0.37 | [1](https://en.wikipedia.org/wiki/Chiang_Kai-shek) [2](https://zh.wikipedia.org/zh-tw/%E8%94%A3%E4%B8%AD%E6%AD%A3) |
 | 1975-04-05 | 心臟病逝世 | 壞 | 健康 | 38.7 ✓ | 38.7 | 38.7 | -0.39 | [1](https://en.wikipedia.org/wiki/Chiang_Kai-shek) |
@@ -240,7 +244,7 @@ Sam 的要求是「不要測外國人，不準，只用中國人」。上一版�
 |---|---|---|---|---|---|---|---|---|
 | 1920 | 與楊開慧結婚 | 好 | 愛情 | 78 ✓ | 78 | 78 | +0.13 | [1](https://en.wikipedia.org/wiki/Yang_Kaihui) |
 | 1921-07-23 | 出席中共第一次全國代表大會 | 好 | 工作 | 64.7 ✓ | 64.7 | 64.7 | -0.16 | [1](https://en.wikipedia.org/wiki/1st_National_Congress_of_the_Chinese_Communist_Party) |
-| 1930-11-14 | 妻子楊開慧被湖南軍閥槍殺 | 壞 | 家庭 | 66.3 | 66.3 | 66.3 | -0.31 | [1](https://en.wikipedia.org/wiki/Yang_Kaihui) |
+| 1930-11-14 | 妻子楊開慧被湖南軍閥槍殺 | 壞 | 家庭 | 66 | 66 | 66 | -0.31 | [1](https://en.wikipedia.org/wiki/Yang_Kaihui) |
 | 1935-01-15 | 遵義會議，重回軍事領導核心 | 好 | 工作 | 51.3 ✓ | 51.3 | 51.3 | -0.39 | [1](https://en.wikipedia.org/wiki/Zunyi_Conference) |
 | 1938-11-28 | 與江青結婚 | 好 | 愛情 | 66.7 ✓ | 66.7 | 66.7 | -0.18 | [1](https://en.wikipedia.org/wiki/Jiang_Qing) |
 | 1945 | 中共七大確立領導地位，任中共中央主席 | 好 | 工作 | 9 | 9 | 9 | -0.91 | [1](https://en.wikipedia.org/wiki/Chairman_of_the_Chinese_Communist_Party) |
@@ -249,7 +253,7 @@ Sam 的要求是「不要測外國人，不準，只用中國人」。上一版�
 | 1959 | 大躍進受挫，國家主席由劉少奇接任 | 壞 | 工作 | 34 ✓ | 34 | 34 | -0.34 | [1](https://en.wikipedia.org/wiki/Liu_Shaoqi) |
 | 1971-09-13 | 林彪出逃墜機（九一三事件） | 壞 | 總運 | 43 ✓ | 43 | 43 | -0.43 | [1](https://en.wikipedia.org/wiki/Lin_Biao_incident) |
 | 1972-02-21 | 尼克森訪華會面 | 好 | 總運 | 54 ✓ | 54 | 54 | -0.46 | [1](https://en.wikipedia.org/wiki/1972_visit_by_Richard_Nixon_to_China) |
-| 1976-09-09 | 病逝北京 | 壞 | 健康 | 39.7 ✓ | 39.7 | 39.7 | -0.4 | [1](https://en.wikipedia.org/wiki/Mao_Zedong) |
+| 1976-09-09 | 病逝北京 | 壞 | 健康 | 39 ✓ | 39 | 39 | -0.39 | [1](https://en.wikipedia.org/wiki/Mao_Zedong) |
 
 ### 李小龍（辰時）
 
@@ -260,12 +264,12 @@ Sam 的要求是「不要測外國人，不準，只用中國人」。上一版�
 | 1965-02-01 | 長子李國豪出生 | 好 | 家庭 | 60.7 ✓ | 60.7 | 60.7 | -0.19 | [1](https://en.wikipedia.org/wiki/Brandon_Lee) |
 | 1965-02-07 | 父親李海泉在香港過世 | 壞 | 家庭 | 51.3 | 51.3 | 51.3 | -0.51 | [1](https://en.wikipedia.org/wiki/Lee_Hoi-chuen) |
 | 1966-09-09 | 《青蜂俠》首播，飾演加藤 | 好 | 工作 | 11 | 11 | 11 | -0.89 | [1](https://en.wikipedia.org/wiki/The_Green_Hornet_(TV_series)) |
-| 1970 | 練功時背部重傷，醫生說可能不能再練武 | 壞 | 健康 | 44 ✓ | 44 | 44 | -0.34 | [1](https://en.wikipedia.org/wiki/Bruce_Lee) |
+| 1970 | 練功時背部重傷，醫生說可能不能再練武 | 壞 | 健康 | 46 ✓ | 46 | 46 | -0.36 | [1](https://en.wikipedia.org/wiki/Bruce_Lee) |
 | 1971-10-23 | 《唐山大兄》香港上映，打破票房紀錄 | 好 | 財運 | 53.3 ✓ | 53.3 | 53.3 | -0.38 | [1](https://en.wikipedia.org/wiki/The_Big_Boss) |
 | 1972-03-22 | 《精武門》上映，再破票房紀錄 | 好 | 工作 | 49 | 49 | 49 | -0.51 | [1](https://en.wikipedia.org/wiki/Fist_of_Fury) |
 | 1972-12-30 | 自編自導的《猛龍過江》上映 | 好 | 財運 | 73.3 ✓ | 73.3 | 73.3 | -0.27 | [1](https://en.wikipedia.org/wiki/The_Way_of_the_Dragon) |
-| 1973-05-10 | 配音時昏倒，診斷腦水腫 | 壞 | 健康 | 49.3 ✓ | 49.3 | 49.3 | -0.49 | [1](https://en.wikipedia.org/wiki/Bruce_Lee) |
-| 1973-07-20 | 在香港猝逝 | 壞 | 健康 | 66.3 | 66.3 | 66.3 | -0.66 | [1](https://en.wikipedia.org/wiki/Bruce_Lee) |
+| 1973-05-10 | 配音時昏倒，診斷腦水腫 | 壞 | 健康 | 49 ✓ | 49 | 49 | -0.49 | [1](https://en.wikipedia.org/wiki/Bruce_Lee) |
+| 1973-07-20 | 在香港猝逝 | 壞 | 健康 | 65.7 | 65.7 | 65.7 | -0.66 | [1](https://en.wikipedia.org/wiki/Bruce_Lee) |
 
 ### 曾國藩（亥時）
 
@@ -274,15 +278,15 @@ Sam 的要求是「不要測外國人，不準，只用中國人」。上一版�
 | 1838 | 殿試中進士，入翰林院 | 好 | 工作 | 73 ✓ | 73 | 73 | +0.39 | [1](https://en.wikipedia.org/wiki/Zeng_Guofan) [2](https://zh.wikipedia.org/zh-tw/%E6%9B%BE%E5%9C%8B%E8%97%A9) |
 | 1853 | 以戰功賜巴圖魯名號、黃馬褂 | 好 | 工作 | 57 ✓ | 57 | 57 | -0.43 | [1](https://en.wikipedia.org/wiki/Zeng_Guofan) |
 | 1854-05-01 | 湘潭大捷，擊敗太平軍 | 好 | 工作 | 50.3 ✓ | 50.3 | 50.3 | -0.3 | [1](https://en.wikipedia.org/wiki/Zeng_Guofan) |
-| 1855-02 | 九江、湖口大敗，投水自殺未遂 | 壞 | 工作 | 54.5 | 54.5 | 54.5 | -0.55 | [1](https://en.wikipedia.org/wiki/Zeng_Guofan) |
+| 1855-02 | 九江、湖口大敗，投水自殺未遂 | 壞 | 工作 | 55 | 55 | 55 | -0.55 | [1](https://en.wikipedia.org/wiki/Zeng_Guofan) |
 | 1857 | 父親曾麟書去世 | 壞 | 家庭 | 38 ✓ | 38 | 38 | +0.04 | [1](https://en.wikipedia.org/wiki/Zeng_Guofan) |
 | 1858-05 | 湘軍攻佔九江 | 好 | 工作 | 53.5 ✓ | 53.5 | 53.5 | -0.1 | [1](https://zh.wikipedia.org/zh-tw/%E6%9B%BE%E5%9C%8B%E8%97%A9) |
 | 1860-06 | 署理兩江總督（8 月實授，兼欽差大臣） | 好 | 工作 | 63 ✓ | 63 | 63 | -0.17 | [1](https://en.wikipedia.org/wiki/Zeng_Guofan) [2](https://zh.wikipedia.org/zh-tw/%E6%9B%BE%E5%9C%8B%E8%97%A9) |
 | 1861-09 | 曾國荃部攻陷安慶 | 好 | 工作 | 47 | 47 | 47 | -0.38 | [1](https://zh.wikipedia.org/zh-tw/%E6%9B%BE%E5%9C%8B%E8%97%A9) |
-| 1864-07 | 湘軍攻破天京，封一等毅勇侯 | 好 | 工作 | 54.5 ✓ | 54.5 | 54.5 | -0.26 | [1](https://en.wikipedia.org/wiki/Zeng_Guofan) [2](https://zh.wikipedia.org/zh-tw/%E6%9B%BE%E5%9C%8B%E8%97%A9) |
+| 1864-07 | 湘軍攻破天京，封一等毅勇侯 | 好 | 工作 | 53.5 ✓ | 53.5 | 53.5 | -0.27 | [1](https://en.wikipedia.org/wiki/Zeng_Guofan) [2](https://zh.wikipedia.org/zh-tw/%E6%9B%BE%E5%9C%8B%E8%97%A9) |
 | 1868-08 | 調任直隸總督 | 好 | 工作 | 43.5 | 43.5 | 43.5 | -0.36 | [1](https://zh.wikipedia.org/zh-tw/%E6%9B%BE%E5%9C%8B%E8%97%A9) |
-| 1870-06 | 處理天津教案，輿論斥為「賣國賊」 | 壞 | 總運 | 50 ✓ | 50 | 50 | -0.28 | [1](https://zh.wikipedia.org/zh-tw/%E6%9B%BE%E5%9C%8B%E8%97%A9) |
-| 1872-03-12 | 病逝於江寧總督署 | 壞 | 健康 | 49.7 ✓ | 49.7 | 49.7 | -0.35 | [1](https://en.wikipedia.org/wiki/Zeng_Guofan) [2](https://zh.wikipedia.org/zh-tw/%E6%9B%BE%E5%9C%8B%E8%97%A9) |
+| 1870-06 | 處理天津教案，輿論斥為「賣國賊」 | 壞 | 總運 | 48.5 ✓ | 48.5 | 48.5 | -0.26 | [1](https://zh.wikipedia.org/zh-tw/%E6%9B%BE%E5%9C%8B%E8%97%A9) |
+| 1872-03-12 | 病逝於江寧總督署 | 壞 | 健康 | 49.3 ✓ | 49.3 | 49.3 | -0.34 | [1](https://en.wikipedia.org/wiki/Zeng_Guofan) [2](https://zh.wikipedia.org/zh-tw/%E6%9B%BE%E5%9C%8B%E8%97%A9) |
 
 ### 左宗棠（寅時）
 
@@ -301,26 +305,26 @@ Sam 的要求是「不要測外國人，不準，只用中國人」。上一版�
 | 1873 | 長子孝威、次女孝琪同年去世 | 壞 | 家庭 | 45 ✓ | 45 | 45 | -0.21 | [1](https://en.wikipedia.org/wiki/Zuo_Zongtang) |
 | 1874 | 授東閣大學士 | 好 | 工作 | 53 ✓ | 53 | 53 | -0.32 | [1](https://en.wikipedia.org/wiki/Zuo_Zongtang) |
 | 1878 | 平定新疆，晉二等恪靖侯 | 好 | 工作 | 67 ✓ | 67 | 67 | -0.13 | [1](https://en.wikipedia.org/wiki/Zuo_Zongtang) |
-| 1885-09-05 | 中法戰爭期間病逝福州 | 壞 | 健康 | 38.7 ✓ | 38.7 | 38.7 | -0.29 | [1](https://en.wikipedia.org/wiki/Zuo_Zongtang) [2](https://zh.wikipedia.org/zh-tw/%E5%B7%A6%E5%AE%97%E6%A3%A0) |
+| 1885-09-05 | 中法戰爭期間病逝福州 | 壞 | 健康 | 38 ✓ | 38 | 38 | -0.28 | [1](https://en.wikipedia.org/wiki/Zuo_Zongtang) [2](https://zh.wikipedia.org/zh-tw/%E5%B7%A6%E5%AE%97%E6%A3%A0) |
 
 ### 李敖（辰時）
 
 | 日期 | 事件 | 好壞 | 類別 | 綜合 | 紫微 | 八字 | 吻合度 | 來源 |
 |---|---|---|---|---|---|---|---|---|
-| 1954 | 考取臺大法律專修科（後重考進歷史系） | 好 | 工作 | 59 ✓ | 59 | 59 | -0.26 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
-| 1961 | 預官退伍，受蕭孟能延攬進《文星》雜誌 | 好 | 工作 | 41 | 41 | 41 | -0.5 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
-| 1967-04-08 | 因偷渡案被以妨害公務罪起訴 | 壞 | 總運 | 65.3 | 65.3 | 65.3 | -0.44 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
-| 1971-03 | 第一次入獄 | 壞 | 總運 | 59 | 59 | 59 | -0.34 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
-| 1976-11 | 第一次出獄 | 好 | 總運 | 63 ✓ | 63 | 63 | -0.37 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
+| 1954 | 考取臺大法律專修科（後重考進歷史系） | 好 | 工作 | 60 ✓ | 60 | 60 | -0.25 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
+| 1961 | 預官退伍，受蕭孟能延攬進《文星》雜誌 | 好 | 工作 | 42 | 42 | 42 | -0.49 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
+| 1967-04-08 | 因偷渡案被以妨害公務罪起訴 | 壞 | 總運 | 66.3 | 66.3 | 66.3 | -0.45 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
+| 1971-03 | 第一次入獄 | 壞 | 總運 | 58.5 | 58.5 | 58.5 | -0.34 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
+| 1976-11 | 第一次出獄 | 好 | 總運 | 64 ✓ | 64 | 64 | -0.36 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
 | 1980 | 與胡茵夢結婚 | 好 | 愛情 | 60 ✓ | 60 | 60 | -0.15 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
-| 1981-08 | 第二次入獄 | 壞 | 總運 | 70 | 70 | 70 | -0.55 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
-| 1982-02 | 第二次出獄 | 好 | 總運 | 49.5 | 49.5 | 49.5 | -0.21 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
+| 1981-08 | 第二次入獄 | 壞 | 總運 | 69.5 | 69.5 | 69.5 | -0.54 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
+| 1982-02 | 第二次出獄 | 好 | 總運 | 50 | 50 | 50 | -0.2 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
 | 1987-01-14 | 蕭孟能在法庭同意登報向李敖道歉 | 好 | 總運 | 65.7 ✓ | 65.7 | 65.7 | +0.01 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
 | 2004 | 當選立法委員 | 好 | 工作 | 86 ✓ | 86 | 86 | +0.01 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
-| 2005-09-19 | 展開「神州文化之旅」（香港、北京、上海） | 好 | 總運 | 79.3 ✓ | 79.3 | 79.3 | +0.04 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
-| 2017 | 診斷出腦腫瘤 | 壞 | 健康 | 65 | 65 | 65 | -0.55 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
-| 2017-05 | 放射治療後感染急性肺炎，一度病危 | 壞 | 健康 | 59.5 | 59.5 | 59.5 | -0.49 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
-| 2018-03-18 | 病逝臺北榮總 | 壞 | 健康 | 63.7 | 63.7 | 63.7 | -0.64 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
+| 2005-09-19 | 展開「神州文化之旅」（香港、北京、上海） | 好 | 總運 | 79.7 ✓ | 79.7 | 79.7 | +0.05 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
+| 2017 | 診斷出腦腫瘤 | 壞 | 健康 | 67 | 67 | 67 | -0.57 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
+| 2017-05 | 放射治療後感染急性肺炎，一度病危 | 壞 | 健康 | 60.5 | 60.5 | 60.5 | -0.51 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
+| 2018-03-18 | 病逝臺北榮總 | 壞 | 健康 | 64.3 | 64.3 | 64.3 | -0.64 | [1](https://zh.wikipedia.org/zh-tw/%E6%9D%8E%E6%95%96) |
 
 ### 李光耀（巳時）
 
@@ -328,36 +332,36 @@ Sam 的要求是「不要測外國人，不準，只用中國人」。上一版�
 |---|---|---|---|---|---|---|---|---|
 | 1950-09-30 | 與柯玉芝結婚 | 好 | 愛情 | 44 | 44 | 44 | -0.21 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
 | 1951-08-07 | 取得新加坡律師資格 | 好 | 工作 | 40.7 | 40.7 | 40.7 | -0.4 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
-| 1954-11-21 | 人民行動黨成立 | 好 | 工作 | 28.3 | 28.3 | 28.3 | -0.41 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
+| 1954-11-21 | 人民行動黨成立 | 好 | 工作 | 28.7 | 28.7 | 28.7 | -0.4 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
 | 1959-05-30 | 大選大勝，出任首任總理 | 好 | 工作 | 50.3 ✓ | 50.3 | 50.3 | -0.5 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
-| 1965-08-09 | 新加坡被迫脫離馬來西亞獨立 | 壞 | 總運 | 43.7 ✓ | 43.7 | 43.7 | -0.24 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
+| 1965-08-09 | 新加坡被迫脫離馬來西亞獨立 | 壞 | 總運 | 43.3 ✓ | 43.3 | 43.3 | -0.23 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
 | 1965-09-21 | 新加坡加入聯合國 | 好 | 工作 | 55.7 ✓ | 55.7 | 55.7 | -0.24 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
-| 1967-08-08 | 與四國共同創立東協 | 好 | 工作 | 44 | 44 | 44 | -0.41 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
-| 2008-09-13 | 因心房撲動入院治療 | 壞 | 健康 | 56.3 | 56.3 | 56.3 | -0.56 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
-| 2010-04-29 | 入選《時代》百大影響力人物 | 好 | 總運 | 34 | 34 | 34 | -0.21 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
-| 2010-10-02 | 妻子柯玉芝逝世 | 壞 | 家庭 | 52.3 | 52.3 | 52.3 | -0.52 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
+| 1967-08-08 | 與四國共同創立東協 | 好 | 工作 | 44.7 | 44.7 | 44.7 | -0.4 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
+| 2008-09-13 | 因心房撲動入院治療 | 壞 | 健康 | 56.7 | 56.7 | 56.7 | -0.57 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
+| 2010-04-29 | 入選《時代》百大影響力人物 | 好 | 總運 | 36.3 | 36.3 | 36.3 | -0.19 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
+| 2010-10-02 | 妻子柯玉芝逝世 | 壞 | 家庭 | 52 | 52 | 52 | -0.52 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
 | 2011-10-19 | 在華盛頓獲頒林肯獎章 | 好 | 總運 | 48 | 48 | 48 | -0.17 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
-| 2013-02-15 | 心律不整住院 | 壞 | 健康 | 48 ✓ | 48 | 48 | -0.06 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
-| 2015-02-05 | 因肺炎入加護病房 | 壞 | 健康 | 58.7 | 58.7 | 58.7 | -0.59 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
-| 2015-03-23 | 逝世，享壽 91 歲 | 壞 | 健康 | 43.3 ✓ | 43.3 | 43.3 | -0.43 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
+| 2013-02-15 | 心律不整住院 | 壞 | 健康 | 49 ✓ | 49 | 49 | -0.07 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
+| 2015-02-05 | 因肺炎入加護病房 | 壞 | 健康 | 58 | 58 | 58 | -0.58 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
+| 2015-03-23 | 逝世，享壽 91 歲 | 壞 | 健康 | 44 ✓ | 44 | 44 | -0.44 | [1](https://en.wikipedia.org/wiki/Lee_Kuan_Yew) |
 
 ### 姚明（戌時）
 
 | 日期 | 事件 | 好壞 | 類別 | 綜合 | 紫微 | 八字 | 吻合度 | 來源 |
 |---|---|---|---|---|---|---|---|---|
 | 2002-06-26 | 以選秀狀元被休士頓火箭選中 | 好 | 工作 | 39.7 | 39.7 | 39.7 | -0.45 | [1](https://en.wikipedia.org/wiki/Yao_Ming) [2](https://en.wikipedia.org/wiki/2002_NBA_draft) |
-| 2005-12-18 | 左腳大拇趾骨髓炎動手術 | 壞 | 健康 | 35.7 ✓ | 35.7 | 35.7 | -0.36 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
-| 2006-04-10 | 比賽中左腳骨折，報銷季末 | 壞 | 健康 | 23.3 ✓ | 23.3 | 23.3 | +0.07 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
+| 2005-12-18 | 左腳大拇趾骨髓炎動手術 | 壞 | 健康 | 34.3 ✓ | 34.3 | 34.3 | -0.34 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
+| 2006-04-10 | 比賽中左腳骨折，報銷季末 | 壞 | 健康 | 23.7 ✓ | 23.7 | 23.7 | +0.06 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
 | 2006-12-23 | 右膝骨折 | 壞 | 健康 | 39.3 ✓ | 39.3 | 39.3 | -0.09 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
 | 2007-08-06 | 與葉莉結婚 | 好 | 愛情 | 54.3 ✓ | 54.3 | 54.3 | -0.31 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
-| 2008-02-26 | 左腳疲勞性骨折，賽季報銷 | 壞 | 健康 | 30.3 ✓ | 30.3 | 30.3 | +0.02 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
+| 2008-02-26 | 左腳疲勞性骨折，賽季報銷 | 壞 | 健康 | 30 ✓ | 30 | 30 | +0.02 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
 | 2009-07-16 | 買下母隊上海大鯊魚 | 好 | 工作 | 62 ✓ | 62 | 62 | -0.07 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
-| 2010-05-21 | 女兒姚沁蕾在休士頓出生 | 好 | 家庭 | 45.7 | 45.7 | 45.7 | -0.27 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
-| 2010-12-16 | 左踝疲勞性骨折，賽季報銷 | 壞 | 健康 | 50 ✓ | 50 | 50 | -0.5 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
+| 2010-05-21 | 女兒姚沁蕾在休士頓出生 | 好 | 家庭 | 45.3 | 45.3 | 45.3 | -0.28 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
+| 2010-12-16 | 左踝疲勞性骨折，賽季報銷 | 壞 | 健康 | 50.7 | 50.7 | 50.7 | -0.51 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
 | 2011-07-20 | 宣布退役（傷病累積） | 壞 | 工作 | 34 ✓ | 34 | 34 | -0.14 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
 | 2013-03-03 | 出任全國政協委員 | 好 | 工作 | 54 ✓ | 54 | 54 | -0.46 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
 | 2016-09-09 | 入選奈史密斯籃球名人堂 | 好 | 總運 | 48.3 | 48.3 | 48.3 | -0.42 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
-| 2017-02-03 | 火箭隊退休 11 號球衣 | 好 | 總運 | 43.3 | 43.3 | 43.3 | -0.47 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
+| 2017-02-03 | 火箭隊退休 11 號球衣 | 好 | 總運 | 44 | 44 | 44 | -0.46 | [1](https://en.wikipedia.org/wiki/Yao_Ming) |
 
 ### 張德培（未時）
 
@@ -365,11 +369,11 @@ Sam 的要求是「不要測外國人，不準，只用中國人」。上一版�
 |---|---|---|---|---|---|---|---|---|
 | 1987-09-01 | 美網首輪獲勝，成為史上最年輕的主賽贏家（15 歲） | 好 | 工作 | 65.7 ✓ | 65.7 | 65.7 | -0.34 | [1](https://en.wikipedia.org/wiki/Michael_Chang) |
 | 1988 | 拿下首個巡迴賽單打冠軍（Transamerica Open） | 好 | 工作 | 53 ✓ | 53 | 53 | -0.47 | [1](https://en.wikipedia.org/wiki/Michael_Chang) |
-| 1989-06-05 | 法網十六強戰抽筋仍逆轉世界第一藍道 | 好 | 工作 | 50.7 ✓ | 50.7 | 50.7 | -0.49 | [1](https://en.wikipedia.org/wiki/Michael_Chang) |
-| 1989-06 | 奪下法網冠軍，史上最年輕大滿貫男單冠軍 | 好 | 工作 | 60 ✓ | 60 | 60 | -0.28 | [1](https://en.wikipedia.org/wiki/Michael_Chang) [2](https://en.wikipedia.org/wiki/1989_French_Open_%E2%80%93_Men%27s_singles) |
-| 1989-08 | 成為史上最年輕的世界前五 | 好 | 總運 | 64 ✓ | 64 | 64 | -0.36 | [1](https://en.wikipedia.org/wiki/Michael_Chang) |
+| 1989-06-05 | 法網十六強戰抽筋仍逆轉世界第一藍道 | 好 | 工作 | 51 ✓ | 51 | 51 | -0.49 | [1](https://en.wikipedia.org/wiki/Michael_Chang) |
+| 1989-06 | 奪下法網冠軍，史上最年輕大滿貫男單冠軍 | 好 | 工作 | 60.5 ✓ | 60.5 | 60.5 | -0.28 | [1](https://en.wikipedia.org/wiki/Michael_Chang) [2](https://en.wikipedia.org/wiki/1989_French_Open_%E2%80%93_Men%27s_singles) |
+| 1989-08 | 成為史上最年輕的世界前五 | 好 | 總運 | 65 ✓ | 65 | 65 | -0.35 | [1](https://en.wikipedia.org/wiki/Michael_Chang) |
 | 1990 | 在決賽擊敗澳洲，美國奪下台維斯盃 | 好 | 工作 | 47 | 47 | 47 | -0.53 | [1](https://en.wikipedia.org/wiki/Michael_Chang) [2](https://en.wikipedia.org/wiki/1990_Davis_Cup) |
-| 1991-12-14 | 大滿貫盃四強再度擊敗藍道 | 好 | 工作 | 62 ✓ | 62 | 62 | -0.18 | [1](https://en.wikipedia.org/wiki/Michael_Chang) |
+| 1991-12-14 | 大滿貫盃四強再度擊敗藍道 | 好 | 工作 | 62.7 ✓ | 62.7 | 62.7 | -0.17 | [1](https://en.wikipedia.org/wiki/Michael_Chang) |
 | 1992-09 | 美網四強輸給艾柏格，五小時二十六分鐘長戰 | 壞 | 工作 | 62 | 62 | 62 | -0.52 | [1](https://en.wikipedia.org/wiki/Michael_Chang) [2](https://en.wikipedia.org/wiki/1992_US_Open_%E2%80%93_Men%27s_singles) |
 | 1992 | 巴塞隆納奧運第二輪出局 | 壞 | 工作 | 71 | 71 | 71 | -0.61 | [1](https://en.wikipedia.org/wiki/Michael_Chang) |
 | 1995-06 | 法網決賽輸給穆斯特 | 壞 | 工作 | 47.5 ✓ | 47.5 | 47.5 | -0.47 | [1](https://en.wikipedia.org/wiki/Michael_Chang) [2](https://en.wikipedia.org/wiki/1995_French_Open_%E2%80%93_Men%27s_singles) |
@@ -388,12 +392,12 @@ Sam 的要求是「不要測外國人，不準，只用中國人」。上一版�
 | 2001-03 | 世錦賽冠軍 | 好 | 工作 | 39 | 39 | 39 | -0.51 | [1](https://en.wikipedia.org/wiki/Michelle_Kwan) [2](https://en.wikipedia.org/wiki/2001_World_Figure_Skating_Championships) |
 | 2002-02 | 鹽湖城冬奧銅牌 | 好 | 工作 | 30 | 30 | 30 | -0.5 | [1](https://en.wikipedia.org/wiki/Michelle_Kwan) |
 | 2003-03 | 世錦賽冠軍（第五次） | 好 | 工作 | 43 | 43 | 43 | -0.25 | [1](https://en.wikipedia.org/wiki/Michelle_Kwan) [2](https://en.wikipedia.org/wiki/2003_World_Figure_Skating_Championships) |
-| 2006-02-12 | 都靈冬奧前傷退，退出比賽 | 壞 | 工作 | 32.7 ✓ | 32.7 | 32.7 | -0.23 | [1](https://en.wikipedia.org/wiki/Michelle_Kwan) |
-| 2006-08 | 右髖關節鏡手術修補撕裂的關節唇 | 壞 | 健康 | 51 | 51 | 51 | -0.41 | [1](https://en.wikipedia.org/wiki/Michelle_Kwan) |
+| 2006-02-12 | 都靈冬奧前傷退，退出比賽 | 壞 | 工作 | 31.3 ✓ | 31.3 | 31.3 | -0.21 | [1](https://en.wikipedia.org/wiki/Michelle_Kwan) |
+| 2006-08 | 右髖關節鏡手術修補撕裂的關節唇 | 壞 | 健康 | 51.5 | 51.5 | 51.5 | -0.42 | [1](https://en.wikipedia.org/wiki/Michelle_Kwan) |
 | 2006-11-09 | 獲國務卿萊斯任命為公共外交大使 | 好 | 工作 | 33.3 | 33.3 | 33.3 | -0.38 | [1](https://en.wikipedia.org/wiki/Michelle_Kwan) |
-| 2009-06 | 丹佛大學畢業 | 好 | 工作 | 51 ✓ | 51 | 51 | -0.1 | [1](https://en.wikipedia.org/wiki/Michelle_Kwan) |
+| 2009-06 | 丹佛大學畢業 | 好 | 工作 | 50 | 50 | 50 | -0.11 | [1](https://en.wikipedia.org/wiki/Michelle_Kwan) |
 | 2013-01-19 | 與 Clay Pell 結婚 | 好 | 愛情 | 54 ✓ | 54 | 54 | -0.16 | [1](https://en.wikipedia.org/wiki/Michelle_Kwan) |
-| 2022-09-29 | 參議院通過任命為駐貝里斯大使 | 好 | 工作 | 31 | 31 | 31 | -0.54 | [1](https://en.wikipedia.org/wiki/Michelle_Kwan) |
+| 2022-09-29 | 參議院通過任命為駐貝里斯大使 | 好 | 工作 | 30.7 | 30.7 | 30.7 | -0.54 | [1](https://en.wikipedia.org/wiki/Michelle_Kwan) |
 | 2025-01-16 | 大使任期隨拜登政府結束 | 壞 | 工作 | 60 | 60 | 60 | -0.25 | [1](https://en.wikipedia.org/wiki/Michelle_Kwan) |
 
 ## 限制

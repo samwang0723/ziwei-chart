@@ -58,6 +58,9 @@ function LoadCard({ r, unit }: { r: FortuneResult; unit: string }) {
   return <div class={`loadcard${l.kind ? ` k-${l.kind === '高承重' ? 'bear' : 'wave'}` : ''}`}>
     <div class="ld-h">{l.kind && <span class="ld-badge">{l.kind}</span>}<span class="ld-axes">吉凶雙軸：吉（機會、成就）<b>{lv(l.g, l.gq)}</b>・凶（壓力、耗損）<b>{lv(l.x, l.xq)}</b></span></div>
     {l.kind && <p class="ld-t">{unit}{l.text!.replace(/^高承重：|^高波動：/, '屬於' + l.kind + '：')}</p>}
+    {(l.kind || l.notes?.length) && (l.good?.length || l.risk?.length) ? <p class="ld-areas">{l.good?.length ? <span>助力在<b>{l.good.join('、')}</b></span> : null}{l.risk?.length ? <span>風險在<b>{l.risk.join('、')}</b></span> : null}</p> : null}
+    {l.notes?.length ? <ul class="ld-notes">{l.notes.map((n) => <li key={n}>{n}</li>)}</ul> : null}
+    {l.floored && <p class="ld-floor">吉凶兩軸都高，總運不再被別類拖累，最低 40 分：這是壓力年，不是衰年。</p>}
   </div>;
 }
 

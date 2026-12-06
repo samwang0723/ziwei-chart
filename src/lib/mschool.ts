@@ -14,8 +14,10 @@ import { detectPatterns } from '../kb/patterns';
 import { fortune, ziweiDecades, palaceBaseItems, MAIN_CATS, type CatKey } from './fortune';
 import { laiyinIndex, stemFly } from './feixing';
 
-export interface MDocYear { year: number; age: number; text: string; key?: boolean; score: number; }
-export interface MDocDecade { no: number; gz: string; range: string; title: string; summary: string; score: number; years: MDocYear[]; /** 高承重／高波動 */ load?: string; }
+/** 吉凶並存的壓力年（高承重／高波動、權忌交戰、三疊四化）：好的一面、差的根源、實際體感、應對策略 */
+export interface MDocPressure { good: string; root: string; feel: string[]; plan: string; core: string; goodShort: string; riskShort: string; rule: string }
+export interface MDocYear { year: number; age: number; text: string; key?: boolean; score: number; pressure?: MDocPressure; }
+export interface MDocDecade { no: number; gz: string; range: string; title: string; summary: string; score: number; years: MDocYear[]; /** 高承重／高波動 */ load?: string; /** 本限兩個以上壓力年時的重點對照 */ contrast?: { year: number; gz: string; core: string; good: string; risk: string; rule: string }[]; }
 export interface MDocTurn { range: string; dalim: string; nature: string; stars: number; text: string; }
 export interface MDoc {
   lead: string[];
@@ -273,7 +275,9 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
       const tip = advice(key ? nat(yJi.at) : tot < 50 ? (worst ? catPalace(worst.key) : nat(yJi.at)) : nat(yLu.at), st, bad, seed);
       const ld = r.load?.kind;
       const tone = ld && !key ? (ld === '高承重' ? pick(['高承重之年（收穫大、擔子也重）', '責任與回報都加重的一年'], seed) : pick(['高波動之年', '起伏大、要穩住節奏的一年'], seed)) : key && tot >= 55 ? pick(['大方向順，但有一件事要穩住', '整體不差，重點在守住一處'], seed) : tot >= 70 ? pick(['順勢之年', '可以放手去做的一年'], seed) : tot <= 35 ? pick(['宜守之年', '凡事放慢的一年'], seed) : '';
-      years.push({ year: y, age, score: tot, key, same: sameAsDec, text: `${tone ? tone + '：' : ''}${parts.join('；')}。${tip}。` });
+      const pressure = pressureOf(r, st, seed);
+      const ptone = pressure ? pick(['吉凶並存、代價較高的壓力年', '不是衰年，是收穫與代價都大的一年', '好壞都放大的一年'], seed) : '';
+      years.push({ year: y, age, score: tot, key, same: sameAsDec, pressure, text: `${ptone ? ptone + '：' : tone ? tone + '：' : ''}${parts.join('；')}。${tip}。` });
     }
     // 本限最重要年份：疊忌年中分數最低的一年
     const keys = years.filter((x) => x.key);
@@ -285,7 +289,9 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
     const st0 = stageOf(Math.round((d.ages[0] + d.ages[1]) / 2));
     const theme = { kid: '打基礎、養習慣', school: '求學打底', teen: '升學與青春期', college: '求學與探索方向', young: '職場起步與成家', mid: '事業衝刺與累積', senior: '收成與傳承', old: '頤養天年' }[st0];
     const sum = `大限四化：${dFly.map((x) => `${x.star}${x.hua}`).join('、')}。限命在原局${dp.name}（${starTxt(dp)}），${dLu.star}祿入${P[dLu.at].name}、${dJi.star}忌入${P[dJi.at].name}${dJi.at === c.soulIndex ? '（忌入本命）' : dJi.at === opposite(c.soulIndex) ? '（忌沖本命）' : ''}。這十年重點在${theme}，${topic(P[dLu.at].name, st0)}是助力，${topic(P[dJi.at].name, st0)}是功課。${dp.stem === c.yearStem ? '大限宮干與生年天干相同，四化整組疊上生年四化（雙祿、雙權、雙科、雙忌），吉與凶都放大。' : ''}${[d.index === c.bodyIndex ? '身宮' : '', d.index === li ? '來因宮' : ''].filter(Boolean).length ? `大限命宮同時是${[d.index === c.bodyIndex ? '身宮' : '', d.index === li ? '來因宮' : ''].filter(Boolean).join('與')}，這十年的主題份量更重。` : ''}${dLoad === '高承重' ? '整體屬「高承重」：機會與成就大，壓力與耗損也大，不是衰運，是擔子重、收穫也大的十年。' : dLoad === '高波動' ? '整體屬「高波動」：吉凶都強、壓力略多，先守住健康、現金流與關係。' : ''}`;
-    decades.push({ no: di + 1, gz: d.gz, range: `${d.startYear}–${d.endYear}（${d.ages[0]}–${d.ages[1]}歲）`, title: `第${NUM[di]}大限：${d.gz}`, summary: sum, score: dr, years, load: dLoad });
+    const pys = years.filter((x) => x.pressure);
+    const contrast = pys.length >= 2 ? pys.map((x) => ({ year: x.year, gz: horoscope(c, `${x.year}-7-1`).yearly.stem + horoscope(c, `${x.year}-7-1`).yearly.branch, core: x.pressure!.core, good: x.pressure!.goodShort, risk: x.pressure!.riskShort, rule: x.pressure!.rule })) : undefined;
+    decades.push({ no: di + 1, gz: d.gz, range: `${d.startYear}–${d.endYear}（${d.ages[0]}–${d.ages[1]}歲）`, title: `第${NUM[di]}大限：${d.gz}`, summary: sum, score: dr, years, load: dLoad, contrast });
     const spread = Math.max(...scores) - Math.min(...scores);
     const first = scores.slice(0, 5).reduce((a, b) => a + b, 0) / 5, second = scores.slice(5).reduce((a, b) => a + b, 0) / Math.max(1, scores.length - 5);
     const nature = dr >= 65 ? (spread >= 40 ? '吉中帶波折' : '順遂期') : dr >= 55 ? (second > first + 8 ? '先難後易' : '穩中有進') : dr >= 45 ? (second > first + 8 ? '先難後易' : first > second + 8 ? '先易後難' : '起伏平穩') : dr >= 35 ? '吉凶參半、宜守' : '宜守之期';
@@ -319,6 +325,71 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
     disclaimer: '註：以上紫微斗數分析依三合、飛星、欽天四化與河洛的傳統規則由程式推演，僅供國學研究、自我探索與娛樂參考，切勿過度迷信；未來仍取決於教養、選擇與後天努力。',
   };
 }
+const YOUNG = new Set(['kid', 'school', 'teen', 'college']);
+/** 壓力年的四段文字（模板，依類別與年份變化用詞） */
+function pressureOf(r: ReturnType<typeof fortune>, st: Stage, seed: number): MDocPressure | undefined {
+  const l = r.load; if (!l) return undefined;
+  const notes = l.notes ?? [];
+  const clash = notes.find((n) => n.startsWith('權忌交戰')); const triple = notes.find((n) => n.startsWith('三疊')); const sha = notes.find((n) => n.startsWith('煞坐流命'));
+  if (!l.kind && !clash && !triple) return undefined;
+  const young = YOUNG.has(st);
+  const work = young ? '學業' : '事業';
+  const dyn = (k: CatKey, sign: 1 | -1) => (r.cats.find((x) => x.key === k)?.factors ?? []).filter((f) => !f.base && f.value * sign > 0);
+  const strip = (t: string) => t.replace(/^〔[^〕]+〕/, '').replace(/（[^）]*×[^）]*）/g, '').replace(/（底盤）/g, '');
+  const topF = (sign: 1 | -1) => MAIN_CATS.flatMap((k) => dyn(k, sign)).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).map((f) => strip(f.label)).filter((t, i, a) => a.indexOf(t) === i).slice(0, 2);
+  const small = st === 'kid' || st === 'school';
+  const catName = (k: string) => k === '工作' ? work : !young ? k : k === '愛情' ? (small ? '同儕相處' : '人際與感情') : k === '財運' ? (small ? '零用錢與物品' : '金錢管理') : k;
+  const goodAreas = (l.good ?? []).map(catName); const riskAreas = (l.risk ?? []).map(catName);
+  const gF = topF(1), xF = topF(-1);
+  const good = `${pick(['底氣仍在', '助力很實在', '收穫面大'], seed)}：${gF.join('、') || '吉化會照命宮三方'}${goodAreas.length ? `，${goodAreas.join('、')}${pick(['有拿得出手的成績', '的資源與機會都在', '仍然站得穩'], seed + 1)}` : ''}${triple ? (young ? '；流年、大限、生年同干，祿權科整組三疊，是能量最強、表現最亮眼的一年' : '；流年、大限、生年同干，祿權科整組三疊，是階段性的收割點') : ''}。`;
+  const rootBits: string[] = [];
+  if (clash) rootBits.push(clash.replace(/^權忌交戰：/, '權忌交戰——'));
+  const allLabels = r.cats.flatMap((c) => c.factors.map((f) => f.label)).join('｜');
+  const tj = allLabels.match(/(?:流年|大限)(\S{2})化忌落本命(\S{2})（三忌）/);
+  if (triple && (tj || /三忌/.test(allLabels))) rootBits.push(tj ? `${tj[1]}三忌落${tj[2]}：生年、大限、流年三層化忌疊在同一顆星，過去累積的壓力一次被引動` : '同一顆星三層化忌疊在一起，過去累積的壓力一次被引動');
+  if (sha) rootBits.push(`${sha.replace(/^煞坐流命：/, '').replace(/在流年命宮.*$/, '')}坐流年命宮，${pick(['應在健康與突發變動（急躁、發炎、外傷）', '主急躁、發炎或突如其來的變動'], seed)}`);
+  if (!rootBits.length || rootBits.length < 2) rootBits.push(...xF.slice(0, 2 - rootBits.length).map((t) => `${t}`));
+  const root = `${rootBits.join('；')}。`;
+  const FEEL: Record<string, string[]> = young ? {
+    工作: ['課業或師長要求變多，做得好也要應付額外的比較與評語'],
+    財運: ['零用錢、物品容易弄丟或多花，細節容易疏忽'],
+    健康: [sha ? '身體或情緒容易突然不舒服：急躁、發炎或跌撞' : '容易累、作息被打亂'],
+    愛情: [st === 'kid' || st === 'school' ? '和同學、玩伴容易較勁、鬧彆扭' : '同儕或感情裡容易較勁、比誰有道理'],
+    家庭: ['家中的變動或長輩的事會影響心情'],
+  } : {
+    工作: clash ? ['職場政治與口舌：容易遇到強勢對手、意見分歧，或有人在背後挑毛病', '明明事情做得好，還要花力氣應付是非'] : ['工作量與責任同時加重，節奏被別人的事打亂'],
+    財運: clash ? ['財務與合約摩擦：獎金分配、合作條款容易拉扯，或為了擺平麻煩多花一筆錢'] : ['進帳有、開銷也大，錢的進出變快'],
+    健康: [sha ? '身體或精神容易突然拉警報：急躁、發炎、外傷或過勞' : '體力透支、慢性疲勞容易浮現'],
+    愛情: ['關係裡容易較勁、比誰有道理，心累多於事情本身'],
+    家庭: ['家中事務或長輩、孩子的事牽動心力'],
+  };
+  const feel: string[] = [];
+  for (const k of (l.risk ?? [])) for (const t of FEEL[k] ?? []) if (feel.length < 3 && !feel.includes(t)) feel.push(t);
+  if (clash && !feel.some((t) => t.includes('口舌'))) feel.unshift(young ? '口舌與同儕摩擦多，容易覺得被誤解' : '職場政治與口舌是非多，容易覺得「做好事還要應付破事」');
+  if (sha && !feel.some((t) => t.includes('急躁'))) feel.push(young ? '脾氣容易急，生活環境也可能突然變動' : '脾氣容易急，環境也可能突然變動');
+  if (/陀羅/.test(r.cats.flatMap((c) => c.factors.map((f) => f.label)).join('')) && clash && !young) feel.push('心態內耗：煩躁感被拉長，容易反覆糾結');
+  if (!feel.length) feel.push(l.kind === '高波動' ? '事情多、變化快，壓力略多於助力' : '擔子重、收穫也大');
+  const PLAN: Record<string, string> = young ? {
+    工作: '用穩定的作息和讀書計畫應對，不跟人硬碰',
+    財運: '從小練習管理零用錢與自己的物品',
+    健康: '作息固定、注意跌撞與發炎，不舒服早點看醫生',
+    愛情: st === 'kid' || st === 'school' ? '多陪他把情緒說出來，教他用說的而不是用吵的' : '先處理情緒再講道理，少跟人硬碰',
+    家庭: '家裡有變動時多解釋、多陪伴',
+  } : {
+    工作: '多做事、少爭辯；遇到不合拍的人直接走制度流程',
+    財運: '重要決策與利益分配一律白紙黑字、留存紀錄，不做高風險豪賭',
+    健康: '提前安排健檢，作息與運動當成第一優先，別在這年硬扛新專案',
+    愛情: '多聽少辯，先處理情緒再談道理',
+    家庭: '家中大事提早商量、分工清楚',
+  };
+  const plans = [...new Set([...(clash ? ['工作', '財運'] : []), ...(l.risk ?? []), ...(triple ? ['健康'] : [])])].map((k) => PLAN[k]).filter(Boolean).slice(0, 3);
+  if (triple && !young) plans.push('把這一年當成交棒、減壓、落袋為安的年份');
+  const plan = `${plans.join('；')}。`;
+  const core = [triple ? '三疊四化' : '', clash ? '權忌交戰' : '', sha ? '煞坐流命' : '', l.kind ?? ''].filter(Boolean).join('、');
+  const rule = clash && triple ? '低調務實、提前降速' : clash ? (young ? '多聽少辯、不跟人硬碰' : pick(['低調務實、公事公辦、不打嘴仗', '多做少說、白紙黑字'], seed)) : triple ? (young ? '放慢節奏、顧好作息與身體' : pick(['提前降速、嚴守健康紅線、落袋為安', '見好就收、先顧身體'], seed)) : pick(['守住底線再談擴張', '先穩節奏、再求突破'], seed);
+  return { good, root, feel, plan, core, goodShort: (goodAreas.join('、') || gF[0] || '吉化會照') + (triple ? (young ? '、表現亮眼' : '、階段性收割') : ''), riskShort: (riskAreas.join('、') || xF[0] || '') + (clash ? (young ? '、口舌與同儕摩擦' : '、口舌與合約摩擦') : ''), rule };
+}
+
 function catPalace(k: CatKey): string {
   return ({ 總運: '命宮', 工作: '官祿', 財運: '財帛', 愛情: '夫妻', 健康: '疾厄', 家庭: '田宅', 人際: '僕役', 出行: '遷移', 父母: '父母', 子女: '子女' } as Record<string, string>)[k] ?? '命宮';
 }
@@ -333,7 +404,14 @@ export function mdocText(doc: MDoc): string {
   L.push('', '三、關鍵人生轉折點');
   for (const x of doc.turns) L.push(`・${x.range}｜${x.dalim}｜${x.nature}｜${'★'.repeat(x.stars)}${'☆'.repeat(5 - x.stars)}｜${x.text}`);
   L.push('', '四、前八大限逐年');
-  for (const d of doc.decades) { L.push(`${d.title}（${d.range}）${d.load ? `［${d.load}］` : ''}`, d.summary); for (const y of d.years) L.push(`・${y.year}（${y.age}歲）：${y.text}`); }
+  for (const d of doc.decades) {
+    L.push(`${d.title}（${d.range}）${d.load ? `［${d.load}］` : ''}`, d.summary);
+    for (const y of d.years) {
+      L.push(`・${y.year}（${y.age}歲）：${y.text}`);
+      if (y.pressure) L.push(`  好的一面：${y.pressure.good}`, `  差的根源：${y.pressure.root}`, `  實際體感：${y.pressure.feel.join('；')}。`, `  應對策略：${y.pressure.plan}`);
+    }
+    if (d.contrast) { L.push('  重點對照：'); for (const x of d.contrast) L.push(`  ${x.year}（${x.gz}）｜${x.core}｜好的面向：${x.good}｜風險點：${x.risk}｜避險：${x.rule}`); }
+  }
   L.push('', `給你的一句話：${doc.closing}`, doc.disclaimer);
   return L.join('\n');
 }

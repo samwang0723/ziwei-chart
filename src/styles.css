@@ -431,3 +431,12 @@ header.top .icon-btn:hover,header.top .icon-btn:focus-visible{background:rgba(25
 .loadcard .ld-t{margin:6px 0 0;line-height:1.7}
 .mdoc-load{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:12px;color:#fff;background:#b7791f;vertical-align:middle}.mdoc-load.wave{background:#9b2c2c}
 .mdoc-dech .mdoc-load{margin-left:4px;color:#fff;font-size:12px}
+
+.loadcard .ld-areas{margin:.35rem 0 0;font-size:.85rem;display:flex;gap:1rem;flex-wrap:wrap}
+.loadcard .ld-notes{margin:.35rem 0 0;padding-left:1.1rem;font-size:.82rem;color:var(--muted,#666)}
+.loadcard .ld-floor{margin:.35rem 0 0;font-size:.8rem;color:var(--muted,#666)}
+.mdoc-press{color:#333;margin:.4rem 0 .2rem;padding:.5rem .7rem;border-left:3px solid #d9a441;background:rgba(217,164,65,.08);border-radius:4px;font-size:.88rem}
+.mdoc-press dt{font-weight:600;margin-top:.25rem}
+.mdoc-press dd{margin:0 0 .15rem}
+.mdoc-press ul{margin:0;padding-left:1.1rem}
+.mdoc-contrast{list-style:none;margin-top:.5rem}

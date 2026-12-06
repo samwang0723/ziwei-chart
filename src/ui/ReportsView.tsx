@@ -99,7 +99,8 @@ function MDocView({ doc }: { doc: MDoc }) {
       {doc.decades.map((d) => <div key={d.no} class="mdoc-dec">
         <button class="mdoc-dech" onClick={() => setOpenDec(openDec === d.no ? null : d.no)}><b>{d.title}</b>{d.load && <span class={`mdoc-load${d.load === '高波動' ? ' wave' : ''}`}>{d.load}</span>}<span>{d.range}</span>{openDec === d.no ? <IconChevronLeft size={14} /> : <IconChevronRight size={14} />}</button>
         <p class="mdoc-decs">{d.summary}</p>
-        {<ul class={openDec === d.no || openDec === -1 ? 'mdoc-years' : 'mdoc-years mdoc-hide'}>{d.years.map((y) => <li key={y.year} class={y.key ? 'key' : ''}><b>{y.year}（{y.age}歲）</b>：{y.text}</li>)}</ul>}
+        {<ul class={openDec === d.no || openDec === -1 ? 'mdoc-years' : 'mdoc-years mdoc-hide'}>{d.years.map((y) => <li key={y.year} class={y.key ? 'key' : ''}><b>{y.year}（{y.age}歲）</b>：{y.text}{y.pressure && <dl class="mdoc-press"><dt>好的一面</dt><dd>{y.pressure.good}</dd><dt>差的根源</dt><dd>{y.pressure.root}</dd><dt>實際體感</dt><dd><ul>{y.pressure.feel.map((t) => <li key={t}>{t}</li>)}</ul></dd><dt>應對策略</dt><dd>{y.pressure.plan}</dd></dl>}</li>)}
+          {d.contrast && <li class="mdoc-contrast"><b>重點對照</b><div class="mdoc-tablewrap"><table class="mdoc-table"><thead><tr><th>年份</th><th>核心結構</th><th>好的面向</th><th>風險點</th><th>避險法則</th></tr></thead><tbody>{d.contrast.map((x) => <tr key={x.year}><td>{x.year}（{x.gz}）</td><td>{x.core}</td><td>{x.good}</td><td>{x.risk}</td><td>{x.rule}</td></tr>)}</tbody></table></div></li>}</ul>}
       </div>)}
       <button class="mdoc-all noprint" onClick={() => setOpenDec(openDec === -1 ? null : -1)}>{openDec === -1 ? '收合逐年' : '展開全部逐年'}</button>
     </section>

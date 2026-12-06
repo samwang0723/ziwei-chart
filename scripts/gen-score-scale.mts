@@ -70,7 +70,7 @@ if (process.env.MERGE) {
     const both = rs.filter((r) => r.v._G >= load[lv].g && r.v._X >= load[lv].x).length;
     console.log('load', lv, load[lv], 'both-high share', (both / rs.length).toFixed(3));
   }
-  writeFileSync('src/kb/scoreScale.json', JSON.stringify({ version: 7, seed: SEED, charts: N, generator: 'scripts/gen-score-scale.mts', samples: counts, kappa: best.k, stats, load }));
+  writeFileSync('src/kb/scoreScale.json', JSON.stringify({ version: 8, seed: SEED, charts: N, generator: 'scripts/gen-score-scale.mts', samples: counts, kappa: best.k, stats, load }));
 } else {
   const births = syntheticBirths(N, SEED);
   const out: Rec[] = [];
