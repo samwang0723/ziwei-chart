@@ -32,12 +32,14 @@ describe('六親（家庭）', () => {
       expect(bai(c.text), `${k} 白話`).toBeTruthy();
     }
   });
-  it('倍率 0 時扣分規則關閉，正面因子保留', () => {
-    setEngineParams({ lqBz: 0, lqZw: 0 });
+  it('倍率 0 時只關掉六親加重（煞忌交沖 ×、流羊陀沖六親宮）；化忌本身仍走落宮論事（T-16 合併）', () => {
+    setEngineParams({ lqZw: 0 });
     for (let y = 2020; y <= 2030; y++) {
       const r = fortune(zw, bz, 'year', { year: y }, ['家庭']).cats[0];
-      expect(r.factors.some((x) => /（六親）|剋|喪門|弔客/.test(x.label) && x.value < 0 && /六親|剋.*（|宮）/.test(x.label))).toBe(false);
+      expect(r.factors.some((x) => /沖入本命.*（六親）$/.test(x.label))).toBe(false);
+      for (const x of r.factors.filter((x) => /化忌.*（六親）$/.test(x.label))) expect(x.why).not.toMatch(/加重 ×/);
     }
+    resetEngineParams();
   });
   it('家庭分數有白話與提醒，且 2020–2035 至少出現一次六親因子', () => {
     let n = 0;

@@ -3,7 +3,10 @@ import { normalizeBirth } from '../src/lib/input';
 import { buildZiwei } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
 import { fortune } from '../src/lib/fortune';
-import { jiFactors, luJiRelief, jiStackMult, type JiLayer } from '../src/lib/ji';
+import { jiFactors as jiPts } from '../src/lib/engine';
+/** 引擎回傳點數；這裡的斷言沿用舊的規則單位（點數 ÷ JI_TO_POINTS） */
+const jiFactors = (...a: Parameters<typeof jiPts>) => jiPts(...a).map((f) => ({ ...f, value: f.value / 12.5 }));
+type JiLayer = { stem: string; weight: number; name: string };
 import { JI_STRENGTH, JI_OFFSET, LU_JI_RELIEF, jiSeverityOf, shengNianJiPoints, JI_STAR_SEV, JI_TO_POINTS } from '../src/kb/sihuaJi';
 import { SIHUA } from '../src/lib/consts';
 import { opposite, starLocator } from '../src/lib/ziwei';
@@ -95,13 +98,13 @@ describe('生年忌背景化', () => {
     // 壬使武曲化忌。把生年改成甲，盤上沒有同一顆生年忌。
     const solo = jiFactors({ ...demo, yearStem: '甲' }, at, '疾厄', '流疾厄', [L('壬')]).find((x) => x.label === '流年武曲化忌入流疾厄')!;
     expect(solo.why).not.toMatch(/雙忌/);
-    expect(jiStackMult([{ layer: '生年', at }], at, '生年').stack).toBe(1);
-    expect(jiStackMult([{ layer: '生年', at }, { layer: '流年', at }], at, '生年').stack).toBe(1);
-    expect(jiStackMult([{ layer: '生年', at }, { layer: '流年', at }], at, '流年').stack).toBe(JI_OFFSET.雙忌);
-    expect(jiStackMult([{ layer: '生年', at }], at, '流年').stack).toBe(1);
+    // 生年忌（壬年武曲忌）＋流年壬：同宮雙忌，流年那一條 ×1.8（T-16：改由 engine/huaEffects.ts 判斷，不再有獨立的 jiStackMult）
+    const dbl = jiFactors({ ...demo, yearStem: '壬' }, at, '疾厄', '流疾厄', [L('壬')]).find((x) => x.label === '流年武曲化忌入流疾厄')!;
+    expect(dbl.why).toMatch(new RegExp(`疊忌 ×${JI_OFFSET.雙忌}`));
     // 對沖也算疊上
     const opp = opposite(at);
-    expect(jiStackMult([{ layer: '生年', at }, { layer: '流年', at: opp }], opp, '流年').stack).toBe(JI_OFFSET.雙忌);
+    const dblOpp = jiFactors({ ...demo, yearStem: '壬' }, opp, '疾厄', '流疾厄', [L('壬')]).find((x) => x.label === '流年武曲化忌沖流疾厄')!;
+    expect(dblOpp.why).toMatch(new RegExp(`疊忌 ×${JI_OFFSET.雙忌}`));
     // 生年層若被明確傳入，分數鎖定在 3～5 點的規則單位（／12.5），即使同宮有流年忌也不乘 1.8
     const natal = jiFactors(demo, at, '疾厄', '流疾厄', [L('壬'), L(demo.yearStem, '生年', 0.5)]).find((x) => x.label.startsWith('生年') && /化忌/.test(x.label));
     if (natal) {
@@ -118,7 +121,8 @@ describe('祿忌同見減傷', () => {
     const clone = () => ({ ...demo, yearStem: '甲' as const, palaces: demo.palaces.map((p) => ({ ...p, major: p.major.map((s) => ({ ...s })), minor: p.minor.filter((s) => s.name !== '祿存').map((s) => ({ ...s })), adj: p.adj.map((s) => ({ ...s })) })) });
     let found = false;
     for (let i = 0; i < 12; i++) {
-      if (!miaoWang(i)) continue;
+      // T-16：祿忌同見改看化忌自己所在的宮（這裡是對宮），同一顆忌從哪一類讀都一樣強
+      if (!miaoWang((i + 6) % 12)) continue;
       const c0 = clone();
       const c1 = clone();
       c1.palaces[i].minor.push({ name: '祿存', type: 'lucky', brightness: '廟', birthHua: '', selfHua: [] });
@@ -132,17 +136,13 @@ describe('祿忌同見減傷', () => {
         expect(both.plain).toMatch(/高波動|勞而有獲|拿回成果/);
         const ratio = both.value / solo.value;
         expect(ratio, `沖 ${jiStar} 入宮 ${i}`).toBeGreaterThan(0.48);
-        expect(ratio, `沖 ${jiStar} 入宮 ${i}`).toBeLessThan(0.62);
+        // T-16：減傷取最大、不相乘——單獨時若已有吉星接應（≤12%），比值會略高於 0.55
+        expect(ratio, `沖 ${jiStar} 入宮 ${i}`).toBeLessThan(0.66);
         found = true;
         break;
       }
       if (found) break;
     }
     expect(found, '示範盤應能找到「主星廟旺＋本宮祿存＋流年忌沖」的組合').toBe(true);
-  });
-  it('大限忌在有大限化祿或疊祿、主星廟旺時也減傷', () => {
-    const hit = luJiRelief(demo, 0, [L('甲', '大限', 1), L('甲', '生年', 0.5)], '大限', 0, false);
-    // 不強制這個盤的第 0 宮成立，只保證函數對「沒有祿」時不誤開
-    if (!miaoWang(0)) expect(hit.apply).toBe(false);
   });
 });

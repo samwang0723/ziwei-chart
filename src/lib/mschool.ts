@@ -12,7 +12,7 @@ import { FLY_MEANING } from '../kb/palaces';
 import { JI_STAR_FLAVOR } from '../kb/sihuaJi';
 import { detectPatterns } from '../kb/patterns';
 import { fortune, ziweiDecades, palaceBaseItems, MAIN_CATS, type CatKey } from './fortune';
-import { laiyinIndex, stemFly } from './feixing';
+import { laiyinIndex, stemFly } from './engine';
 
 /** 吉凶並存的壓力年（高承重／高波動、權忌交戰、三疊四化）：好的一面、差的根源、實際體感、應對策略 */
 export interface MDocPressure { good: string; root: string; feel: string[]; plan: string; core: string; goodShort: string; riskShort: string; rule: string }

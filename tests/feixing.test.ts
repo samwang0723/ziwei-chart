@@ -3,7 +3,8 @@ import { normalizeBirth } from '../src/lib/input';
 import { buildZiwei, opposite } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
 import { SIHUA, HUA } from '../src/lib/consts';
-import { laiyinIndex, natalFeixing, movingFeixing, dieGongFactors, FX, stemFly } from '../src/lib/feixing';
+import { laiyinIndex, natalFeixing, movingFeixing, dieGong, stemFly, makeFrame, CFG } from '../src/lib/engine';
+const FX = { cap: CFG.saturation.feixing };
 import { fortune } from '../src/lib/fortune';
 import { buildMDoc, mdocText } from '../src/lib/mschool';
 
@@ -35,7 +36,7 @@ describe('飛星、欽天、河洛因子', () => {
   });
   it('每宮的飛星修正合計不超過上限，且都有白話與算法', () => {
     for (let i = 0; i < 12; i++) {
-      const f = natalFeixing(c, i, c.palaces[i].name);
+      const f = natalFeixing(c, i);
       expect(Math.abs(f.reduce((a, b) => a + b.value, 0))).toBeLessThanOrEqual(FX.cap + 1e-6);
       for (const x of f) { expect(x.plain).toMatch(/^〔(飛星|欽天)〕/); expect(x.why).toMatch(/算法：/); expect(x.base).toBe(true); }
     }
@@ -44,7 +45,7 @@ describe('飛星、欽天、河洛因子', () => {
     let out = 0, inn = 0;
     for (const y of [1980, 1985, 1990, 1995, 2000, 2005]) {
       const x = mk(y, 6, 10, 8, 0, '男').c;
-      for (let i = 0; i < 12; i++) for (const f of natalFeixing(x, i, x.palaces[i].name)) {
+      for (let i = 0; i < 12; i++) for (const f of natalFeixing(x, i)) {
         if (/離心/.test(f.label)) { expect(f.value).toBeLessThan(0); out++; }
         if (/向心化祿/.test(f.label)) { expect(f.value).toBeGreaterThan(0); inn++; }
       }
@@ -55,18 +56,20 @@ describe('飛星、欽天、河洛因子', () => {
     const lu = stemFly(c, '甲').find((x) => x.hua === '祿')!;
     const ji = stemFly(c, c.palaces[lu.at].stem).find((x) => x.hua === '忌')!;
     if (ji.at !== lu.at) {
-      const into = movingFeixing(c, ji.at, '流X', [{ stem: '甲', weight: 1, name: '流年' }], c.soulIndex).find((f) => /祿隨忌走入/.test(f.label));
+      const into = movingFeixing(makeFrame(c, [{ stem: '甲', weight: 1, name: '流年' }], c.soulIndex), ji.at, '流X').find((f) => /祿隨忌走入/.test(f.label));
       expect(into?.value).toBeGreaterThan(0);
-      const out = movingFeixing(c, lu.at, '流Y', [{ stem: '甲', weight: 1, name: '流年' }], c.soulIndex).find((f) => /隨忌走出/.test(f.label));
+      const out = movingFeixing(makeFrame(c, [{ stem: '甲', weight: 1, name: '流年' }], c.soulIndex), lu.at, '流Y').find((f) => /隨忌走出/.test(f.label));
       expect(out?.value).toBeLessThan(0);
     }
   });
-  it('河洛疊宮：本期化忌入上一層命宮扣分、化祿入加分', () => {
+  it('河洛疊宮：本期化忌入上一層命宮扣分、化祿入加分；上一層命宮正是本期命宮時不重算（T-16）', () => {
     for (const stem of Object.keys(SIHUA)) {
       const fl = stemFly(c, stem);
       const ji = fl.find((x) => x.hua === '忌')!, lu = fl.find((x) => x.hua === '祿')!;
-      expect(dieGongFactors(c, stem, '流年', ji.at, '大限命宮').some((f) => /化忌入大限命宮/.test(f.label) && f.value < 0)).toBe(true);
-      expect(dieGongFactors(c, stem, '流年', lu.at, '大限命宮').some((f) => /化祿入大限命宮/.test(f.label) && f.value > 0)).toBe(true);
+      const fr = (um: number) => makeFrame(c, [{ stem, weight: 1, name: '流年' }], (um + 1) % 12, { upperMing: um });
+      expect(dieGong(fr(ji.at)).some((f) => /化忌入大限命宮/.test(f.label) && f.value < 0)).toBe(true);
+      expect(dieGong(fr(lu.at)).some((f) => /化祿入大限命宮/.test(f.label) && f.value > 0)).toBe(true);
+      expect(dieGong(makeFrame(c, [{ stem, weight: 1, name: '流年' }], ji.at, { upperMing: ji.at }))).toEqual([]);
     }
   });
   it('年運總運帶疊宮因子；化忌修正（T-13）仍在', () => {

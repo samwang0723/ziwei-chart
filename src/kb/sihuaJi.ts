@@ -14,23 +14,19 @@
  *   負面部分再依序 × (1 − 祿權科／吉星接應) × (1 + 煞星同宮) × 雙忌係數，最後 × 層級權重。
  */
 import type { Cite } from '../lib/analysis/types';
-import JI_SEV from './jiSeverity.json';
+import ENG from './engine.json';
+/** 數字一律來自 src/kb/engine.json 的 ji 區塊；這個檔只放文字、白話與引文。 */
+const JC = (ENG as any).ji;
 
 export type JiStarSev = { severity: number; meaning: string };
-export const JI_TO_POINTS = 12.5;
-export const LU_JI_RELIEF = JI_SEV.luJiRelief as number;
-export const JI_SHENG = JI_SEV.shengNian as { min: number; max: number; base: number };
-export const JI_STAR_SEV = JI_SEV.stars as Record<string, JiStarSev>;
+export const JI_TO_POINTS: number = JC.toPoints;
+/** 祿忌同見：化忌扣分乘上的倍數（＝1 − 減傷比例） */
+export const LU_JI_RELIEF: number = +(1 - JC.relief.祿忌同見).toFixed(3);
+export const JI_SHENG = (ENG as any).base.birthJi as { min: number; max: number; base: number };
+export const JI_STAR_SEV = JC.stars as Record<string, JiStarSev>;
 
-export function jiSeverityOf(star: string): JiStarSev {
-  return JI_STAR_SEV[star] ?? { severity: 0.85, meaning: '執著與在意' };
-}
-
-/** 單獨的生年化忌（底盤）點數：只扣 3～5 分，依星性嚴重度伸縮。 */
-export function shengNianJiPoints(star: string): number {
-  const pts = JI_SHENG.base * jiSeverityOf(star).severity;
-  return -Math.max(JI_SHENG.min, Math.min(JI_SHENG.max, +pts.toFixed(2)));
-}
+/** 規則本體在 src/lib/engine/palaceBase.ts（每條規則只在一處）；這裡只轉出給舊的呼叫端。 */
+export { jiSeverityOf, shengNianJiPoints } from '../lib/engine/palaceBase';
 
 export type JiTone = 'invest' | 'save' | 'pressure';
 
@@ -54,82 +50,82 @@ export interface JiPalaceRule {
 }
 
 export const JI_PALACE: Record<string, JiPalaceRule> = {
-  命宮: { in: -1.6, eff: 0.2, chong: -1.8, tone: 'pressure', topic: '自己的步調',
+  命宮: { ...JC.palace.命宮, tone: 'pressure', topic: '自己的步調',
     inText: '責任感和自我要求變重，容易給自己壓力、想太多，壓力偏向『自己扛』，留意別鑽牛角尖',
     chongText: '忌落在對宮、沖到自己，外面的變動與要求會直接衝著你來，節奏容易被打亂，需要回應',
     inSnip: { caution: '給自己的壓力偏大，容易想太多', tip: '把標準寫下來，做到七成就先放行' },
     chongSnip: { caution: '外界的變動會直接衝著你來，節奏容易被打亂', tip: '先穩住自己的作息與底線，再回應外面的事' } },
-  兄弟: { in: -1.2, eff: 0.2, chong: -1.2, tone: 'pressure', topic: '手足與同輩',
+  兄弟: { ...JC.palace.兄弟, tone: 'pressure', topic: '手足與同輩',
     inText: '對手足、同輩或手頭週轉特別在意，往來上容易計較，多半是『在乎』而不是『有事』',
     chongText: '忌沖手足、同輩或週轉位，現金與人情往來有波動，借貸與合夥要特別小心',
     inSnip: { caution: '對手足、同輩的往來比較在意，容易計較', tip: '金錢往來寫清楚，避免事後尷尬' },
     chongSnip: { caution: '同輩或週轉上有波動', tip: '借貸、合夥先把條件寫下來' } },
-  夫妻: { in: -1.6, eff: 0.2, chong: -2.2, tone: 'pressure', topic: '感情與合作關係',
+  夫妻: { ...JC.palace.夫妻, tone: 'pressure', topic: '感情與合作關係',
     inText: '對感情或伴侶特別在意、容易想太多放不下，這是『在乎』多於『出事』，多溝通就不會變成心結',
     chongText: '忌沖夫妻位，感情或合作關係容易起波動、有外力介入，話要說清楚再做決定',
     inSnip: { caution: '對感情特別在意，容易想太多', tip: '想到什麼就直接問，不要自己猜' },
     chongSnip: { caution: '感情或合作關係容易有波動', tip: '重要決定前先把話說清楚' } },
-  子女: { in: -1.2, eff: 0.2, chong: -1.4, tone: 'pressure', topic: '晚輩、合夥與創作',
+  子女: { ...JC.palace.子女, tone: 'pressure', topic: '晚輩、合夥與創作',
     inText: '對晚輩、合夥人或自己的創作特別放不下，付出多、期待也高，容易操心',
     chongText: '忌沖子女位，晚輩、合夥或投資上有變數，不宜草率承諾',
     inSnip: { caution: '對晚輩或合夥的事特別操心', tip: '期待講清楚，剩下的放手讓對方做' },
     chongSnip: { caution: '晚輩、合夥或投資上有變數', tip: '不急著承諾，先觀察一輪' } },
-  財帛: { in: -0.9, eff: 0.7, chong: -2.6, tone: 'save', topic: '錢財進出',
+  財帛: { ...JC.palace.財帛, tone: 'save', topic: '錢財進出',
     inText: '對錢特別在意，偏向守住、存下來（飛星派說忌為收藏），但也容易患得患失、花錢前想很多',
     chongText: '忌落對宮、沖到財帛，進出容易不穩，有意外支出或週轉壓力，大額投資先緩一緩',
     inSnip: { good: '守得住錢，存得下來', caution: '容易患得患失，花錢前想很多', tip: '固定撥一筆存起來，其餘放心用' },
     chongSnip: { caution: '進出不穩，要防意外支出與週轉壓力', tip: '大額投資或借貸先緩一緩，留好備用金' } },
-  疾厄: { in: -2.0, eff: 0.1, chong: -2.0, tone: 'pressure', topic: '身體與作息',
+  疾厄: { ...JC.palace.疾厄, tone: 'pressure', topic: '身體與作息',
     inText: '身體與作息要多留意，累積的小毛病別再拖，這是提醒不是判決',
     chongText: '忌沖疾厄，身體容易有突發狀況，不舒服別硬撐',
     inSnip: { caution: '身體與作息要多留意，小毛病別拖', tip: '安排一次健康檢查，作息固定' },
     chongSnip: { caution: '身體容易有突發狀況，不舒服別硬撐', tip: '有症狀就看醫生，別拖到忙完再說' } },
-  遷移: { in: -1.4, eff: 0.2, chong: -2.4, tone: 'pressure', topic: '外出與外在環境',
+  遷移: { ...JC.palace.遷移, tone: 'pressure', topic: '外出與外在環境',
     inText: '在外頭的人際與環境讓你比較在意，出門辦事要多留意細節與安全',
     chongText: '忌沖遷移，外出、搬動或在外的人際較有波折，行程要留緩衝',
     inSnip: { caution: '在外頭的人際與環境讓你比較費心', tip: '出門行程留緩衝，重要事先確認' },
     chongSnip: { caution: '外出、搬動或在外的人際較有波折', tip: '行程多留緩衝，重要約定再確認一次' } },
-  僕役: { in: -1.4, eff: 0.2, chong: -1.6, tone: 'pressure', topic: '朋友與同事',
+  僕役: { ...JC.palace.僕役, tone: 'pressure', topic: '朋友與同事',
     inText: '對朋友、同事的往來特別在意，容易計較或失望，期待別放太高',
     chongText: '忌沖僕役位，人際往來有是非或被人牽連，少參與口舌',
     inSnip: { caution: '對朋友、同事的往來比較計較', tip: '期待放低一點，需要時直接開口' },
     chongSnip: { caution: '人際往來有是非或被人牽連', tip: '少參與口舌，保持距離' } },
-  官祿: { in: -1.0, eff: 0.55, chong: -2.6, tone: 'invest', topic: '工作與事業',
+  官祿: { ...JC.palace.官祿, tone: 'invest', topic: '工作與事業',
     inText: '對工作特別放不下、想做出成績，壓力來自自我要求，不一定是壞事',
     chongText: '忌落對宮、沖到工作，外來的變動比較需要提防，例如組織調整、客戶或景氣變化，先備好備案',
     inSnip: { good: '對工作特別投入，想做出成績，有衝勁', caution: '壓力多半來自自我要求，別把標準拉太高', tip: '把目標拆成幾個小里程碑，做出成績就先肯定自己' },
     chongSnip: { caution: '工作上有外來的變動，例如組織調整、客戶或景氣變化', tip: '先備好備案，重要決定別在壓力最大時下' } },
-  田宅: { in: -0.8, eff: 0.7, chong: -2.0, tone: 'save', topic: '家與資產',
+  田宅: { ...JC.palace.田宅, tone: 'save', topic: '家與資產',
     inText: '對家、房產和手上的資產特別在意，偏向守成與收藏，要動用時會猶豫',
     chongText: '忌沖田宅，住處、資產或家務有變動與破耗的可能，帳目與合約先看清楚',
     inSnip: { good: '資產守得住，偏向守成', caution: '想調整資產時容易猶豫', tip: '重大買賣前把預算與底線寫清楚' },
     chongSnip: { caution: '住處、資產或家務有變動與破耗的可能', tip: '帳目與合約逐條看清楚再簽' } },
-  福德: { in: -1.4, eff: 0.3, chong: -1.8, tone: 'pressure', topic: '心情與享受',
+  福德: { ...JC.palace.福德, tone: 'pressure', topic: '心情與享受',
     inText: '心裡掛念的事比較多、放不下，容易失眠或自尋煩惱，要學會放鬆',
     chongText: '忌沖福德，心神不寧、享受變少，作息與情緒要照顧',
     inSnip: { caution: '心裡掛念的事多，容易失眠或自尋煩惱', tip: '固定留一段不處理事情的時間' },
     chongSnip: { caution: '心神不寧、享受變少', tip: '先把作息和情緒顧好' } },
-  父母: { in: -1.2, eff: 0.2, chong: -1.6, tone: 'pressure', topic: '長輩、上司與文書',
+  父母: { ...JC.palace.父母, tone: 'pressure', topic: '長輩、上司與文書',
     inText: '對長輩、上司、文書或證件特別在意，凡事多確認一遍',
     chongText: '忌沖父母位，與長輩、上司或文書方面可能有誤會，證件合約要核對',
     inSnip: { caution: '對長輩、上司或文書特別在意', tip: '證件、合約、公文多核對一遍' },
     chongSnip: { caution: '與長輩、上司或文書可能有誤會', tip: '證件合約核對清楚，溝通用書面留底' } },
 };
 
-/** 星曜廟旺利平陷對化忌力度的倍率：見 src/kb/jiSeverity.json（廟 ×0.7、旺 ×0.8、得／利 ×0.9、平 ×1、陷 ×1.15） */
-export const JI_STRENGTH: Record<string, number> = { ...(JI_SEV.brightness as Record<string, number>), '': 1 };
-export const JI_MULT_MIN = 0.4;
-export const JI_MULT_MAX = 1.6;
+/** 星曜廟旺利平陷對化忌力度的倍率（engine.json ji.brightness） */
+export const JI_STRENGTH: Record<string, number> = { ...(JC.brightness as Record<string, number>), '': 1 };
+export const JI_MULT_MIN: number = JC.multMin;
+export const JI_MULT_MAX: number = JC.multMax;
 
 /** 各層級化忌的權重：生年是背景、大限中等、流年最強、流月較小 */
-export const JI_LAYER = { 生年: 0.25, 大限: 0.55, 流年主: 1, 流年上層: 0.6, 流月主: 0.85, 流月上層: 0.5, 流日: 0.75 } as const;
+export const JI_LAYER = JC.layer as { 生年: number; 大限: number; 流年主: number; 流年上層: number; 流月主: number; 流月上層: number; 流日: number };
 
 /** 接應與疊加 */
-export const JI_OFFSET = { 祿同宮: 0.35, 權同宮: 0.2, 科同宮: 0.1, 吉星每顆: 0.04, 吉星上限: 0.12, 總上限: 0.5, 煞星每顆: 0.12, 煞星上限: 0.36, 雙忌: 1.8, 三忌以上: 2.2, 祿忌同見: 0.55 } as const;
+export const JI_OFFSET = { 祿同宮: JC.relief.祿同宮, 權同宮: JC.relief.權同宮, 科同宮: JC.relief.科同宮, 吉星每顆: JC.relief.吉星每顆, 吉星上限: JC.relief.吉星上限, 總上限: JC.relief.同宮上限, 煞星每顆: JC.sha.each, 煞星上限: JC.sha.cap, 雙忌: JC.stack.雙忌, 三忌以上: JC.stack.三忌, 祿忌同見: LU_JI_RELIEF, 權忌交戰: JC.relief.權忌交戰 } as const;
 /** 自化忌：消散、虎頭蛇尾，只給很輕的權重 */
 export const JI_SELF = -0.3;
 /** 會（三合）係數 */
-export const JI_HUI = 0.3;
+export const JI_HUI: number = JC.hui;
 /** 忌對照的吉星（祿存也算助力） */
 export const JI_GOOD_STARS = ['左輔', '右弼', '文昌', '文曲', '天魁', '天鉞', '祿存'];
 
@@ -177,10 +173,10 @@ export const JI_STAR_FLAVOR: Record<string, string> = {
 /** 文件化規則表：About 頁與 README 用 */
 export const JI_MODEL_DOC: { title: string; text: string }[] = [
   { title: '入與沖分開算', text: '化忌落在本宮（入）多半是在意、投入、放不下，罰分輕，在官祿、財帛、田宅甚至會有『投入／收藏』的加分；忌落在對宮、沖到本宮（沖）才是破耗與波動的主要來源，扣分最重。每個宮位各有自己的入、投入、沖係數。' },
-  { title: '星曜強弱', text: '依 iztro 的廟旺得利平不陷，再依 src/kb/jiSeverity.json：廟 ×0.7、旺 ×0.8、得／利 ×0.9、平 ×1、不 ×1.1、陷 ×1.15。《紫微斗數全書》說『忌星入廟反爲佳』『忌星落陷在閒宮』，就是這個方向。因子說明會寫出星性，以及影響較輕或較大。' },
-  { title: '化忌星性分級', text: '十四主星加上文昌、文曲各有嚴重度乘數（src/kb/jiSeverity.json）。重的約 1.0～1.1：廉貞（是非／情緒／法規）、武曲（財務緊縮）、太陽；輕的約 0.6～0.7：貪狼（慾望／情感落空）、文昌與文曲（文書細節出錯）；其餘如太陰、巨門、天同、天機依三合常用說法介於兩者之間。再乘廟旺係數。' },
+  { title: '星曜強弱', text: '依 iztro 的廟旺得利平不陷，再依 src/kb/engine.json 的 ji.brightness：廟 ×0.7、旺 ×0.8、得／利 ×0.9、平 ×1、不 ×1.1、陷 ×1.15。《紫微斗數全書》說『忌星入廟反爲佳』『忌星落陷在閒宮』，就是這個方向。因子說明會寫出星性，以及影響較輕或較大。' },
+  { title: '化忌星性分級', text: '十四主星加上文昌、文曲各有嚴重度乘數（src/kb/engine.json 的 ji.stars）。重的約 1.0～1.1：廉貞（是非／情緒／法規）、武曲（財務緊縮）、太陽；輕的約 0.6～0.7：貪狼（慾望／情感落空）、文昌與文曲（文書細節出錯）；其餘如太陰、巨門、天同、天機依三合常用說法介於兩者之間。再乘廟旺係數。' },
   { title: '星曜特例', text: '太陽在寅卯辰巳午、太陰在酉戌亥子化忌，古書以『爲福論』，再 ×0.8；日月陷地 ×1.15（『主大凶』）；太陰另按日生夜生微調。巨門與廟旺太陽同宮 ×0.85（『會太陽則吉凶相半』），子午的石中隱玉格遇煞忌受損 ×1.15。武曲化忌遇擎羊同宮 ×1.2，再見劫煞 ×1.4（對應『武曲劫殺會擎羊因財持刀』，不遇煞則偏向事業與財務上的自我要求）。貪狼在辰戌丑未 ×0.9，陷地 ×1.1（『貪狼破軍居陷地，遇吉化忌終不利』）。廉貞在亥 ×0.7。' },
-  { title: '祿忌同宮、祿忌同見與雙忌', text: '同宮有化祿負面部分減 35%，化權減 20%，化科減 10%，吉星每顆減 4%（上限 12%），總減幅上限 50%。若祿權與忌同宮又見羊陀火鈴空劫，古書說『作事進退，橫發橫破』，不給減免，改註『有得有失』。同宮煞星每顆負面加 12%（上限 36%）。另有「祿忌同見」（現代規則名，不是古籍原詞）：本宮或三方四正見疊祿、大限化祿，或流年化祿／祿存，且本宮主星廟或旺時，流年、流月化忌的扣分再打 0.55 折，標成『祿忌交戰／帶祿見忌：過程煩、節奏被打亂，但能拿回成果』（高波動／勞而有獲）。大限忌在有疊祿或大限化祿時同樣打 0.55 折。這條與同宮化祿 35% 不重疊計算。雙忌、疊忌的 ×1.8（三忌以上 ×2.2）只加在大限、流年、流月、流日上，而且要有大限忌或流年忌（或流月忌）落到同一宮，或對沖到已有忌的宮；單獨的生年忌不加這個倍數。' },
-  { title: '層級權重與生年忌背景化', text: '流年忌 ×1（流年最強）、大限忌 ×0.55；看流月時流月 ×0.85、上層流年 ×0.5。單獨的生年化忌改為底盤常駐的執念與在意，依星性扣 3～5 點（見 jiSeverity.json），不再用 −10，也不當成突發災難。唯有被大限忌或流年忌疊上或對沖、形成雙忌時，才對大限／流年（流月）那一條套用加重倍數。十年運不把各年的流年忌疊在一起：每年的忌已經算進當年的分數，十年分數是各年分數的平均，因子清單改以『某某年』標籤分年列出。' },
+  { title: '祿忌同宮、祿忌同見與雙忌', text: '同宮有化祿負面部分減 35%，化權減 20%，化科減 10%，吉星每顆減 4%（上限 12%），總減幅上限 50%。若祿權與忌同宮又見羊陀火鈴空劫，古書說『作事進退，橫發橫破』，不給減免，改註『有得有失』。同宮煞星每顆負面加 12%（上限 36%）。另有「祿忌同見」（現代規則名，不是古籍原詞）：本宮或三方四正見疊祿、大限化祿，或流年化祿／祿存，且本宮主星廟或旺時，流年、流月化忌的扣分再打 0.55 折，標成『祿忌交戰／帶祿見忌：過程煩、節奏被打亂，但能拿回成果』（高波動／勞而有獲）。大限忌在有疊祿或大限化祿時同樣打 0.55 折。同宮接應、祿忌同見與權忌交戰（化忌落進疊權宮，減 50%，減掉的部分改計工作與人際的摩擦）三種減傷只取最大的一項，不連乘；判斷都看這顆忌自己落的宮。雙忌、疊忌的 ×1.8（三忌以上 ×2.2）只加在大限、流年、流月、流日上，而且要有大限忌或流年忌（或流月忌）落到同一宮，或對沖到已有忌的宮；單獨的生年忌不加這個倍數。' },
+  { title: '層級權重與生年忌背景化', text: '流年忌 ×1（流年最強）、大限忌 ×0.55；看流月時流月 ×0.85、上層流年 ×0.5。單獨的生年化忌改為底盤常駐的執念與在意，依星性扣 3～5 點（見 engine.json 的 base.birthJi），不再用 −10，也不當成突發災難。唯有被大限忌或流年忌疊上或對沖、形成雙忌時，才對大限／流年（流月）那一條套用加重倍數。十年運不把各年的流年忌疊在一起：每年的忌已經算進當年的分數，十年分數＝大限結構與各年平均各一半（各年已含的大限四化扣掉，不重複計），各年主要因子以『某某年』標籤列出。' },
   { title: '自化忌', text: '宮干使本宮星曜自化忌，視為消散、虎頭蛇尾，只扣 0.3。' },
 ];

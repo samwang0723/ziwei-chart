@@ -32,13 +32,14 @@ describe('確定的喜忌驅動', () => {
 });
 
 describe('能量正／負／混合分類', () => {
-  it('沒有確定驅動時，即使 7:3、2:8 也是黃，並標比例', () => {
+  it('沒有確定驅動時，即使 7:3、2:8 也是黃，方向寫「略偏吉／略偏凶／吉凶參半」', () => {
     expect(energyLabel(7, 3).tone).toBe('mix');
-    expect(energyLabel(7, 3).label).toBe('7:3');
+    expect(energyLabel(7, 3).label).toBe('起伏大・略偏吉');
     expect(energyLabel(2, 8).tone).toBe('mix');
-    expect(energyLabel(2, 8).label).toBe('2:8');
+    expect(energyLabel(2, 8).label).toBe('起伏大・略偏凶');
     expect(energyLabel(5, 5).tone).toBe('mix');
-    expect(energyLabel(5, 5).label).toBe('5:5');
+    expect(energyLabel(5, 5).label).toBe('起伏大・吉凶參半');
+    expect(energyLabel(0.5, 0.5).label).toBe('起伏小・吉凶參半');
     expect(energyLabel(3, 7).tone).toBe('mix');
     expect(energyLabel(0, 3).tone).toBe('mix');
   });
@@ -46,18 +47,18 @@ describe('能量正／負／混合分類', () => {
   it('低於 5:5 且有確定忌為青；高於 5:5 且有確定喜為紅；5:5 即使有忌仍是黃', () => {
     const neg = energyClass(2, 6, 30, [jiChong]);
     expect(neg.tone).toBe('neg');
-    expect(neg.label).toBe('強');
-    expect(neg.why).toMatch(/負能量：/);
+    expect(neg.label).toBe('起伏大・偏凶');
+    expect(neg.why).toMatch(/偏凶：/);
     const pos = energyClass(8, 1, 90, [luIn]);
     expect(pos.tone).toBe('pos');
-    expect(pos.label).toBe('暴強');
-    expect(pos.why).toMatch(/正能量：流日紫微化祿入命宮/);
+    expect(pos.label).toBe('起伏大・偏吉');
+    expect(pos.why).toMatch(/偏吉：流日紫微化祿入命宮/);
     const flat = energyClass(5, 5, 50, [jiChong, luIn]);
     expect(flat.tone).toBe('mix');
-    expect(flat.label).toBe('5:5');
+    expect(flat.label).toBe('起伏大・吉凶參半');
   });
 
-  it('紅、青只標次強／強／暴強，從不標平或比例；黃一律標比例', () => {
+  it('紅、青只標起伏中／大＋偏吉／偏凶，從不標起伏小；黃不標偏吉／偏凶', () => {
     const rows = [
       energyClass(8, 1, 90, [luIn]),
       energyClass(6, 2, 72, [luIn]),
@@ -73,12 +74,9 @@ describe('能量正／負／混合分類', () => {
     ];
     for (const r of rows) {
       if (r.tone === 'mix') {
-        expect(r.label, `黃 ${r.ratio}`).toMatch(/^\d+:\d+$/);
-        expect(r.label).not.toBe('平');
+        expect(r.label, `黃 ${r.ratio}`).toMatch(/^起伏[小中大]・(略偏吉|略偏凶|吉凶參半)$/);
       } else {
-        expect(['次強', '強', '暴強']).toContain(r.label);
-        expect(r.label).not.toMatch(/:/);
-        expect(r.label).not.toBe('平');
+        expect(r.label).toMatch(r.tone === 'pos' ? /^起伏[中大]・偏吉$/ : /^起伏[中大]・偏凶$/);
       }
     }
   });
@@ -131,8 +129,8 @@ describe('能量正／負／混合分類', () => {
           n++;
           if (c.tone === 'pos' && c.score < 45) disagree++;
           if (c.tone === 'neg' && c.score > 55) disagree++;
-          if (c.tone === 'mix') expect(c.label).toMatch(/^\d+:\d+$/);
-          else expect(['次強', '強', '暴強']).toContain(c.label);
+          if (c.tone === 'mix') expect(c.label).toMatch(/^起伏[小中大]・(略偏吉|略偏凶|吉凶參半)$/);
+          else expect(c.label).toMatch(/^起伏[中大]・偏[吉凶]$/);
         }
       }
     }
@@ -156,10 +154,10 @@ describe('能量正／負／混合分類', () => {
     for (const c of rows) {
       if (c.tone === 'pos') expect(c.score).toBeGreaterThanOrEqual(55);
       if (c.tone === 'neg') expect(c.score).toBeLessThanOrEqual(45);
-      if (c.tone === 'mix') expect(c.label).toMatch(/^\d+:\d+$/);
+      if (c.tone === 'mix') expect(c.label).toMatch(/^起伏[小中大]・(略偏吉|略偏凶|吉凶參半)$/);
     }
     expect(rows.some((c) => c.tone === 'pos' || c.tone === 'neg' || c.tone === 'mix')).toBe(true);
-    expect(rows.every((c) => c.label !== '平')).toBe(true);
-    expect(rows.filter((c) => c.tone === 'neg').every((c) => c.energyWhy?.includes('負能量'))).toBe(true);
+    expect(rows.every((c) => /^起伏/.test(c.label))).toBe(true);
+    expect(rows.filter((c) => c.tone === 'neg').every((c) => c.energyWhy?.includes('偏凶'))).toBe(true);
   });
 });

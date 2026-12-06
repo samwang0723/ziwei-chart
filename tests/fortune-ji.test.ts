@@ -5,7 +5,10 @@ import { normalizeBirth } from '../src/lib/input';
 import { buildZiwei, type ZChart, type ZPalace, type ZStar } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
 import { fortune, fortuneSpan, finalizePair } from '../src/lib/fortune';
-import { jiFactors, starNuance, jiLayerWeight, type JiLayer } from '../src/lib/ji';
+import { jiFactors as jiPts, starNuance, jiLayerWeight } from '../src/lib/engine';
+/** 引擎回傳點數；這裡的斷言沿用舊的規則單位（點數 ÷ JI_TO_POINTS） */
+const jiFactors = (...a: Parameters<typeof jiPts>) => jiPts(...a).map((f) => ({ ...f, value: f.value / 12.5 }));
+type JiLayer = { stem: string; weight: number; name: string };
 import { JI_PALACE, JI_STRENGTH, JI_CITES, JI_LAYER } from '../src/kb/sihuaJi';
 import { SIHUA } from '../src/lib/consts';
 import { normQuote, bai } from '../src/kb/translate';

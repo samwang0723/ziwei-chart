@@ -109,7 +109,7 @@ main{padding:8px}@media(min-width:900px){main{padding:12px 28px}}.loading{paddin
 .bwrap{width:24px;height:112px;flex:none;display:flex;align-items:flex-end;background:transparent;border-bottom:1px solid #c9b8a6}.bfill{width:100%;min-height:8px;border-radius:8px 8px 0 0}
 @media(min-width:700px){.bars.clean{max-width:640px;margin:0 auto;gap:12px 20px}.bwrap{width:28px;height:128px}.blabel{font-size:13px}}
 .bfill.t-pos{background:linear-gradient(#f47b62,var(--pos))}.bfill.t-neg{background:linear-gradient(#5cc0b5,var(--neg))}.bfill.t-mix{background:linear-gradient(#f5c84b,var(--mix))}
-.blabel{font-size:12px;padding:0;margin-bottom:6px;white-space:nowrap;color:#3a2a22;background:none;border-radius:0}
+.blabel{font-size:12px;padding:0;margin-bottom:6px;white-space:nowrap;text-align:center;line-height:1.3;color:#3a2a22;background:none;border-radius:0}
 .blegend{display:flex;gap:12px;justify-content:center;font-size:11px;color:var(--mute);background:none;padding:0}.blegend.above{justify-content:flex-end;margin:0 0 6px;align-items:center}
 .blegend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:-1px}
 .blegend i.t-pos{background:var(--pos)}.blegend i.t-neg{background:var(--neg)}.blegend i.t-mix{background:var(--mix)}
@@ -440,3 +440,12 @@ header.top .icon-btn:hover,header.top .icon-btn:focus-visible{background:rgba(25
 .mdoc-press dd{margin:0 0 .15rem}
 .mdoc-press ul{margin:0;padding-left:1.1rem}
 .mdoc-contrast{list-style:none;margin-top:.5rem}
+
+.cc-bal{font-size:13px;color:var(--ink,#333);margin:4px 0}
+.bgroup{margin:8px 0 4px;border-left:3px solid var(--line);padding-left:8px}
+.bg-h{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;flex-wrap:wrap}.bg-sub{color:var(--mute);font-weight:400}.bg-sub b{color:var(--ink,#333)}
+.bg-note{font-size:12px;color:var(--mute)}
+.bg-more{background:none;border:0;color:var(--acc);font-size:12.5px;padding:4px 0;cursor:pointer}
+.bg-hl summary{font-size:12.5px;color:var(--mute);cursor:pointer;margin:4px 0}
+.factor.plainrow{cursor:default}
+.bd-sum{margin-top:8px;padding:8px;background:#faf6f0;border-radius:6px;font-size:13px;line-height:1.7}.bd-disp{color:var(--mute);font-size:12.5px}

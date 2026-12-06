@@ -12,9 +12,11 @@
  * 多派技法版：OUT=docs/validation-runs/after-fx.json …、NPERM=1000 OUT=docs/validation-runs/chinese-holdout-fx.json …
  * 第 7 版（T-15）：OUT=docs/validation-runs/after-t15.json …、NPERM=1000 OUT=docs/validation-runs/chinese-holdout-t15.json …
  * 第 8 版（T-15 續：三疊、權忌交戰、煞坐流命、壓力年）：after-t15b.json、chinese-holdout-t15b.json
+ * 第 9 版（T-16：管線重構，docs/algorithm/）：OUT=docs/validation-runs/after-t16.json …、NPERM=1000 OUT=docs/validation-runs/chinese-holdout-t16.json …
  * 再跑：npx tsx scripts/validate-public-figures.mts
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+const SCALE_KAPPA = JSON.parse(readFileSync('src/kb/scoreScale.json', 'utf8')).kappa;
 import { PUBLIC_FIGURES } from '../src/lib/publicFigures';
 import { HOLDOUT_FIGURES } from '../src/lib/holdoutFigures';
 const B = JSON.parse(readFileSync('docs/validation-runs/before.json', 'utf8'));
@@ -25,15 +27,15 @@ const AC = JSON.parse(readFileSync('docs/validation-runs/after-calibrated.json',
 const C = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-liuqin.json', 'utf8'));
 const AL = JSON.parse(readFileSync('docs/validation-runs/after-liuqin.json', 'utf8'));
 const GC = CC.pooled as Record<string, any>;
-/** 目前預設：第 8 版三疊、權忌交戰、煞坐流命與壓力年（*-t15b.json）。上一版是第 7 版（*-t15.json）。 */
-const R = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-t15b.json', 'utf8'));
-const AR = JSON.parse(readFileSync('docs/validation-runs/after-t15b.json', 'utf8'));
-const ARP = JSON.parse(readFileSync('docs/validation-runs/after-t15.json', 'utf8'));
+/** 目前預設：第 9 版管線重構（*-t16.json）。上一版是第 8 版（*-t15b.json）。 */
+const R = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-t16.json', 'utf8'));
+const AR = JSON.parse(readFileSync('docs/validation-runs/after-t16.json', 'utf8'));
+const ARP = JSON.parse(readFileSync('docs/validation-runs/after-t15b.json', 'utf8'));
 const GR = R.pooled as Record<string, any>;
-/** 私人參考命盤 14 件事在本版（第 8 版）的命中數（事件本身不入庫；改完後才對照，沒有回頭調參數） */
-const REF_RULES = { n: 14, hits: 8, hitsBefore: 8 }; // 嚴格 > 50 才算命中；生子那件剛好 50，兩版相同
-/** 上一個上線版本（第 7 版，ae385c3）的華人測試組結果 */
-const GA = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-t15.json', 'utf8')).pooled as Record<string, any>;
+/** 私人參考命盤 14 件事在本版（第 9 版）的命中數（事件本身不入庫；改完後才對照，沒有回頭調參數） */
+const REF_RULES = { n: 14, hits: 8, hitsBefore: 8 }; // 嚴格 > 50 才算命中；兩版都是 8
+/** 上一個上線版本（第 8 版，27f62d6）的華人測試組結果 */
+const GA = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-t15b.json', 'utf8')).pooled as Record<string, any>;
 import { GENERIC_DEFAULTS, CALIBRATED } from '../src/lib/engineParams';
 /** 參考命盤擬合的彙總數字（事件本身不入庫），見 src/lib/engineParams.ts */
 const REF = { n: 14, lambda: 0.3, lambdas: [[0, 9, 9], [0.003, 9, 9], [0.01, 10, 9], [0.03, 10, 10], [0.1, 11, 11], [0.3, 11, 11]] as [number, number, number][],
@@ -60,11 +62,15 @@ const all = G['全部'];
 const L: string[] = [];
 const P = (s = '') => L.push(s);
 const row = (g: string) => { const x = G[g]; return `| ${g} | ${x.people.length}（${x.people.join('、')}） | ${x.bazi.n} | ${pct(x.bazi.hit)} / ${pct(x.bazi.perm)} / ${p3(x.bazi.pFisher)} | ${pct(x.comb.hit)} / ${pct(x.comb.perm)} / ${p3(x.comb.pFisher)} | ${x.rank.meanRank.toFixed(1)}（前三 ${x.rank.top3}/${x.people.length}）/ ${p2(x.rank.p)} |`; };
-P('# 算法驗證：公眾人物大事件（第十二版：三疊、權忌交戰、煞坐流命與壓力年）');
+P('# 算法驗證：公眾人物大事件（第十三版：評分管線重構）');
 P();
-P(`> 由 \`scripts/validate-public-figures.mts\` 從 \`docs/validation-runs/\` 產生。打亂次數 ${R.nPerm}，亂數種子固定。華人測試組資料先凍結提交（commit ${C.frozenDataCommit}）。**本版運勢與報告都只看三合派紫微**，並依三合實務補上化忌三條修正：祿忌同見減傷、生年忌改為背景執念、依星性分級並套廟旺減傷（見 \`src/kb/jiSeverity.json\`、\`docs/scoring-rules.md\`）。規則分再用合成命盤的 μ、σ 換成顯示分（50＋50z），沒有依參考命盤或任何事件擬合。八字命盤、干支時間軸與稱骨只作展示，不計入分數。「只看紫微（化忌修正）」一節是目前預設的結果，比較欄的「上一版」是未改化忌的紫微單系統版（18281ba／96c2336）；其後各節保留更早版本的歷史數字供對照。前幾版報告見 git 歷史（18281ba、7d59654、9ac7f89、5566c0f、42480fc）。`);
+P(`> 由 \`scripts/validate-public-figures.mts\` 從 \`docs/validation-runs/\` 產生。打亂次數 ${R.nPerm}，亂數種子固定。華人測試組資料先凍結提交（commit ${C.frozenDataCommit}）。**本版運勢與報告都只看三合派紫微**，並依三合實務補上化忌三條修正：祿忌同見減傷、生年忌改為背景執念、依星性分級並套廟旺減傷（係數見 \`src/kb/engine.json\`，算法見 \`docs/algorithm/\`）。規則分再用合成命盤的 μ、σ 換成顯示分（50＋50z），沒有依參考命盤或任何事件擬合。八字命盤、干支時間軸與稱骨只作展示，不計入分數。「只看紫微（化忌修正）」一節是目前預設的結果，比較欄的「上一版」是未改化忌的紫微單系統版（18281ba／96c2336）；其後各節保留更早版本的歷史數字供對照。前幾版報告見 git 歷史（18281ba、7d59654、9ac7f89、5566c0f、42480fc）。`);
 P();
-P('## 三疊、權忌交戰、煞坐流命與壓力年（目前預設，第 8 版）');
+P('## 評分管線重構（目前預設，第 9 版）');
+P();
+P('本版沒有新增命理規則，而是把評分整理成一條管線：① 四化落點 → ② 宮位底盤 → ③ 四化力度 → ④ 分派到各類別 → ⑤ 吉凶雙軸 → ⑥ 年／十年／總運合成 → ⑦ 顯示分 → ⑧ 說明（起伏標籤與分數拆解）。每條規則只在一處計算，所有係數集中在 `src/kb/engine.json`，算法寫在 `docs/algorithm/`。合併或移除了重複計分的規則（流年命宮星曜、流命疊大命、祿解忌、十年主題的類別與來因宮部分、三方忌軸），硬上限改成同一種軟飽和，總運的「只扣不加」拖累與 40 分下限改成對稱外溢。分數尺度用同一組合成樣本重新凍結（κ＝' + SCALE_KAPPA + '）。下表「上一版」是第 8 版。');
+P();
+P('### 前一版說明：三疊、權忌交戰、煞坐流命與壓力年（第 8 版）');
 P();
 P('本版再加四條一般規則：流年＝大限＝生年天干時祿權科三疊（三祿 ×2.2、三權 ×1.8、三科 ×1.6，三忌 ×2.2 照舊）；運限化忌落進疊權宮稱權忌交戰，這顆忌在總運 ×0.5、財運 ×0.6，另以 ×0.3、×0.5 計工作與人際的摩擦；煞星坐流年命宮時總運只計 0.6，其餘改計健康；年運吉量加看命宮三方吉化，兩軸都高的年份總運不計拖累、最低 40。分數尺度以同一組合成樣本重新凍結（第 8 版，κ＝1.96）。下表「上一版」是第 7 版。');
 P();
@@ -74,7 +80,7 @@ P('本版把另一份多派分析的推理拆成一般規則：同星多層疊�
 P();
 P('### 前一版說明：三合為底、加入多派技法');
 P();
-P('本版依作者提供的多派分析方法，在三合點數制上加入飛星、欽天四化與河洛的小幅修正：離心自化（↓）扣分、向心自化（↑）加分，命宮宮干飛化與各宮宮干飛入命宮（化祿入、化忌入、化忌沖），祿祿／忌忌交流，來因宮，祿隨忌走，以及限流疊宮（本期四化落在上一層運限命宮）。每宮合計限制在 ±10 點，點數見 `src/kb/feixing.json`；化忌三條修正照舊。分數尺度用同一組合成樣本重新凍結（第 6 版，κ＝1.98）。下表「上一版」是化忌修正版。');
+P('本版依作者提供的多派分析方法，在三合點數制上加入飛星、欽天四化與河洛的小幅修正：離心自化（↓）扣分、向心自化（↑）加分，命宮宮干飛化與各宮宮干飛入命宮（化祿入、化忌入、化忌沖），祿祿／忌忌交流，來因宮，祿隨忌走，以及限流疊宮（本期四化落在上一層運限命宮）。每宮合計限制在 ±10 點，點數當時寫在 `src/kb/feixing.json`（第 9 版起併入 `src/kb/engine.json`）；化忌三條修正照舊。分數尺度用同一組合成樣本重新凍結（第 6 版，κ＝1.98）。下表「上一版」是化忌修正版。');
 P();
 P('### 前一版說明：只看三合派紫微、化忌修正');
 P();
@@ -93,7 +99,7 @@ P('**現代華人的出生時辰很難找到可靠來源。** 掃過 Astro-Datab
 P();
 P('## 結論');
 P();
-P(`- **第 8 版仍是隨機水準。** 華人測試組 ${GR['全部'].comb.n} 件事，紫微分命中 ${pct(GA['全部'].comb.hit)}（上一版第 7 版）→ ${pct(GR['全部'].comb.hit)}，打亂日期的基準 ${pct(GA['全部'].comb.perm)}→${pct(GR['全部'].comb.perm)}（p＝${p3(GR['全部'].comb.pFisher)}）。沒有證據顯示辨識力比亂猜好。私人參考命盤 ${REF_RULES.n} 件事命中 ${REF_RULES.hits}（上一版 ${REF_RULES.hitsBefore}），只作事後對照、沒有回頭調參數。`);
+P(`- **第 9 版（管線重構）仍是隨機水準。** 華人測試組 ${GR['全部'].comb.n} 件事，紫微分命中 ${pct(GA['全部'].comb.hit)}（上一版第 8 版）→ ${pct(GR['全部'].comb.hit)}，打亂日期的基準 ${pct(GA['全部'].comb.perm)}→${pct(GR['全部'].comb.perm)}（p＝${p3(GR['全部'].comb.pFisher)}）。沒有證據顯示辨識力比亂猜好。私人參考命盤 ${REF_RULES.n} 件事命中 ${REF_RULES.hits}（上一版 ${REF_RULES.hitsBefore}），只作事後對照、沒有回頭調參數。`);
 P(`- **參考命盤的校正沒有推廣到別人。** 用參考命盤校正後只有「紫微占比 50%→55%」存活。套到華人測試組（沒參與校正）：綜合分命中 ${pct(G0['全部'].comb.hit)}→${pct(GC['全部'].comb.hit)}，但打亂基準也是 ${pct(G0['全部'].comb.perm)}→${pct(GC['全部'].comb.perm)}，仍低於基準（p＝${p3(GC['全部'].comb.pFisher)}）；真實時辰平均名次 ${G0['全部'].rank.meanRank.toFixed(1)}→${GC['全部'].rank.meanRank.toFixed(1)}。詳見「全域參數校正」。`);
 P(`- **六親規則讓家庭類壞事比較會被抓到，但整體仍未超過基準。** 依《紫微斗數全書》《子平真詮》《淵海子平》《神峰通考》加上父母、子女、兄弟、夫妻宮與六親星受沖剋的扣分，並把家庭事件改算新的「家庭」類別。測試組 ${famN} 件家庭事件命中 ${famBefore}→${famAfter}；全部 ${all.comb.n} 件綜合分 ${pct(GC['全部'].comb.hit)}→${pct(all.comb.hit)}，打亂基準 ${pct(GC['全部'].comb.perm)}→${pct(all.comb.perm)}（p＝${p3(GC['全部'].comb.pFisher)}→${p3(all.comb.pFisher)}），仍不顯著。詳見「六親規則（家庭）」。`);
 P(`- **歷史對照（校正＋六親那一版）也仍是隨機水準。** 11 人 ${all.comb.n} 件事，綜合分命中 ${pct(all.comb.hit)}，打亂基準 ${pct(all.comb.perm)}（p＝${p3(all.comb.pFisher)}）。`);
@@ -140,7 +146,7 @@ P('## 六親規則（家庭）');
 P();
 P('紫微與八字原本沒有「家人」的專門規則，親人過世、子女出生等事件只能用總運去算，參考命盤與測試組的這類事件幾乎全部答錯。這一版先依古籍寫規則、事先定下力度，再只擬合兩個總倍率。');
 P();
-P('- **紫微（`src/kb/liuqin.ts`）**：流年、大限、流月的化忌入或沖本命夫妻宮（愛情）、父母／子女宮（家庭，兄弟宮減半）；同宮或對宮有擎羊、陀羅、火星、鈴星、地空、地劫時加重（「加火忌劫空衝破，殘疾離祖刑剋六親」「與鈴刑忌集限……或生剋父母」）；流年擎羊陀羅入宮也扣分（「羊陀憑太歲以引行」）。');
+P('- **紫微（當時的 `src/kb/liuqin.ts`；第 9 版起併入 `src/lib/engine/routing.ts` 的落宮論事）**：流年、大限、流月的化忌入或沖本命夫妻宮（愛情）、父母／子女宮（家庭，兄弟宮減半）；同宮或對宮有擎羊、陀羅、火星、鈴星、地空、地劫時加重（「加火忌劫空衝破，殘疾離祖刑剋六親」「與鈴刑忌集限……或生剋父母」）；流年擎羊陀羅入宮也扣分（「羊陀憑太歲以引行」）。');
 P('- **八字（採《子平真詮・論宮分用神配六親》）**：宮位——年柱祖上、月柱父母、日支配偶、時柱子女；十神——正印為母、偏財為父；男命財為妻、官殺為子女；女命官殺為夫、食傷為子女；比劫為兄弟。流年、大運沖刑對應宮位，或剋對應的六親星（《淵海子平・六親總篇》「印綬見財，剋母……見比劫陽刃，剋妻妾及父」，「傷官見官……子喪妻傷」），以及流年逢喪門、弔客（《神峰通考》），都扣分；流年帶出子女星或印星生身時小幅加分。');
 P('- **類別**：配偶仍在「愛情」，父母、子女、手足放進新的「家庭」類別；事件分類：離婚→愛情，親人過世、生子、流產／墮胎→家庭。');
 P(`- **擬合**：只有紫微、八字兩個六親倍率（先驗都是 1），同樣往先驗收斂、λ 用留一法／留一年法挑。各 λ：${REF.lq.lambdas.map(([l, a, b]) => `λ=${l}：${a}/${REF.n}、${b}/${REF.n}`).join('；')}。全部打平，依規則取最保守的 λ=${REF.lq.lambda}，倍率維持 1、1。`);

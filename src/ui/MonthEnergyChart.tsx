@@ -67,7 +67,7 @@ export function MonthEnergyChart({ items, today, caption }: { items: DayEnergy[]
       <b>{solarText(cur.date)}</b>　農曆{cur.lunar}{cur.wd ? `　週${cur.wd}` : ''}
       <span class="mr-score">{cur.cat.rating}・{cur.cat.score}</span>
       <span class={`elabel t-${cur.cat.tone}`}>{cur.cat.label}</span>
-      <span class="mr-ratio">正負 {ev.ratio}</span>
+      <span class="mr-ratio">好壞比 {ev.ratio}</span>
       {ev.why ? <span class="mr-why">{ev.why}</span> : null}
     </div>
   </div>;

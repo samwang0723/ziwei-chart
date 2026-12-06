@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ZChart } from '../lib/ziwei';
 import type { BaZi } from '../lib/bazi';
-import { fortune, fortuneSpan, weekDays, lunarMonthDays, dominantText, ziweiDecades, intersectedPeriods, lifeYearRange, MAIN_CATS, HEALTH_DISCLAIMER, FAMILY_NOTE, energyClass, type CatKey, type CatResult, type FortuneResult } from '../lib/fortune';
+import { fortune, fortuneSpan, weekDays, lunarMonthDays, dominantText, ziweiDecades, intersectedPeriods, lifeYearRange, MAIN_CATS, HEALTH_DISCLAIMER, FAMILY_NOTE, energyClass, type CatKey, type CatResult, type FortuneResult, type Breakdown, type BreakdownGroup } from '../lib/fortune';
+import type { Factor } from '../lib/engine/types';
 import { ScorePeriodSection } from './ScorePeriodSection';
 import type { LifeContext } from '../lib/life';
 import { liunianList } from '../lib/bazi';
@@ -60,7 +61,6 @@ function LoadCard({ r, unit }: { r: FortuneResult; unit: string }) {
     {l.kind && <p class="ld-t">{unit}{l.text!.replace(/^高承重：|^高波動：/, '屬於' + l.kind + '：')}</p>}
     {(l.kind || l.notes?.length) && (l.good?.length || l.risk?.length) ? <p class="ld-areas">{l.good?.length ? <span>助力在<b>{l.good.join('、')}</b></span> : null}{l.risk?.length ? <span>風險在<b>{l.risk.join('、')}</b></span> : null}</p> : null}
     {l.notes?.length ? <ul class="ld-notes">{l.notes.map((n) => <li key={n}>{n}</li>)}</ul> : null}
-    {l.floored && <p class="ld-floor">吉凶兩軸都高，總運不再被別類拖累，最低 40 分：這是壓力年，不是衰年。</p>}
   </div>;
 }
 
@@ -72,7 +72,6 @@ function ScoreBits({ r }: { r: CatResult }) {
 
 function CatCard({ r, title }: { r: CatResult; title?: string }) {
   const [open, setOpen] = useState(false);
-  const [fi, setFi] = useState<number | null>(null);
   const factors = r.factors;
   return <div class={`catcard t-${r.tone}`}>
     <div class="cc-h" onClick={() => setOpen(!open)}>
@@ -86,14 +85,49 @@ function CatCard({ r, title }: { r: CatResult; title?: string }) {
     {r.key === '家庭' && <p class="note health-note">{FAMILY_NOTE}</p>}
     {open && <div class="factors">
       {r.blendNote && <p class="cc-blend">{r.blendNote}</p>}
-      <div class="fsum side">正 +{r.ziwei.pos.toFixed(1)}　負 −{r.ziwei.neg.toFixed(1)}</div>
+      {r.balance && <p class="cc-bal">{r.balance}</p>}
       <p class="cc-s">{r.summary}</p>
-      {factors.map((f, i) => <div key={i} class="factor" onClick={() => setFi(fi === i ? null : i)}>
-        <div class="f-row"><span class={f.value > 0 ? 'fv pos' : 'fv neg'}>{f.value > 0 ? '+' : ''}{Math.abs(f.value) < 1 ? f.value.toFixed(2) : f.value.toFixed(1)}</span><span class="f-side">{f.side ?? ''}</span><span>{f.label}</span></div>
-        {f.plain && <div class="f-plain">{f.plain}</div>}
-        {fi === i && <div class="f-why">{f.why}{f.cites?.map((c, k) => <CiteBox key={k} c={c} mine={`這一項在你這段時間的盤面上對應到：${f.label}。`} />)}</div>}
-      </div>)}
+      {r.breakdown ? <BreakdownView b={r.breakdown} /> : factors.map((f, i) => <FactorRow key={i} f={f} />)}
     </div>}
+  </div>;
+}
+
+const sgn = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(x) < 1 && x !== 0 ? Math.abs(x).toFixed(2) : Math.abs(x).toFixed(1)}`;
+
+function FactorRow({ f, label }: { f: Factor; label?: string }) {
+  const [on, setOn] = useState(false);
+  return <div class="factor" onClick={() => setOn(!on)}>
+    <div class="f-row"><span class={f.value > 0 ? 'fv pos' : 'fv neg'}>{sgn(f.value)}</span><span class="f-side">{f.side ?? ''}</span><span>{label ?? f.label}</span></div>
+    {f.plain && <div class="f-plain">{f.plain}</div>}
+    {on && <div class="f-why">{f.why}{f.cites?.map((c, k) => <CiteBox key={k} c={c} mine={`這一項在你這段時間的盤面上對應到：${f.label}。`} />)}</div>}
+  </div>;
+}
+
+const SHOW_ROWS = 6;
+function GroupView({ g }: { g: BreakdownGroup }) {
+  const [all, setAll] = useState(false);
+  const lim = g.avg ? g.rows.length : SHOW_ROWS;
+  const rows = all ? g.rows : g.rows.slice(0, lim);
+  const rest = g.rows.slice(lim);
+  const restSum = rest.reduce((a, x) => a + x.value, 0);
+  return <div class="bgroup">
+    <div class="bg-h"><span class="bg-t">{g.title}</span><span class="bg-sub">{g.avg ? '平均' : '小計'} <b>{sgn(g.subtotal)}</b>{g.weight !== 1 && <> × {g.weight} ＝ <b>{sgn(g.subtotal * g.weight)}</b></>}</span></div>
+    {g.note && <div class="bg-note">{g.note}</div>}
+    {rows.map((x, i) => x.factor ? <FactorRow key={i} f={{ ...x.factor, value: x.value }} /> : <div key={i} class="factor plainrow"><div class="f-row"><span class={x.value >= 0 ? 'fv pos' : 'fv neg'}>{sgn(x.value)}</span><span>{x.label}</span></div></div>)}
+    {rest.length > 0 && <button class="bg-more" onClick={() => setAll(!all)}>{all ? '收起' : `其餘 ${rest.length} 項，合計 ${sgn(restSum)}（展開）`}</button>}
+    {g.highlights && g.highlights.length > 0 && <details class="bg-hl"><summary>各年的主要因子（點數已含在上面各年的分數裡，不另計）</summary>{g.highlights.map((f, i) => <FactorRow key={i} f={f} />)}</details>}
+  </div>;
+}
+
+function BreakdownView({ b }: { b: Breakdown }) {
+  const parts = b.groups.map((g) => (g.weight !== 1 ? `${sgn(g.subtotal)}×${g.weight}` : sgn(g.subtotal))).join(' ');
+  return <div class="breakdown">
+    {b.groups.map((g) => <GroupView key={g.key} g={g} />)}
+    <div class="bd-sum">
+      <div>規則分 ＝ {parts} ＝ <b>{b.raw.toFixed(1)}</b></div>
+      {b.spill && <div>{b.spill.note}規則分 {b.raw.toFixed(1)} {sgn(b.spill.delta)} ＝ <b>{(b.raw + b.spill.delta).toFixed(1)}</b></div>}
+      <div class="bd-disp">{b.display.text}</div>
+    </div>
   </div>;
 }
 
@@ -120,8 +154,8 @@ function EnergyBars({ items, today }: { items: { key: string; md: string; wd?: s
     const x = d.cat;
     const ev = energyClass(x.pos, x.neg, x.score, x.factors);
     const isToday = today != null && d.key === today;
-    return <div class="bar" key={d.key} title={ev.why ?? `${ev.label}　正負 ${ev.ratio}`}>
-      <span class="blabel">{ev.label}</span>
+    return <div class="bar" key={d.key} title={ev.why ?? `${ev.label}　好壞比 ${ev.ratio}（不含底盤）`}>
+      <span class="blabel">起伏{ev.level}<br />{ev.direction}</span>
       <div class="bwrap"><div class={`bfill t-${ev.tone}`} style={{ height: `${ev.height}%` }} /></div>
       {d.wd && <small class={isToday ? 'is-today' : ''}>{d.prefix ?? '週'}{d.wd}</small>}
     </div>;
@@ -137,7 +171,7 @@ function WeekPanel({ c, bz, date, life }: { c: ZChart; bz: BaZi; date: string; l
     <div class="fhead"><h3>本周能量（{days[0].md}-{days[6].md}）</h3></div>
     <div class="subtabs">{SUB.map((s) => <button key={s.k} class={s.k === sub ? 'on' : ''} onClick={() => setSub(s.k)}>{s.t}</button>)}</div>
     <div class="energy-box">
-      <div class="blegend above"><span><i class="t-pos" />正能量</span><span><i class="t-neg" />負能量</span><span><i class="t-mix" />正負能量</span></div>
+      <div class="blegend above"><span><i class="t-pos" />偏吉</span><span><i class="t-neg" />偏凶</span><span><i class="t-mix" />吉凶並見</span></div>
       <EnergyBars today={ymd(new Date())} items={res.map((r, i) => ({ key: days[i].date, md: days[i].md, wd: days[i].wd, cat: r.cats[ci] }))} />
     </div>
     {SUB.map((s, k) => { const best = res.reduce((a, r, i) => (r.cats[k].score > res[a].cats[k].score ? i : a), 0); const worst = res.reduce((a, r, i) => (r.cats[k].score < res[a].cats[k].score ? i : a), 0); return <div key={s.k}>
@@ -164,7 +198,7 @@ function MonthPanel({ c, bz, date, onEnter, life }: { c: ZChart; bz: BaZi; date:
     <Donuts r={r} />
     <div class="subtabs">{SUB.map((s) => <button key={s.k} class={s.k === sub ? 'on' : ''} onClick={() => setSub(s.k)}>{s.t}</button>)}</div>
     <div class="energy-box">
-      <div class="blegend above"><span><i class="t-pos" />正能量</span><span><i class="t-neg" />負能量</span><span><i class="t-mix" />正負能量</span></div>
+      <div class="blegend above"><span><i class="t-pos" />偏吉</span><span><i class="t-neg" />偏凶</span><span><i class="t-mix" />吉凶並見</span></div>
       <MonthEnergyChart today={ymd(new Date())} items={dayRes.map((fr, i) => ({ date: days[i].date, md: days[i].md, wd: days[i].wd, lunar: days[i].lunar, cat: fr.cats[ci] }))} />
     </div>
     <button class="enter" onClick={() => onEnter({ year: ly, month: lm })}>進入流月盤 <IconChevronRight size={16} /></button>
