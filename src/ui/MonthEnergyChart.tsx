@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
-import { energyRatio, type CatResult } from '../lib/fortune';
+import { energyClass, type CatResult } from '../lib/fortune';
 import { splinePath } from '../lib/spline';
 
 const W = 360, H = 160, ML = 34, MR = 34, MT = 18, MB = 22;
@@ -38,7 +38,7 @@ export function MonthEnergyChart({ items, today, caption }: { items: DayEnergy[]
   const labels = monthAxisLabels(n);
   const cur = items[Math.max(0, Math.min(sel, n - 1))];
   if (!n || !cur) return null;
-  const ratio = energyRatio(cur.cat.pos, cur.cat.neg);
+  const ev = energyClass(cur.cat.pos, cur.cat.neg, cur.cat.score, cur.cat.factors);
   return <div class="menc">
     {caption ? <div class="mode-cap">{caption}</div> : null}
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="本月每日運勢走勢" style={{ fontFamily: 'Iansui, cursive, serif' }}>
@@ -72,7 +72,8 @@ export function MonthEnergyChart({ items, today, caption }: { items: DayEnergy[]
       <b>{solarText(cur.date)}</b>　農曆{cur.lunar}{cur.wd ? `　週${cur.wd}` : ''}
       <span class="mr-score">{cur.cat.rating}・{cur.cat.score}</span>
       <span class={`elabel t-${cur.cat.tone}`}>{cur.cat.label}</span>
-      <span class="mr-ratio">正負 {ratio}</span>
+      <span class="mr-ratio">正負 {ev.ratio}</span>
+      {ev.why ? <span class="mr-why">{ev.why}</span> : null}
     </div>
   </div>;
 }

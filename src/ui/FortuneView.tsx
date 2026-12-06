@@ -125,9 +125,9 @@ function ModeCap({ detail }: { detail: DetailMode }) {
 function EnergyBars({ items, today }: { items: { key: string; md: string; wd?: string; prefix?: string; cat: CatResult }[]; today?: string }) {
   return <div class="bars clean">{items.map((d) => {
     const x = d.cat;
-    const ev = energyClass(x.pos, x.neg, x.score);
+    const ev = energyClass(x.pos, x.neg, x.score, x.factors);
     const isToday = today != null && d.key === today;
-    return <div class="bar" key={d.key}>
+    return <div class="bar" key={d.key} title={ev.why ?? `${ev.label}　正負 ${ev.ratio}`}>
       <span class="blabel">{ev.label}</span>
       <div class="bwrap"><div class={`bfill t-${ev.tone}`} style={{ height: `${ev.height}%` }} /></div>
       {d.wd && <small class={isToday ? 'is-today' : ''}>{d.prefix ?? '週'}{d.wd}</small>}

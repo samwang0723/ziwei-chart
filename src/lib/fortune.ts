@@ -37,10 +37,11 @@
  * 畫面上標出最好與最弱的年份。重疊時段（大限 × 大運）仍列成時間軸，
  * 避免把換運年份（例如 2038）平均進整段大限而看不見轉折。
  *
- * 能量標籤依正、負因子質量分開判斷：正占比高於 6:4 為紅色正能量（平／次強／強／暴強），
- * 負占比高於 6:4 為青色負能量（同樣用平／次強／強／暴強表示強度）；只有比例落在 4:6–6:4、
- * 或正負兩邊都明顯時才標黃色正負能量並顯示比例。顏色會與分數方向核對，避免高分卻標負向。
- * 柱狀圖高度依該側質量，不依分數，以免負向日子的柱子過短。
+ * 能量顏色看「比例方向 + 確定的喜／忌驅動」：正：負低於 5:5，且本期因子裡有確定的忌
+ *（紫微：化忌沖／偏波動，或羊陀火鈴空劫等重煞；八字：流日／流月干支為忌、或沖刑日支／日主），
+ * 才標青色負能量，強度為次強／強／暴強。高於 5:5 且有確定的喜（化祿權科入、或喜用神干支）才標紅色正能量。
+ * 其餘（含平、以及有傾斜但沒有確定驅動的日子）一律黃色正負能量，標出比例。紅色／青色絕不標「平」。
+ * 柱高依校正後的分數，分數越高柱越長。
  * 紫微與八字相差超過 20 分時，畫面上會用白話說明兩邊為什麼看法不同。
  * 總運已把健康算進「四類平均」那 25%，日／周／月／十年畫面也會顯示健康這第五類。
  */
@@ -73,7 +74,7 @@ export interface Factor { label: string; value: number; why: string; cites?: Cit
 export interface SideScore { score: number; pos: number; neg: number; net?: number; factors: Factor[]; }
 export interface CatResult {
   key: CatKey; score: number; pos: number; neg: number; label: string; tone: 'pos' | 'neg' | 'mix';
-  rating: string; factors: Factor[]; summary: string; plain: PlainTalk;
+  rating: string; factors: Factor[]; energyWhy?: string; summary: string; plain: PlainTalk;
   ziwei: SideScore; bazi: SideScore; weight: number; diverge?: string; blendNote?: string;
 }
 export interface DalimInfo { index: number; ages: [number, number]; startYear: number; endYear: number; gz: string; name: string; }
@@ -197,8 +198,9 @@ export function saveFortuneDetail(d: DetailMode) {
 export function viewCat(r: CatResult, detail: DetailMode = 'all'): CatResult {
   if (detail === 'all') return r;
   const side = detail === '紫微' ? r.ziwei : r.bazi;
-  const el = energyClass(side.pos, side.neg, side.score);
-  return { ...r, score: side.score, pos: side.pos, neg: side.neg, label: el.label, tone: el.tone, rating: ratingOf(side.score) };
+  const factors = side.factors;
+  const el = energyClass(side.pos, side.neg, side.score, factors);
+  return { ...r, score: side.score, pos: side.pos, neg: side.neg, label: el.label, tone: el.tone, rating: ratingOf(side.score), factors, energyWhy: el.why };
 }
 
 export function viewYearScore(y: YearScore, detail: DetailMode = 'all'): YearScore {
@@ -244,56 +246,85 @@ export interface EnergyClass {
   ratio: string;
   label: string;
   height: number;
+  why?: string;
+  definiteJi: Factor[];
+  definiteLu: Factor[];
 }
 
-const POS_H: Record<EnergyLevel, [number, number]> = { 平: [70, 76], 次強: [80, 87], 強: [90, 95], 暴強: [97, 100] };
-const NEG_H: Record<EnergyLevel, [number, number]> = { 平: [38, 42], 次強: [30, 36], 強: [22, 28], 暴強: [15, 20] };
+/** 流月單獨的喜或化祿不夠當作「確定」驅動：整月都在，日子會幾乎全紅。日紫微煞與流日／流年／大運才算當期。 */
+const PULSE = /^(?:流日|流年|大運|生年)/;
+const MONTHLY_AFFLICTION = /^(?:流月)/;
 
-function energyLevel(mass: number, score?: number): EnergyLevel {
-  const swing = score != null ? Math.abs(score - 55) : 0;
-  if (mass >= 8 || swing >= 32) return '暴強';
-  if (mass >= 5 || swing >= 18) return '強';
-  if (mass >= 2 || swing >= 8) return '次強';
+/** 確定的忌：化忌沖／偏波動，或重煞；八字忌神（不含輕忌、不含藏干）或沖刑日支／日主。流月的忌與化忌沖也算。 */
+export function isDefiniteJi(f: Factor): boolean {
+  const blob = `${f.label}${f.plain ?? ''}${f.why ?? ''}`;
+  const pulseOrMonth = PULSE.test(f.label) || MONTHLY_AFFLICTION.test(f.label);
+  if (pulseOrMonth && (/化忌沖/.test(f.label) || (/化忌/.test(f.label) && /偏波動/.test(blob)))) return true;
+  if (/(?:^|日|月)[羊陀]/.test(f.label) && f.value <= -0.7) return true;
+  const shaHits = blob.match(/擎羊|陀羅|火星|鈴星|地空|地劫/g) ?? [];
+  if (new Set(shaHits).size >= 2 && f.value <= -0.8) return true;
+  // 忌神：流日／流月／流年／大運的天干或本氣，不含藏干、不含輕忌
+  if (pulseOrMonth && /，忌）/.test(f.label) && !/輕忌/.test(f.label) && !/藏/.test(f.label)) return true;
+  if (/沖日支|刑日支|自刑日支|沖日主/.test(f.label)) return true;
+  return false;
+}
+
+/** 確定的喜：當期（流日／流年／大運）化祿權科入或照，或同層的喜用神干支／本氣；不含日祿、流月、藏干。 */
+export function isDefiniteLu(f: Factor): boolean {
+  if (/化忌/.test(f.label)) return false;
+  if (!PULSE.test(f.label)) return false;
+  if (/化[祿權科](?:入|照)/.test(f.label) && f.value > 0) return true;
+  if (/，喜用）/.test(f.label) && !/藏/.test(f.label)) return true;
+  return false;
+}
+
+function energyLevel(mass: number): EnergyLevel {
+  if (mass >= 8) return '暴強';
+  if (mass >= 5) return '強';
+  if (mass >= 2) return '次強';
   return '平';
 }
 
 /**
- * 顏色、標籤、柱高的唯一來源。
- * 比例超過 6:4（7:3 以上）為紅或青，只有 4:6–6:4 是黃。
- * 柱高落在同一條「好→壞」尺上：正向最高、參半居中、負向最短，負向越強越矮。
+ * 顏色看比例方向加上確定的喜／忌驅動。低於 5:5 且有確定忌 → 青；高於 5:5 且有確定喜 → 紅；
+ * 其餘為黃並標比例。紅／青只標次強／強／暴強，絕不標「平」。柱高跟校正分走。
  */
-export function energyClass(pos: number, neg: number, score?: number): EnergyClass {
+export function energyClass(pos: number, neg: number, score?: number, factors: Factor[] = []): EnergyClass {
   const tot = pos + neg;
   const ratio = energyRatio(pos, neg);
-  const p = tot <= 0 ? 5 : Math.round((pos / tot) * 10);
-  // 顯示比例超過 6:4 一律紅／青；4:6–6:4 再依校正分判斷，低分可為青、高分為紅。
-  let tone: EnergyTone;
-  if (p >= 7) tone = 'pos';
-  else if (p <= 3) tone = 'neg';
-  else if (score != null && score >= 58) tone = 'pos';
-  else if (score != null && score <= 48) tone = 'neg';
-  else tone = 'mix';
-  const mass = tone === 'pos' ? pos : tone === 'neg' ? neg : Math.max(pos, neg, tot / 2);
-  const level = tot < 0.8 && tone === 'mix' ? '平' : energyLevel(mass, score);
-  const label = tone === 'mix' ? (tot < 0.8 ? '平' : ratio) : level;
-  const s = Math.max(0, Math.min(100, score ?? (tone === 'pos' ? 70 : tone === 'neg' ? 30 : 50)));
-  let height: number;
-  if (tone === 'mix') height = Math.round(48 + s * 0.17);
-  else {
-    const [lo, hi] = (tone === 'pos' ? POS_H : NEG_H)[level];
-    height = Math.round(lo + (hi - lo) * (s / 100));
+  const pShare = tot <= 0 ? 5 : Math.round((pos / tot) * 10);
+  // 用顯示用的正負比判斷「低於／高於 5:5」，避免 5:5 因小數差被標成紅或青。
+  const leanNeg = pShare < 5;
+  const leanPos = pShare > 5;
+  const definiteJi = factors.filter(isDefiniteJi);
+  const definiteLu = factors.filter(isDefiniteLu);
+  let tone: EnergyTone = 'mix';
+  let why: string | undefined;
+  if (leanNeg && definiteJi.length) {
+    tone = 'neg';
+    why = `負能量：${definiteJi[0].label}`;
+  } else if (leanPos && definiteLu.length) {
+    tone = 'pos';
+    why = `正能量：${definiteLu[0].label}`;
   }
-  return { tone, level, ratio, label, height };
+  const mass = tone === 'pos' ? pos : tone === 'neg' ? neg : Math.max(pos, neg, tot / 2);
+  let level = energyLevel(mass);
+  // 已確認驅動的紅／青，強度至少是次強，避免標成「平」。
+  if (tone !== 'mix' && level === '平') level = '次強';
+  const label = tone === 'mix' ? ratio : level;
+  const s = Math.max(0, Math.min(100, score ?? (tone === 'pos' ? 70 : tone === 'neg' ? 30 : 50)));
+  const height = Math.max(8, Math.min(100, Math.round(s)));
+  return { tone, level, ratio, label, height, why, definiteJi, definiteLu };
 }
 
-export function energyLabel(pos: number, neg: number, score?: number): { label: string; tone: EnergyTone } {
-  const c = energyClass(pos, neg, score);
-  return { label: c.label, tone: c.tone };
+export function energyLabel(pos: number, neg: number, score?: number, factors: Factor[] = []): { label: string; tone: EnergyTone; why?: string } {
+  const c = energyClass(pos, neg, score, factors);
+  return { label: c.label, tone: c.tone, why: c.why };
 }
 
-/** 柱高：校正分映射到 15–100，並保證紅 > 黃 > 青。 */
-export function energyHeight(pos: number, neg: number, _tone: EnergyTone = 'mix', score?: number): number {
-  return energyClass(pos, neg, score).height;
+/** 柱高跟校正分走，分數越高柱越長。 */
+export function energyHeight(pos: number, neg: number, _tone: EnergyTone = 'mix', score?: number, factors: Factor[] = []): number {
+  return energyClass(pos, neg, score, factors).height;
 }
 
 export const ratingOf = (s: number) => (s >= 80 ? '極佳' : s >= 65 ? '良好' : s >= 55 ? '尚可' : s >= 45 ? '平穩' : s >= 35 ? '欠佳' : '低迷');
@@ -515,10 +546,10 @@ function assembleCat(key: CatKey, zwF: Factor[], bzF: Factor[], weight: number, 
   const score = fin.score;
   const pos = +(ziwei.pos * weight + bazi.pos * (1 - weight)).toFixed(2);
   const neg = +(ziwei.neg * weight + bazi.neg * (1 - weight)).toFixed(2);
-  const el = energyLabel(pos, neg, score);
   const factors = [...ziwei.factors, ...bazi.factors].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  const el = energyLabel(pos, neg, score, factors);
   const plain = plainFromFactors(factors, key, { rating: ratingOf(score), life });
-  return { key, score, pos, neg, label: el.label, tone: el.tone, rating: ratingOf(score), factors, summary, plain, ziwei, bazi, weight, diverge: divergeText(ziwei.score, bazi.score, factors) };
+  return { key, score, pos, neg, label: el.label, tone: el.tone, rating: ratingOf(score), factors, energyWhy: el.why, summary, plain, ziwei, bazi, weight, diverge: divergeText(ziwei.score, bazi.score, factors) };
 }
 
 function applyTotalBlend(cats: CatResult[], weight: number, kind: ScopeKind, life?: LifeContext) {
@@ -541,8 +572,8 @@ function applyTotalBlend(cats: CatResult[], weight: number, kind: ScopeKind, lif
   t.diverge = divergeText(fin.ziwei, fin.bazi, t.factors);
   t.blendNote = `總運淨分由命宮／日主題材 ${Math.round(TOTAL_PALACE_W * 100)}% 與工作、財運、愛情、健康平均 ${Math.round((1 - TOTAL_PALACE_W) * 100)}% 合成後再校正：紫微 ${fin.ziwei}（宮位題材原 ${origZ}），八字 ${fin.bazi}（干支題材原 ${origB}），以紫微 ${Math.round(weight * 100)}%・八字 ${Math.round((1 - weight) * 100)}% 加權並輕微拉伸，得 ${fin.score} 分。`;
   t.plain = plainFromFactors(t.factors, '總運', { rating: t.rating, life });
-  const el = energyLabel(t.pos, t.neg, t.score);
-  t.label = el.label; t.tone = el.tone;
+  const el = energyLabel(t.pos, t.neg, t.score, t.factors);
+  t.label = el.label; t.tone = el.tone; t.energyWhy = el.why;
 }
 
 function neededCats(cats: CatKey[]): CatKey[] {
@@ -616,7 +647,6 @@ function avgCat(key: CatKey, list: CatResult[], weight: number, yrs?: number[], 
   const zn = +(list.reduce((a, x) => a + x.ziwei.neg, 0) / n).toFixed(2);
   const bp = +(list.reduce((a, x) => a + x.bazi.pos, 0) / n).toFixed(2);
   const bn = +(list.reduce((a, x) => a + x.bazi.neg, 0) / n).toFixed(2);
-  const el = energyLabel(pos, neg, score);
   // 十年清單：每條因子只列一次，標上出現的年份；各年的流年忌已算在當年分數裡，不在這裡疊加
   const freq = new Map<string, Factor>();
   const seenYears = new Map<string, number[]>();
@@ -641,9 +671,10 @@ function avgCat(key: CatKey, list: CatResult[], weight: number, yrs?: number[], 
   const summary = `這段期間共 ${n} 年，標題分數是各年綜合分的平均，不再另外拉伸。主要影響：${factors.slice(0, 3).map((x) => x.label).join('、') || '各年流年起伏為主'}。`;
   const ziwei: SideScore = { score: zwS, pos: zp, neg: zn, factors: factors.filter((f) => f.side !== '八字') };
   const bazi: SideScore = { score: bzS, pos: bp, neg: bn, factors: factors.filter((f) => f.side === '八字') };
+  const el = energyLabel(pos, neg, score, factors);
   const plain = plainFromFactors(factors, key, { rating: ratingOf(score), life });
   const blendNote = key === '總運' ? `分數為區間內各年已校正綜合分的平均（紫微 ${zwS}、八字 ${bzS}，綜合 ${score}）。不再另外做十年拉伸，以免一段略差的大運被按到地板。` : undefined;
-  return { key, score, pos, neg, label: el.label, tone: el.tone, rating: ratingOf(score), factors, summary, plain, ziwei, bazi, weight, diverge: divergeText(zwS, bzS, factors), blendNote };
+  return { key, score, pos, neg, label: el.label, tone: el.tone, rating: ratingOf(score), factors, energyWhy: el.why, summary, plain, ziwei, bazi, weight, diverge: divergeText(zwS, bzS, factors), blendNote };
 }
 
 export function fortuneSpan(c: ZChart, bz: BaZi, startYear: number, endYear: number, cats: CatKey[] = MAIN_CATS, weight = DEFAULT_WEIGHT, attachSegments = true, life?: LifeContext): FortuneResult {

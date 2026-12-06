@@ -18,10 +18,12 @@ describe('明細模式會改圖表資料', () => {
     expect(viewCat(sample, '紫微').score).toBe(sample.ziwei.score);
     expect(viewCat(sample, '八字').score).toBe(sample.bazi.score);
     expect(viewCat(sample, 'all').score).toBe(sample.score);
+    expect(viewCat(sample, '八字').factors.every((f) => f.side === '八字')).toBe(true);
+    expect(viewCat(sample, '紫微').factors.every((f) => f.side !== '八字')).toBe(true);
 
     const pack = (detail: 'all' | '紫微' | '八字') => rows.map((r) => r.cats.map((c) => {
       const v = viewCat(c, detail);
-      const ev = energyClass(v.pos, v.neg, v.score);
+      const ev = energyClass(v.pos, v.neg, v.score, v.factors);
       return [c.key, v.score, v.tone, ev.label, ev.height].join(':');
     }).join('|'));
     const all = pack('all'), z = pack('紫微'), b = pack('八字');
