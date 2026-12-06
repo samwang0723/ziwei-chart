@@ -1,0 +1,100 @@
+import { useMemo, useState } from 'preact/hooks';
+import { MAIN_CATS, type CatKey, type FortuneResult } from '../lib/fortune';
+import { focusDetail, pickFocus, type FocusPick } from '../lib/focusPicks';
+import { ScoreLineChart } from './ScoreLineChart';
+
+export type PeriodItem = { id: string; label: string; result: FortuneResult };
+
+const DEFAULT_CATS: CatKey[] = MAIN_CATS;
+
+export function ScorePeriodSection({
+  items, currentId, cats = DEFAULT_CATS, unit, onOpen, uid,
+}: {
+  items: PeriodItem[];
+  currentId?: string;
+  cats?: CatKey[];
+  unit: 'year' | 'month';
+  onOpen: (id: string) => void;
+  uid: string;
+}) {
+  const [cat, setCat] = useState<CatKey>('總運');
+  const scored = useMemo(() => items.map((it) => {
+    const c = it.result.cats.find((x) => x.key === cat) ?? it.result.cats[0];
+    return { ...it, score: c?.score ?? 50, rating: c?.rating ?? '' };
+  }), [items, cat]);
+  const picks = useMemo(() => pickFocus(scored), [scored]);
+  const highIds = picks.highs.map((x) => x.item.id);
+  const lowIds = picks.lows.map((x) => x.item.id);
+  const unitName = unit === 'year' ? '年' : '月';
+  const chartTitle = unit === 'year' ? '十年逐年曲線' : '十二個月曲線';
+  return <section class="score-period">
+    <div class="score-period-h">
+      <h4>{chartTitle}</h4>
+      <p class="note">點圖上的點可進入該{unitName}運。曲線只看三合派紫微。</p>
+    </div>
+    <div class="subtabs" role="tablist" aria-label="曲線類別">
+      {cats.map((k) => <button key={k} class={k === cat ? 'on' : ''} onClick={() => setCat(k)} aria-pressed={k === cat}>{k}</button>)}
+    </div>
+    <ScoreLineChart
+      uid={`${uid}-${cat}`}
+      points={scored.map((x) => ({ id: x.id, label: x.label, score: x.score, rating: x.rating }))}
+      currentId={currentId}
+      highIds={highIds}
+      lowIds={lowIds}
+      onSelect={onOpen}
+      xLabel={unit === 'year' ? '年份' : '農曆月份'}
+      ariaLabel={`${chartTitle}（${cat}）：${scored.map((x) => `${x.label} ${x.score}`).join('，')}`}
+    />
+    <FocusList unit={unit} cat={cat} picks={picks} onOpen={onOpen} />
+  </section>;
+}
+
+function FocusList({ unit, cat, picks, onOpen }: {
+  unit: 'year' | 'month';
+  cat: CatKey;
+  picks: ReturnType<typeof pickFocus<PeriodItem & { score: number; rating: string }>>;
+  onOpen: (id: string) => void;
+}) {
+  const unitName = unit === 'year' ? '年' : '月';
+  return <div class="focus-sec">
+    <h4>重點關注</h4>
+    {picks.flat
+      ? <p class="note">這段期間各{unitName}的{cat}都接近，沒有特別突出的好{unitName}或弱{unitName}。</p>
+      : <>
+        {picks.highs.length > 0 && <FocusGroup title={`較旺的${unitName}`} side="high" cat={cat} unit={unit} items={picks.highs} onOpen={onOpen} />}
+        {picks.lows.length > 0 && <FocusGroup title={`較弱的${unitName}`} side="low" cat={cat} unit={unit} items={picks.lows} onOpen={onOpen} />}
+      </>}
+  </div>;
+}
+
+function FocusGroup({ title, side, cat, unit, items, onOpen }: {
+  title: string;
+  side: 'high' | 'low';
+  cat: CatKey;
+  unit: 'year' | 'month';
+  items: FocusPick<PeriodItem & { score: number; rating: string }>[];
+  onOpen: (id: string) => void;
+}) {
+  return <div class={`focus-group ${side === 'high' ? 'hi' : 'lo'}`}>
+    <h5>{title}</h5>
+    {items.map((p) => {
+      const d = focusDetail(p.item.result, cat);
+      const why = d.reasons.length ? d.reasons.join('；') : '這段沒有特別突出的四化或流曜，分數主要來自宮位星曜的整體組合。';
+      const cats = d.cats.length
+        ? d.cats.map((c) => `${c.key} ${c.score}（${c.kind}）`).join('、')
+        : '各類別差距不大';
+      return <article key={p.item.id} class="focus-item">
+        <header>
+          <div>
+            <b>{p.item.label}{unit === 'year' ? '年' : ''}</b>
+            <span class="cc-r">{d.rating}・{d.score}</span>
+          </div>
+          <button type="button" class="focus-go" onClick={() => onOpen(p.item.id)}>看這{unit === 'year' ? '年' : '月'}</button>
+        </header>
+        <p><small>受影響類別</small>{cats}</p>
+        <p><small>紫微要點</small>{why}</p>
+        <p><small>建議</small>{d.advice}</p>
+      </article>;
+    })}
+  </div>;
+}

@@ -64,6 +64,7 @@ export interface FortuneResult {
   gz: string; dominant: string[]; cats: CatResult[]; horoDate: string; weight: number;
   zwLabel?: string; bzLabel?: string; segments?: { span: PeriodSeg; cats: CatResult[] }[]; years?: number[];
   yearScores?: YearScore[]; bestYear?: YearScore; worstYear?: YearScore;
+  /** 十年範圍內各年的完整結果，供曲線圖與重點關注使用 */ yearResults?: FortuneResult[];
 }
 /** anchorDate：以實際日期定運限。紫微取該日所在的農曆年／農曆月，八字取該日的節氣年柱（立春換年）與月柱（交節換月）、該日所在大運。 */
 export type FortuneOpt = { /** 十年：只算大限／大運本身的結構因子，不展開各年 */ structural?: boolean; anchorDate?: string; date?: string; year?: number; lunarMonth?: number; decadeIndex?: number; startYear?: number; endYear?: number; weight?: number; life?: LifeContext };
@@ -599,7 +600,7 @@ export function fortuneSpan(c: ZChart, bz: BaZi, startYear: number, endYear: num
     mingIndex: mid?.mingIndex ?? (dl?.index ?? 0), stem: mid?.stem ?? '', branch: mid?.branch ?? '',
     gz: segs.length === 1 ? segs[0].dalim.gz : (dy.length === 1 ? dy[0].gz : `${startYear}–${endYear}`),
     dominant: mid?.dominant ?? [], cats: out, horoDate: mid?.horoDate ?? `${startYear}-7-1`,
-    weight: 1, zwLabel, bzLabel, segments, years, yearScores, bestYear, worstYear,
+    weight: 1, zwLabel, bzLabel, segments, years, yearScores, bestYear, worstYear, yearResults: yearly,
   };
 }
 

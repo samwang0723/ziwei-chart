@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ZChart } from '../lib/ziwei';
 import type { BaZi } from '../lib/bazi';
 import { fortune, fortuneSpan, weekDays, lunarMonthDays, dominantText, ziweiDecades, intersectedPeriods, lifeYearRange, MAIN_CATS, HEALTH_DISCLAIMER, FAMILY_NOTE, energyClass, type CatKey, type CatResult, type FortuneResult } from '../lib/fortune';
+import { ScorePeriodSection } from './ScorePeriodSection';
 import type { LifeContext } from '../lib/life';
 import { liunianList } from '../lib/bazi';
 import { withTiming, timingFromScores, monthNames } from '../lib/plain';
@@ -11,10 +12,15 @@ import { MonthEnergyChart } from './MonthEnergyChart';
 import { IconBtn, IconChevronLeft, IconChevronRight, IconChevronDown, IconChevronUp } from './icons';
 import { centerSelected } from './scrollRow';
 import L from 'lunar-javascript';
-const { Solar } = L as any;
+const { Solar, Lunar } = L as any;
 
 const TABS = ['昨日', '今日', '明日', '周運', '月運', '年運', '十年'] as const;
 type Tab = (typeof TABS)[number];
+const solarFromLunar = (year: number, month: number, day: number) => {
+  const s = Lunar.fromYmd(year, month, day).getSolar();
+  return `${s.getYear()}-${s.getMonth()}-${s.getDay()}`;
+};
+
 const ymd = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const shift = (s: string, n: number) => { const [y, m, d] = s.split('-').map(Number); const x = Solar.fromYmd(y, m, d).next(n); return `${x.getYear()}-${x.getMonth()}-${x.getDay()}`; };
 
@@ -22,14 +28,16 @@ export function FortuneView({ c, bz, onEnter, life }: { c: ZChart; bz: BaZi; onE
   const today = ymd(new Date());
   const [tab, setTab] = useState<Tab>('今日');
   const [base, setBase] = useState(today);
+  const goYear = (year: number) => { setBase(solarFromLunar(year, 6, 1)); setTab('年運'); };
+  const goMonth = (year: number, lunarMonth: number) => { setBase(solarFromLunar(year, lunarMonth, 1)); setTab('月運'); };
   return <div class="fortune">
     <div class="ftabs">{TABS.map((t) => <button key={t} class={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
     {tab !== '十年' && tab !== '年運' && <DateStrip base={base} setBase={setBase} />}
     {(tab === '昨日' || tab === '今日' || tab === '明日') && <DayPanel c={c} bz={bz} date={shift(base, tab === '昨日' ? -1 : tab === '明日' ? 1 : 0)} life={life} />}
     {tab === '周運' && <WeekPanel c={c} bz={bz} date={base} life={life} />}
     {tab === '月運' && <MonthPanel c={c} bz={bz} date={base} onEnter={onEnter} life={life} />}
-    {tab === '年運' && <YearPanel c={c} bz={bz} date={base} onEnter={onEnter} life={life} />}
-    {tab === '十年' && <DecadePanel c={c} bz={bz} onEnter={onEnter} life={life} />}
+    {tab === '年運' && <YearPanel c={c} bz={bz} date={base} onEnter={onEnter} onJumpMonth={goMonth} life={life} />}
+    {tab === '十年' && <DecadePanel c={c} bz={bz} onEnter={onEnter} onJumpYear={goYear} life={life} />}
     <p class="note">運勢分數只看三合派紫微。點類別卡片可看命理依據。八字命盤、大運干支與稱骨仍可在「八字」頁查看，不計入分數。模型說明見「說明」頁。</p>
   </div>;
 }
@@ -152,7 +160,7 @@ function MonthPanel({ c, bz, date, onEnter, life }: { c: ZChart; bz: BaZi; date:
   </div>;
 }
 
-function YearPanel({ c, bz, date, onEnter, life }: { c: ZChart; bz: BaZi; date: string; onEnter: (t: any) => void; life?: LifeContext }) {
+function YearPanel({ c, bz, date, onEnter, onJumpMonth, life }: { c: ZChart; bz: BaZi; date: string; onEnter: (t: any) => void; onJumpMonth: (year: number, lunarMonth: number) => void; life?: LifeContext }) {
   const todayY = new Date().getFullYear();
   const { start, end } = useMemo(() => lifeYearRange(c, bz), [c, bz]);
   const clampY = (n: number) => Math.min(end, Math.max(start, n));
@@ -203,12 +211,20 @@ function YearPanel({ c, bz, date, onEnter, life }: { c: ZChart; bz: BaZi; date: 
     <div class="donuts nine">{cats.map((x) => <div class="donut-wrap" key={x.key}><Donut value={x.score} label={x.key} sub={x.rating} size={68} /></div>)}</div>
     <button class="enter" onClick={() => onEnter({ year: y })}>進入流年盤 <IconChevronRight size={16} /></button>
     <p class="dom">{dominantText(r)}</p>
+    <ScorePeriodSection
+      uid={`year-${y}`}
+      unit="month"
+      cats={MAIN_CATS}
+      currentId={(() => { const t = new Date(); const l = Solar.fromYmd(t.getFullYear(), t.getMonth() + 1, t.getDate()).getLunar(); return l.getYear() === y ? String(Math.abs(l.getMonth())) : undefined; })()}
+      items={months.map((m, i) => ({ id: String(i + 1), label: LUNAR_MONTH_CN[i], result: m }))}
+      onOpen={(id) => onJumpMonth(y, Number(id))}
+    />
     {cats.map((x) => <CatCard key={x.key} r={x} />)}
   </div>;
 }
 
 const NUM = '一二三四五六七八九十';
-function DecadePanel({ c, bz, onEnter, life }: { c: ZChart; bz: BaZi; onEnter: (t: any) => void; life?: LifeContext }) {
+function DecadePanel({ c, bz, onEnter, onJumpYear, life }: { c: ZChart; bz: BaZi; onEnter: (t: any) => void; onJumpYear: (year: number) => void; life?: LifeContext }) {
   const now = new Date().getFullYear();
   const dalims = ziweiDecades(c);
   const dayuns = bz.dayun;
@@ -254,6 +270,14 @@ function DecadePanel({ c, bz, onEnter, life }: { c: ZChart; bz: BaZi; onEnter: (
     <Donuts r={r} />
     {mode !== 'dayun' && <button class="enter" onClick={() => onEnter({ decade: dalims[di].index })}>進入大限盤 <IconChevronRight size={16} /></button>}
     <div class="catcard"><div class="cc-h"><span class="cc-t">這段總結</span></div><p class="cc-s">{dominantText(r)}分數由 {span.y0}–{span.y1} 的大限結構（六成）與各年平均（四成）合成：{r.cats.map((x) => `${x.key}${x.rating} ${x.score}`).join('、')}。{r.bestYear && r.worstYear && r.bestYear.year !== r.worstYear.year ? `這段期間較旺的是 ${r.bestYear.year} 年（總運 ${r.bestYear.score}），較弱的是 ${r.worstYear.year} 年（總運 ${r.worstYear.score}）。` : ''}</p></div>
+    {r.yearResults && r.years && r.yearResults.length > 0 && <ScorePeriodSection
+      uid={`dec-${span.y0}-${span.y1}`}
+      unit="year"
+      cats={MAIN_CATS}
+      currentId={now >= span.y0 && now <= span.y1 ? String(now) : undefined}
+      items={r.yearResults.map((yr, i) => ({ id: String(r.years![i]), label: String(r.years![i]), result: yr }))}
+      onOpen={(id) => onJumpYear(Number(id))}
+    />}
     {r.cats.map((x) => <CatCard key={x.key} r={x} />)}
   </div>;
 }
