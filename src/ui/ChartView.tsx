@@ -15,9 +15,9 @@ const SHORT: Record<string, string> = { 命宮: '命', 兄弟: '兄', 夫妻: '�
 export interface Sel { decade: number | null; year: number | null; month: number | null; day?: number | null; }
 export interface Layers { decadal: boolean; yearly: boolean; monthly: boolean; }
 
-function HuaBadge({ h, kind }: { h: string; kind: 'birth' | 'self' | 'd' | 'y' | 'm' | 'r' }) {
-  const pre = { birth: '', self: '↓', d: '大', y: '年', m: '月', r: '日' }[kind];
-  return <span class={`hua hua-${h} k-${kind}`} title={{ birth: '生年', self: '自化', d: '大限', y: '流年', m: '流月', r: '流日' }[kind] + '化' + h}>{pre}{h}</span>;
+function HuaBadge({ h, kind }: { h: string; kind: 'birth' | 'self' | 'in' | 'd' | 'y' | 'm' | 'r' }) {
+  const pre = { birth: '', self: '↓', in: '↑', d: '大', y: '年', m: '月', r: '日' }[kind];
+  return <span class={`hua hua-${h} k-${kind}`} title={{ birth: '生年', self: '離心自化', in: '向心自化',  d: '大限', y: '流年', m: '流月', r: '流日' }[kind] + '化' + h}>{pre}{h}</span>;
 }
 
 
@@ -80,6 +80,7 @@ export function ChartView({ c, bz, horo, sel, layers, selected, onSelect, name }
       {s.brightness && <span class="br">{s.brightness}</span>}
       {s.birthHua && <HuaBadge h={s.birthHua} kind="birth" />}
       {s.selfHua?.map((h: string) => <HuaBadge key={h} h={h} kind="self" />)}
+      {s.inHua?.map((h: string) => <HuaBadge key={'i' + h} h={h} kind="in" />)}
       {(over[p.index]?.[s.name] || []).map((o, i) => <HuaBadge key={i} h={o.h} kind={o.k} />)}
     </div>;
     return <div class={cls} data-pi={p.index} style={{ gridRow: r, gridColumn: col }} onClick={() => onSelect(p.index)} key={p.index}>

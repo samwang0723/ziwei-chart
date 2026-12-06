@@ -2,7 +2,8 @@ import { astro } from 'iztro';
 import { BRANCHES, PALACE_ORDER, SIHUA, HUA, type Hua, MAIN_STARS } from './consts';
 import type { Gender } from './input';
 
-export interface ZStar { name: string; type: string; brightness: string; birthHua: Hua | ''; selfHua: Hua[]; }
+/** selfHua＝離心自化（本宮宮干化本宮星，↓）；inHua＝向心自化（對宮宮干化入本宮星，↑，飛星派） */
+export interface ZStar { name: string; type: string; brightness: string; birthHua: Hua | ''; selfHua: Hua[]; inHua?: Hua[]; }
 export interface ZPalace {
   index: number; branch: string; stem: string; name: string;
   isBody: boolean; isSoul: boolean;
@@ -30,7 +31,7 @@ const HUA_MAP: Record<string, Hua> = { 祿: '祿', 權: '權', 科: '科', 忌: 
 
 export function buildZiwei(solarStr: string, timeIndex: number, gender: Gender): ZChart {
   const a: any = astro.bySolar(solarStr, timeIndex, gender, true, 'zh-TW');
-  const conv = (s: any): ZStar => ({ name: s.name, type: s.type, brightness: s.brightness || '', birthHua: HUA_MAP[s.mutagen] || '', selfHua: [] });
+  const conv = (s: any): ZStar => ({ name: s.name, type: s.type, brightness: s.brightness || '', birthHua: HUA_MAP[s.mutagen] || '', selfHua: [], inHua: [] });
   const palaces: ZPalace[] = a.palaces.map((p: any) => ({
     index: p.index, branch: p.earthlyBranch, stem: p.heavenlyStem, name: p.name === '命宮' ? '命宮' : p.name,
     isBody: p.isBodyPalace, isSoul: p.name === '命宮',
@@ -42,6 +43,11 @@ export function buildZiwei(solarStr: string, timeIndex: number, gender: Gender):
   for (const p of palaces) {
     const tbl = SIHUA[p.stem];
     for (const s of [...p.major, ...p.minor]) tbl.forEach((n, k) => { if (n === s.name) s.selfHua.push(HUA[k]); });
+  }
+  // 向心自化：對宮宮干四化落在本宮星曜
+  for (const p of palaces) {
+    const tbl = SIHUA[palaces[(p.index + 6) % 12].stem];
+    for (const s of [...p.major, ...p.minor]) tbl.forEach((n, k) => { if (n === s.name) s.inHua!.push(HUA[k]); });
   }
   const soulIndex = palaces.findIndex((p) => p.isSoul);
   const bodyIndex = palaces.findIndex((p) => p.isBody);

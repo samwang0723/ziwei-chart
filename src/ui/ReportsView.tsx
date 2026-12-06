@@ -8,9 +8,10 @@ import { TrendSection } from './TrendView';
 import type { LifeContext } from '../lib/life';
 import { IconChevronLeft, IconChevronRight, IconPrinter, IconShare, IconBtn } from './icons';
 import { ChengguCard } from './ChengguView';
+import { buildMDoc, mdocText, type MDoc } from '../lib/mschool';
 
 const CARDS = [
-  { id: 'natal', title: '先天報告', sub: '先天命盤分析', g: 'linear-gradient(135deg,#ff9a8b,#ff6a88 55%,#ff99ac)' },
+  { id: 'natal', title: '先天報告', sub: '多派綜合命書', g: 'linear-gradient(135deg,#ff9a8b,#ff6a88 55%,#ff99ac)' },
   { id: 'thisyear', title: '今年報告', sub: '流年命盤分析', g: 'linear-gradient(135deg,#a18cd1,#fbc2eb)' },
   { id: 'nextyear', title: '明年報告', sub: '流年命盤分析', g: 'linear-gradient(135deg,#84fab0,#8fd3f4)' },
   { id: 'decade', title: '大限報告', sub: '紫微大限運勢', g: 'linear-gradient(135deg,#f6d365,#fda085)' },
@@ -42,6 +43,7 @@ export function ReportsView({ c, bz, name, life }: { c: ZChart; bz: BaZi; name: 
   }, [c, bz, dec, life]);
   const all = useMemo(() => Object.fromEntries(CARDS.map((x) => [x.id, reports[x.id]()])) as Record<string, Report>, [reports]);
   const rep = open ? all[open] : null;
+  const doc = useMemo(() => (open === 'natal' ? buildMDoc(c, bz) : null), [open, c, bz]);
   if (rep) {
     const decs = [...c.palaces].sort((a, b) => a.decadal[0] - b.decadal[0]).filter((p) => p.decadal[0] < 100);
     return <div class="report-page">
@@ -49,9 +51,11 @@ export function ReportsView({ c, bz, name, life }: { c: ZChart; bz: BaZi; name: 
         <button class="back noprint" onClick={() => setOpen(null)}><IconChevronLeft size={18} /> 返回</button>
         <StarBadge star={rep.star} size={76} />
         <div><h2>{rep.title}</h2><p>{rep.subtitle}・{name}</p><p class="rmeta">{c.solarDate} {c.time}・{c.gender}・{c.fiveElements}</p></div>
-        <div class="ractions noprint"><button onClick={() => window.print()}><IconPrinter size={16} /> 列印／存 PDF</button><button onClick={() => share(rep)}><IconShare size={16} /> 分享</button></div>
+        <div class="ractions noprint"><button onClick={() => window.print()}><IconPrinter size={16} /> 列印／存 PDF</button><button onClick={() => share(rep, doc)}><IconShare size={16} /> 分享</button></div>
       </div>
       {open === 'decade' && <div class="msel noprint">{decs.map((p) => <button key={p.index} class={p.index === dec ? 'on' : ''} onClick={() => setDec(p.index)}><b>大限 {p.decadal[0]}-{p.decadal[1]}</b><small>{p.stem}{p.branch}・{p.name}</small></button>)}</div>}
+      {doc && <MDocView doc={doc} />}
+      {doc && <h3 class="mdoc-appx">附錄：各宮細論</h3>}
       {rep.headline && <section class="plain-lead"><h3>一句話總結</h3><p>{rep.headline}</p></section>}
       {rep.reminders && rep.reminders.length > 0 && <section class="plain-remind"><h3>{rep.remindTitle || '重點提醒'}</h3><ul>{rep.reminders.map((x, i) => <li key={i}>{x}</li>)}</ul></section>}
       {rep.trends && <TrendSection trends={rep.trends} life={life} />}
@@ -68,8 +72,37 @@ export function ReportsView({ c, bz, name, life }: { c: ZChart; bz: BaZi; name: 
     <ChengguCard bz={bz} />
   </div>;
 }
-function share(r: Report) {
-  const text = `${r.title}\n` + (r.headline ? `一句話總結：${r.headline}\n` : '') + (r.reminders?.length ? `${r.remindTitle || '重點提醒'}：\n` + r.reminders.map((x) => '・' + x).join('\n') + '\n' : '') + r.sections.map((s) => `【${s.title}】\n` + (s.plain ? `好的地方：${s.plain.good}\n要注意：${s.plain.caution}\n建議：${s.plain.advice}\n` : '') + s.paras.map((p) => (p.label ? p.label + '：' : '') + p.text).join('\n')).join('\n\n');
+function share(r: Report, doc?: MDoc | null) {
+  const text = `${r.title}\n` + (doc ? mdocText(doc) + '\n\n' : '') + (r.headline ? `一句話總結：${r.headline}\n` : '') + (r.reminders?.length ? `${r.remindTitle || '重點提醒'}：\n` + r.reminders.map((x) => '・' + x).join('\n') + '\n' : '') + r.sections.map((s) => `【${s.title}】\n` + (s.plain ? `好的地方：${s.plain.good}\n要注意：${s.plain.caution}\n建議：${s.plain.advice}\n` : '') + s.paras.map((p) => (p.label ? p.label + '：' : '') + p.text).join('\n')).join('\n\n');
   if ((navigator as any).share) (navigator as any).share({ title: r.title, text: text.slice(0, 6000) }).catch(() => {});
   else navigator.clipboard?.writeText(text).then(() => alert('報告文字已複製到剪貼簿'));
+}
+
+function Stars5({ n }: { n: number }) {
+  return <span class="mdoc-stars" aria-label={`影響程度 ${n} 顆星`}>{'★'.repeat(n)}<span class="off">{'☆'.repeat(5 - n)}</span></span>;
+}
+function MDocView({ doc }: { doc: MDoc }) {
+  const [openDec, setOpenDec] = useState<number | null>(null);
+  return <div class="mdoc">
+    <section class="mdoc-lead">{doc.lead.map((x, i) => <p key={i}>{x}</p>)}</section>
+    <section class="mdoc-sec"><h3>一、命盤核心格局總論（多流派綜合）</h3>
+      {doc.schools.map((s) => <div key={s.title} class="mdoc-school"><h4>{s.title}</h4><ul>{s.items.map((it, i) => <li key={i}><b>{it.label}</b>：{it.text}</li>)}</ul></div>)}
+    </section>
+    <section class="mdoc-sec"><h3>二、六大人生面向</h3>
+      {doc.aspects.map((a, i) => <div key={a.title} class="mdoc-aspect"><h4>{i + 1}. {a.title}</h4><ul><li><b>特質</b>：{a.trait}</li><li><b>盲點</b>：{a.blind}</li><li><b>建議</b>：{a.advice}</li></ul></div>)}
+    </section>
+    <section class="mdoc-sec"><h3>三、關鍵人生轉折點</h3>
+      <div class="mdoc-tablewrap"><table class="mdoc-table"><thead><tr><th>時間範圍</th><th>大限</th><th>吉凶屬性</th><th>影響程度</th><th>事件與應對</th></tr></thead>
+        <tbody>{doc.turns.map((x) => <tr key={x.range}><td>{x.range}</td><td>{x.dalim}</td><td>{x.nature}</td><td><Stars5 n={x.stars} /></td><td>{x.text}</td></tr>)}</tbody></table></div>
+    </section>
+    <section class="mdoc-sec"><h3>四、前八大限逐年</h3>
+      {doc.decades.map((d) => <div key={d.no} class="mdoc-dec">
+        <button class="mdoc-dech" onClick={() => setOpenDec(openDec === d.no ? null : d.no)}><b>{d.title}</b><span>{d.range}</span>{openDec === d.no ? <IconChevronLeft size={14} /> : <IconChevronRight size={14} />}</button>
+        <p class="mdoc-decs">{d.summary}</p>
+        {<ul class={openDec === d.no || openDec === -1 ? 'mdoc-years' : 'mdoc-years mdoc-hide'}>{d.years.map((y) => <li key={y.year} class={y.key ? 'key' : ''}><b>{y.year}（{y.age}歲）</b>：{y.text}</li>)}</ul>}
+      </div>)}
+      <button class="mdoc-all noprint" onClick={() => setOpenDec(openDec === -1 ? null : -1)}>{openDec === -1 ? '收合逐年' : '展開全部逐年'}</button>
+    </section>
+    <section class="mdoc-close"><p><b>給你的一句話</b>：{doc.closing}</p><p class="note">{doc.disclaimer}</p></section>
+  </div>;
 }

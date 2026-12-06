@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "note": "飛星／欽天／河洛技法的點數（與三合四化同一點數尺度：祿 +15、忌 −20）。全部是小幅修正，每宮合計限制在 ±cap 點內。",
+  "cap": 10,
+  "selfOut": { "祿": -2, "權": -1.5, "科": -1, "忌": -4 },
+  "selfIn": { "祿": 3, "權": 2, "科": 1.5, "忌": -2 },
+  "mingFly": { "luIn": 3, "jiIn": -2, "jiChong": -4 },
+  "toMing": { "luIn": 2, "jiIn": -2, "jiChong": -3 },
+  "exchange": { "luLu": 2, "jiJi": -2 },
+  "laiyin": { "base": 3, "movLu": 2, "movJi": -2 },
+  "luSuiJi": { "into": 3, "out": -2 },
+  "flowPalaceToMing": { "luIn": 1.5, "jiIn": -1.5, "jiChong": -1.5 },
+  "dieGong": { "祿": 3, "權": 2, "科": 1.5, "忌": -3, "忌沖": -2 }
+}

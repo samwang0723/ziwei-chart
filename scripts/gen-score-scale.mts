@@ -60,7 +60,7 @@ if (process.env.MERGE) {
   for (let k = 30; k <= 300; k += 2) { const d = displays(k / 100); const err = (q(d, 0.1) - 25) ** 2 + (q(d, 0.9) - 80) ** 2; if (err < best.err) best = { k: k / 100, err }; }
   const d = displays(best.k);
   console.log('kappa', best.k, 'P5/10/25/50/75/90/95', [0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95].map((p) => q(d, p).toFixed(1)).join(' '));
-  writeFileSync('src/kb/scoreScale.json', JSON.stringify({ version: 5, seed: SEED, charts: N, generator: 'scripts/gen-score-scale.mts', samples: counts, kappa: best.k, stats }));
+  writeFileSync('src/kb/scoreScale.json', JSON.stringify({ version: 6, seed: SEED, charts: N, generator: 'scripts/gen-score-scale.mts', samples: counts, kappa: best.k, stats }));
 } else {
   const births = syntheticBirths(N, SEED);
   const out: Rec[] = [];

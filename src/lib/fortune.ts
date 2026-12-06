@@ -8,13 +8,14 @@
  * 紫微側（三合派，點數制；詳見 palaceFactors、palaceBaseItems）：
  *  四化 祿 +15、權 +12、科 +8、忌 −20（疊祿、雙忌 ×1.8）；底盤 = 本宮 ×1 + 對宮 ×0.5 + 三合 ×0.3 各；
  *  主星 10×廟旺係數、六吉 +5、祿存 +8、六煞 −8×減免、夾宮加減、空宮借對宮 ×0.75；火貪格 +12；命宮格局。
- *  不用飛星派的宮干飛化、自化、來因宮、忌轉忌。
+ *  另加飛星、欽天、河洛技法（自化、宮干飛化、來因宮、祿隨忌走、疊宮），每宮合計 ±10 點內（見 feixing.ts）；不用忌轉忌。
  *
  * 十年：六成大限結構 + 四成各年平均（原始分），再用「十年」層級的 μ、σ 換算；十年檢視的畫面與切法不變。
  * 總運：命宮題材為主，再計入別類最差一項的拖累（只扣不加）。
  */
 
 import type { ZChart } from './ziwei';
+import { natalFeixing, movingFeixing, dieGongFactors } from './feixing';
 import { horoscope, starLocator, opposite, sanfang, palaceIndexFrom } from './ziwei';
 import { SIHUA, HUA, LUCKY, SHA, STEM_ELEMENT, BRANCH_ELEMENT, BRANCHES } from './consts';
 import type { BaZi } from './bazi';
@@ -296,7 +297,7 @@ interface Layer { stem: string; weight: number; name: string; stars?: any[][]; p
  * 紫微規則層（三合派，點數制）：四化 祿 +15、權 +12、科 +8、忌 −20（疊祿、雙忌 ×1.8）；
  * 底盤 = 本宮 ×1.0 + 對宮 ×0.5 + 兩個三合宮 ×0.3；主星 10 × 廟旺係數（廟 1.2、旺 1、得 0.8、利 0.6、平 0.5、不 0.3、陷 0.1），
  * 六吉每顆 +5、祿存 +8、六煞每顆 −8 × 減免（入廟旺 0.4；同宮有紫微、天府或祿存 0.5；兩者都有 0.3）；
- * 夾宮加減、空宮借對宮主星 ×0.75；火貪格另加分（並讓火鈴減免到 0.3）。沒有飛星，也不看「忌轉忌」。
+ * 夾宮加減、空宮借對宮主星 ×0.75；火貪格另加分（並讓火鈴減免到 0.3）。之後再接飛星／欽天修正（natalFeixing、movingFeixing），不看「忌轉忌」。
  */
 /** 舊「化忌規則表」是以約 −1.6 為標準，換算成 −20 */
 export const ZW_JI = JI_TO_POINTS;
@@ -344,7 +345,7 @@ export function palaceBaseItems(c: ZChart, i: number): BaseItem[] {
   return out;
 }
 
-function palaceFactors(c: ZChart, natalIdx: number, palName: string, cat: CatKey, layers: Layer[], pn: string): Factor[] {
+function palaceFactors(c: ZChart, natalIdx: number, palName: string, cat: CatKey, layers: Layer[], pn: string, flowMing: number = c.soulIndex): Factor[] {
   const f: Factor[] = []; const loc = starLocator(c); const p = c.palaces[natalIdx];
   // 疊祿：同一顆星在多個層級（含生年）都化祿
   const luCount: Record<string, number> = {};
@@ -387,6 +388,9 @@ function palaceFactors(c: ZChart, natalIdx: number, palName: string, cat: CatKey
     if (Math.abs(sum) >= 0.5) out.push({ label: `${nm}${c.palaces[kIdx].name}底盤（×${w}）`, base: true, value: +(sum * w).toFixed(2), why: `${palName}的${nm}（${c.palaces[kIdx].name}）底盤合計 ${sum.toFixed(1)} 點，三合派以三方四正論吉凶，${nm}宮 ×${w}。${items.map((x) => `${x.label}${x.value > 0 ? '+' : ''}${x.value}`).join('、')}`, side: '紫微' });
   }
   out.push(...sanheBase(c, natalIdx, palName, cat, layers).map((x) => ({ ...x, base: true })));
+  // 多派技法（飛星、欽天、河洛），每宮各自限制在 ±FX.cap 點
+  out.push(...natalFeixing(c, natalIdx, palName));
+  out.push(...movingFeixing(c, natalIdx, palName, layers, flowMing));
   return out;
 }
 
@@ -644,7 +648,12 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
     const zwF: Factor[] = [];
     for (const [pn, pw] of CAT_PALACES[key]) {
       const ni = palaceIndexFrom(mingIdx, pn);
-      zwF.push(...palaceFactors(c, ni, `${SCOPE_NAME[kind][0]}${pn}`, key, layers, pn).map((x) => ({ ...x, value: x.value * pw })));
+      zwF.push(...palaceFactors(c, ni, `${SCOPE_NAME[kind][0]}${pn}`, key, layers, pn, mingIdx).map((x) => ({ ...x, value: x.value * pw })));
+    }
+    if (key === '總運') {
+      const um = kind === 'decade' ? c.soulIndex : kind === 'year' ? h.decadal.index : kind === 'month' ? h.yearly.index : h.monthly.index;
+      const un = { decade: '本命命宮', year: '大限命宮', month: '流年命宮', day: '流月命宮' }[kind];
+      zwF.push(...dieGongFactors(c, sc.stem, SCOPE_NAME[kind], um, un));
     }
     if (key === '愛情' || key === '家庭') zwF.push(...liuqinZwFactors(c, key, layers).map((x) => ({ ...x, value: +(x.value * ZW_UNIT).toFixed(2) })));
     const ni = palaceIndexFrom(mingIdx, CAT_PALACES[key][0][0]);

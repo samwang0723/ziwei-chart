@@ -54,9 +54,15 @@ describe('十年分組成', () => {
   });
 });
 
-describe('三合派：不用飛星技法', () => {
-  it('任何層級的因子都不含自化、來因、忌轉忌', () => {
-    for (const y of [2010, 2020, 2030]) for (const c of fortune(zw, bz, 'year', { year: y }).cats) for (const f of c.factors) expect(f.label).not.toMatch(/自化|來因|忌轉忌|宮干飛/);
+describe('三合為底，加入飛星、欽天、河洛技法（有上限）', () => {
+  it('年運因子含多派技法，且每宮合計不超過上限、都有白話', () => {
+    let n = 0;
+    for (const y of [2010, 2020, 2030]) for (const c of fortune(zw, bz, 'year', { year: y }).cats) {
+      const fx = c.factors.filter((f) => /^〔(飛星|欽天|河洛)〕/.test(f.plain ?? ''));
+      n += fx.length;
+      for (const f of fx) expect(Math.abs(f.value)).toBeLessThanOrEqual(10);
+    }
+    expect(n).toBeGreaterThan(5);
   });
   it('十年運的大限四化依大限宮干、流年四化依流年天干', () => {
     const d = ziweiDecades(zw)[3];
