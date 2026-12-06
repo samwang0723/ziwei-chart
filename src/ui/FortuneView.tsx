@@ -88,7 +88,7 @@ function CatCard({ r, title, detail = 'all' }: { r: CatResult; title?: string; d
     {r.key === '家庭' && <p class="note health-note">{FAMILY_NOTE}</p>}
     {r.diverge && <p class="diverge-note">{r.diverge}</p>}
     {open && <div class="factors">
-      <div class="fsum">綜合 {r.score}　＝　紫微 {Math.round(r.weight * 100)}% × {r.ziwei.score} ＋ 八字 {Math.round((1 - r.weight) * 100)}% × {r.bazi.score}</div>
+      <div class="fsum">綜合 {r.score}：紫微 {r.ziwei.score}（{Math.round(r.weight * 100)}%）與八字 {r.bazi.score}（{Math.round((1 - r.weight) * 100)}%）加權合成</div>
       {r.blendNote && <p class="cc-blend">{r.blendNote}</p>}
       <div class="fsum side">紫微　正 +{r.ziwei.pos.toFixed(1)}　負 −{r.ziwei.neg.toFixed(1)}　　八字　正 +{r.bazi.pos.toFixed(1)}　負 −{r.bazi.neg.toFixed(1)}</div>
       <p class="cc-s">{r.summary}</p>
@@ -286,7 +286,7 @@ function DecadePanel({ c, bz, onEnter, weight, detail, life }: { c: ZChart; bz: 
     <ModeCap detail={detail} />
     <Donuts r={r} />
     {mode !== 'dayun' && <button class="enter" onClick={() => onEnter({ decade: dalims[di].index })}>進入大限盤 <IconChevronRight size={16} /></button>}
-    <div class="catcard"><div class="cc-h"><span class="cc-t">這段總結</span></div><p class="cc-s">{dominantText(r)}分數是 {span.y0}–{span.y1} 各年綜合分的平均，{r.cats.map((x) => `${x.key}${x.rating} ${x.score}（紫微 ${x.ziwei.score}・八字 ${x.bazi.score}）`).join('、')}。{r.bestYear && r.worstYear && r.bestYear.year !== r.worstYear.year ? `這段期間較旺的是 ${r.bestYear.year} 年（總運 ${r.bestYear.score}），較弱的是 ${r.worstYear.year} 年（總運 ${r.worstYear.score}）。` : ''}{r.cats[0]?.diverge ?? ''}</p></div>
+    <div class="catcard"><div class="cc-h"><span class="cc-t">這段總結</span></div><p class="cc-s">{dominantText(r)}分數一半看 {span.y0}–{span.y1} 的大限／大運結構、一半看各年平均，再依十年分布校正：{r.cats.map((x) => `${x.key}${x.rating} ${x.score}（紫微 ${x.ziwei.score}・八字 ${x.bazi.score}）`).join('、')}。{r.bestYear && r.worstYear && r.bestYear.year !== r.worstYear.year ? `這段期間較旺的是 ${r.bestYear.year} 年（總運 ${r.bestYear.score}），較弱的是 ${r.worstYear.year} 年（總運 ${r.worstYear.score}）。` : ''}{r.cats[0]?.diverge ?? ''}</p></div>
     {r.cats.map((x) => <CatCard key={x.key} r={x} detail={detail} />)}
   </div>;
 }

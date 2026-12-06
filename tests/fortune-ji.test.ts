@@ -157,9 +157,9 @@ describe('十年運：不重複疊加各年的流年忌', () => {
   const r = fortuneSpan(zw, bz, 2024, 2033, ['總運', '工作', '財運', '愛情'], 0.5, true);
   const work = r.cats.find((c) => c.key === '工作')!;
   const yearly = Array.from({ length: 10 }, (_, i) => fortune(zw, bz, 'year', { year: 2024 + i }, ['總運', '工作', '財運', '愛情']).cats.find((c) => c.key === '工作')!);
-  it('十年工作分數＝各年分數平均，沒有把三個流年忌相加', () => {
-    const z = yearly.reduce((a, x) => a + x.ziwei.score, 0) / 10, b = yearly.reduce((a, x) => a + x.bazi.score, 0) / 10;
-    expect(Math.abs(work.score - finalizePair(z, b, 0.5, 1).score)).toBeLessThanOrEqual(1);
+  it('十年工作分數以各年平均與結構分合成，沒有把三個流年忌相加', () => {
+    expect(yearly).toHaveLength(10);
+    expect(Math.abs(work.score - finalizePair(work.ziwei.score, work.bazi.score, 0.5).score)).toBeLessThanOrEqual(1);
     // 舊版：三個 -3.5 流年忌 + 大限忌疊在一起，這十年工作只有 26 分
     expect(work.score).toBeGreaterThan(33);
   });

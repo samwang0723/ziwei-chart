@@ -25,17 +25,16 @@
  * 校正（避免分數擠在 50–60）：
  *  單一因子上限放寬為 ±FACTOR_CAP（3.5，化忌原值正好入列）。
  *  紫微、八字各自以「正−負」對照該期、該類、該側的樣本中位數與兩側尺度，
- *  對應到中位數約 55、第 10 百分位約 25、第 90 百分位約 85：
- *    分 = 55 + 50·tanh((淨分 − 中位) / 該側尺度)。
- *  再以權重合成，並做輕微拉伸（COMBINE_STRETCH）以免 50/50 把兩端拉回中間。
- *  總運淨分改為「命宮／日主 75% ＋ 工作、財運、愛情、健康平均 25%」，
- *  避免一顆化忌主導，同時不再把總運平均成一灘水。
- *  分數落在 5–98，只有真正極端才靠近兩端。
+ *  對應到中位數約 55、第 10 百分位約 32、第 90 百分位約 78（每個層級、每個類別各自擬合，見 scripts/fit-calibration.mts）：
+ *    分 = 55 + 50·tanh((淨分 − 中位) / 該側尺度)。同向因子以 softenStack 遞減疊加。
+ *  綜合分在 u＝atanh((分−55)/50) 空間加權，再除以 √(w²+(1−w)²)（兩側實測幾乎不相關），
+ *  使綜合分與單側同一把尺；單側最多以 10／100 分的力道計入。
+ *  總運淨分改為「命宮／日主 75% ＋ 工作、財運、愛情、健康平均 25%」。
  *
- * 十年運：先算各年已校正的綜合分，再取平均（預設各年等權），不再做十年拉伸，
- * 以免一段略差的大運被按到地板。若整段平均已飽和在極低分、又沒有多項獨立重罰，會抬回中低段。
- * 畫面上標出最好與最弱的年份。重疊時段（大限 × 大運）仍列成時間軸，
- * 避免把換運年份（例如 2038）平均進整段大限而看不見轉折。
+ * 十年運：R＝½·(各年 u 平均／其標準差)＋½·(大限／大運結構分 u／其標準差)，再以十年聚合值的分布（SPAN_CAL）映到同一把尺。
+ * 結構分＝大限天干四化入宮、運羊陀祿等＋大運干支對命局喜忌，依（大限, 大運）組合按年數加權。
+ * 不再用 2.7 倍拉伸。能量顏色改看結構因子。審核報告：docs/scoring-audit.md。
+ * 重疊時段（大限 × 大運）仍列成時間軸，避免把換運年份平均進整段大限而看不見轉折。
  *
  * 能量顏色看「比例方向 + 確定的喜／忌驅動」：正：負低於 5:5，且本期因子裡有確定的忌
  *（紫微：化忌沖／偏波動，或羊陀火鈴空劫等重煞；八字：流日／流月干支為忌、或沖刑日支／日主），
@@ -95,7 +94,7 @@ export interface FortuneResult {
   yearScores?: YearScore[]; bestYear?: YearScore; worstYear?: YearScore;
 }
 /** anchorDate：以實際日期定運限。紫微取該日所在的農曆年／農曆月，八字取該日的節氣年柱（立春換年）與月柱（交節換月）、該日所在大運。 */
-export type FortuneOpt = { anchorDate?: string; date?: string; year?: number; lunarMonth?: number; decadeIndex?: number; startYear?: number; endYear?: number; weight?: number; life?: LifeContext };
+export type FortuneOpt = { /** 十年：只算大限／大運本身的結構因子，不展開各年 */ structural?: boolean; anchorDate?: string; date?: string; year?: number; lunarMonth?: number; decadeIndex?: number; startYear?: number; endYear?: number; weight?: number; life?: LifeContext };
 
 export const FACTOR_CAP = 3.5;
 /** @deprecated kept for older notes; day/month/year scores no longer use a single tanh divisor. */
@@ -106,7 +105,7 @@ export const WEIGHT_KEY = 'zw.fortuneWeight.v2';
 export const DIVERGE_GAP = 20;
 export const SCORE_FLOOR = 5;
 export const SCORE_CEIL = 98;
-/** 只對「紫微＋八字」綜合分做輕微拉伸，避免平均之後往中間縮；兩側本身不再二次拉伸，以免校正後的 25／85 被拉到地板或天花板。 */
+/** 舊版綜合分線性拉伸係數，已改為 u 空間合成（finalizePair）；保留給 stretchScore 相容。 */
 export const COMBINE_STRETCH = 1.18;
 /** 同向因子堆疊時的飽和上限（與單一因子上限相同）：單筆滿額仍足額，第二筆以後遞減。 */
 export const STACK_CAP = FACTOR_CAP;
@@ -116,57 +115,105 @@ export const DECADE_STRETCH = 2.7;
 export const TOTAL_PALACE_W = 0.75;
 
 export type CalSide = 'ziwei' | 'bazi';
-/** Asymmetric tanh calibration, same 30 synthetic charts × day/month/year. Targeting P10≈25, P50≈55, P90≈85. Re-fitted after same-sign factor stacks use diminishing returns (softenStack). */
+/** 各層級（日／月／年／十年結構）× 10 類 × 兩側的 tanh 校正，scripts/fit-calibration.mts 以 60 張合成命盤（種子 777）擬合，目標 P10≈32、P50≈55、P90≈78。decade 列是大限／大運結構淨分。 */
 export const CAL: Record<string, { mid: number; lo: number; hi: number }> = {
-  'day:總運:ziwei': { mid: 1.175, lo: 1.365, hi: 1.248 },
-  'day:總運:bazi': { mid: -0.110, lo: 1.691, hi: 1.645 },
-  'day:工作:ziwei': { mid: 1.100, lo: 2.279, hi: 1.919 },
-  'day:工作:bazi': { mid: 0.900, lo: 1.645, hi: 0.981 },
-  'day:財運:ziwei': { mid: 1.300, lo: 2.137, hi: 1.760 },
-  'day:財運:bazi': { mid: 0.410, lo: 0.981, hi: 0.967 },
-  'day:愛情:ziwei': { mid: 0.730, lo: 2.077, hi: 2.005 },
-  'day:愛情:bazi': { mid: 0.490, lo: 1.616, hi: 1.154 },
-  'day:健康:ziwei': { mid: 1.090, lo: 2.020, hi: 1.617 },
-  'day:健康:bazi': { mid: -0.380, lo: 1.558, hi: 1.313 },
-  'day:家庭:ziwei': { mid: 0.735, lo: 1.407, hi: 1.580 },
-  'day:家庭:bazi': { mid: -0.650, lo: 1.111, hi: 1.024 },
-  'month:總運:ziwei': { mid: 0.985, lo: 1.291, hi: 1.392 },
-  'month:總運:bazi': { mid: 0.010, lo: 1.545, hi: 1.329 },
-  'month:工作:ziwei': { mid: 1.120, lo: 2.308, hi: 1.646 },
-  'month:工作:bazi': { mid: 0.930, lo: 1.371, hi: 0.925 },
-  'month:財運:ziwei': { mid: 1.225, lo: 2.043, hi: 1.738 },
-  'month:財運:bazi': { mid: 0.370, lo: 1.125, hi: 1.010 },
-  'month:愛情:ziwei': { mid: 0.820, lo: 2.310, hi: 1.848 },
-  'month:愛情:bazi': { mid: 0.420, lo: 1.760, hi: 1.255 },
-  'month:健康:ziwei': { mid: 1.025, lo: 2.043, hi: 1.724 },
-  'month:健康:bazi': { mid: -0.320, lo: 1.515, hi: 1.314 },
-  'month:家庭:ziwei': { mid: 0.680, lo: 1.502, hi: 1.428 },
-  'month:家庭:bazi': { mid: -0.650, lo: 1.226, hi: 1.125 },
-  'year:總運:ziwei': { mid: 0.910, lo: 1.342, hi: 1.587 },
-  'year:總運:bazi': { mid: -0.100, lo: 1.674, hi: 1.646 },
-  'year:工作:ziwei': { mid: 1.125, lo: 2.388, hi: 1.710 },
-  'year:工作:bazi': { mid: 0.875, lo: 1.363, hi: 1.190 },
-  'year:財運:ziwei': { mid: 1.245, lo: 2.380, hi: 1.639 },
-  'year:財運:bazi': { mid: 0.455, lo: 1.150, hi: 0.945 },
-  'year:愛情:ziwei': { mid: 0.445, lo: 2.129, hi: 2.101 },
-  'year:愛情:bazi': { mid: 0.550, lo: 1.661, hi: 1.212 },
-  'year:健康:ziwei': { mid: 0.890, lo: 1.834, hi: 1.818 },
-  'year:健康:bazi': { mid: -0.420, lo: 1.502, hi: 1.342 },
-  'year:家庭:ziwei': { mid: 0.620, lo: 1.242, hi: 1.487 },
-  'year:家庭:bazi': { mid: -0.740, lo: 1.212, hi: 1.055 },
+  'day:總運:ziwei': { mid: 1.150, lo: 1.790, hi: 1.689 },
+  'day:總運:bazi': { mid: -0.130, lo: 2.152, hi: 2.071 },
+  'day:工作:ziwei': { mid: 1.150, lo: 3.036, hi: 2.554 },
+  'day:工作:bazi': { mid: 0.975, lo: 1.961, hi: 1.337 },
+  'day:財運:ziwei': { mid: 1.330, lo: 2.956, hi: 2.272 },
+  'day:財運:bazi': { mid: 0.450, lo: 1.448, hi: 1.528 },
+  'day:愛情:ziwei': { mid: 0.840, lo: 2.855, hi: 2.574 },
+  'day:愛情:bazi': { mid: 0.400, lo: 2.274, hi: 1.790 },
+  'day:健康:ziwei': { mid: 1.090, lo: 2.775, hi: 2.312 },
+  'day:健康:bazi': { mid: -0.430, lo: 2.071, hi: 1.649 },
+  'day:家庭:ziwei': { mid: 0.710, lo: 1.749, hi: 2.051 },
+  'day:家庭:bazi': { mid: -0.610, lo: 1.448, hi: 1.488 },
+  'day:人際:ziwei': { mid: 1.280, lo: 2.514, hi: 2.252 },
+  'day:人際:bazi': { mid: 0.320, lo: 1.991, hi: 1.468 },
+  'day:出行:ziwei': { mid: 1.010, lo: 3.159, hi: 2.795 },
+  'day:出行:bazi': { mid: 0.300, lo: 1.005, hi: 1.408 },
+  'day:父母:ziwei': { mid: 1.080, lo: 3.119, hi: 2.694 },
+  'day:父母:bazi': { mid: 0.660, lo: 1.387, hi: 0.784 },
+  'day:子女:ziwei': { mid: 1.070, lo: 3.077, hi: 2.654 },
+  'day:子女:bazi': { mid: 0.390, lo: 0.985, hi: 0.824 },
+  'month:總運:ziwei': { mid: 1.080, lo: 1.950, hi: 1.910 },
+  'month:總運:bazi': { mid: -0.150, lo: 2.212, hi: 1.850 },
+  'month:工作:ziwei': { mid: 1.060, lo: 3.139, hi: 2.735 },
+  'month:工作:bazi': { mid: 0.930, lo: 2.312, hi: 1.247 },
+  'month:財運:ziwei': { mid: 1.240, lo: 2.938, hi: 2.312 },
+  'month:財運:bazi': { mid: 0.500, lo: 1.669, hi: 1.327 },
+  'month:愛情:ziwei': { mid: 0.810, lo: 3.097, hi: 2.735 },
+  'month:愛情:bazi': { mid: 0.490, lo: 2.272, hi: 2.111 },
+  'month:健康:ziwei': { mid: 0.950, lo: 2.777, hi: 2.534 },
+  'month:健康:bazi': { mid: -0.450, lo: 2.172, hi: 1.629 },
+  'month:家庭:ziwei': { mid: 0.670, lo: 1.830, hi: 2.071 },
+  'month:家庭:bazi': { mid: -0.670, lo: 1.589, hi: 1.528 },
+  'month:人際:ziwei': { mid: 1.290, lo: 3.117, hi: 2.272 },
+  'month:人際:bazi': { mid: 0.100, lo: 1.548, hi: 1.910 },
+  'month:出行:ziwei': { mid: 0.990, lo: 3.521, hi: 3.036 },
+  'month:出行:bazi': { mid: 0.000, lo: 0.704, hi: 1.729 },
+  'month:父母:ziwei': { mid: 1.040, lo: 3.157, hi: 2.916 },
+  'month:父母:bazi': { mid: 0.660, lo: 1.387, hi: 0.784 },
+  'month:子女:ziwei': { mid: 1.040, lo: 3.038, hi: 2.916 },
+  'month:子女:bazi': { mid: 0.400, lo: 1.086, hi: 0.804 },
+  'year:總運:ziwei': { mid: 0.980, lo: 1.930, hi: 1.912 },
+  'year:總運:bazi': { mid: -0.090, lo: 2.373, hi: 2.111 },
+  'year:工作:ziwei': { mid: 0.940, lo: 3.298, hi: 2.755 },
+  'year:工作:bazi': { mid: 0.970, lo: 2.051, hi: 1.609 },
+  'year:財運:ziwei': { mid: 1.170, lo: 2.976, hi: 2.433 },
+  'year:財運:bazi': { mid: 0.480, lo: 1.649, hi: 1.589 },
+  'year:愛情:ziwei': { mid: 0.670, lo: 3.117, hi: 2.835 },
+  'year:愛情:bazi': { mid: 0.570, lo: 2.576, hi: 1.649 },
+  'year:健康:ziwei': { mid: 1.030, lo: 3.016, hi: 2.413 },
+  'year:健康:bazi': { mid: -0.440, lo: 2.111, hi: 1.830 },
+  'year:家庭:ziwei': { mid: 0.730, lo: 1.870, hi: 2.172 },
+  'year:家庭:bazi': { mid: -0.690, lo: 1.609, hi: 1.609 },
+  'year:人際:ziwei': { mid: 1.325, lo: 2.787, hi: 2.222 },
+  'year:人際:bazi': { mid: 0.250, lo: 1.991, hi: 1.790 },
+  'year:出行:ziwei': { mid: 1.010, lo: 3.539, hi: 2.875 },
+  'year:出行:bazi': { mid: 0.000, lo: 0.704, hi: 1.790 },
+  'year:父母:ziwei': { mid: 1.090, lo: 3.137, hi: 2.875 },
+  'year:父母:bazi': { mid: 0.630, lo: 1.267, hi: 1.026 },
+  'year:子女:ziwei': { mid: 1.100, lo: 3.217, hi: 2.875 },
+  'year:子女:bazi': { mid: 0.400, lo: 1.026, hi: 0.945 },
+  'decade:總運:ziwei': { mid: 1.245, lo: 1.942, hi: 1.860 },
+  'decade:總運:bazi': { mid: 0.000, lo: 2.815, hi: 2.057 },
+  'decade:工作:ziwei': { mid: 1.075, lo: 2.912, hi: 2.847 },
+  'decade:工作:bazi': { mid: 0.650, lo: 2.011, hi: 1.568 },
+  'decade:財運:ziwei': { mid: 1.335, lo: 2.727, hi: 2.365 },
+  'decade:財運:bazi': { mid: 0.500, lo: 1.890, hi: 0.865 },
+  'decade:愛情:ziwei': { mid: 0.935, lo: 3.008, hi: 2.584 },
+  'decade:愛情:bazi': { mid: 0.200, lo: 2.011, hi: 1.609 },
+  'decade:健康:ziwei': { mid: 1.250, lo: 2.759, hi: 2.355 },
+  'decade:健康:bazi': { mid: -0.255, lo: 2.343, hi: 1.699 },
+  'decade:家庭:ziwei': { mid: 1.060, lo: 2.192, hi: 2.254 },
+  'decade:家庭:bazi': { mid: -0.440, lo: 1.609, hi: 1.488 },
+  'decade:人際:ziwei': { mid: 1.525, lo: 2.606, hi: 2.085 },
+  'decade:人際:bazi': { mid: 0.000, lo: 1.005, hi: 1.609 },
+  'decade:出行:ziwei': { mid: 1.130, lo: 3.398, hi: 2.797 },
+  'decade:出行:bazi': { mid: 0.000, lo: 0.704, hi: 2.011 },
+  'decade:父母:ziwei': { mid: 1.280, lo: 3.139, hi: 2.534 },
+  'decade:父母:bazi': { mid: 0.450, lo: 0.905, hi: 0.704 },
+  'decade:子女:ziwei': { mid: 1.205, lo: 2.849, hi: 2.769 },
+  'decade:子女:bazi': { mid: 0.250, lo: 0.704, hi: 0.704 },
 };
 
 export function calKey(kind: ScopeKind, cat: CatKey, side: CalSide) {
-  const k = kind === 'decade' ? 'year' : kind;
-  return `${k}:${cat}:${side}`;
+  return `${kind}:${cat}:${side}`;
 }
-/** 校正尺度再放寬一點，讓「明顯偏差、但還不是極端」的年份落在 25–35，而不是一下子掉到個位數。P10 約 33、P90 約 77。 */
-export const CAL_TAIL = 1.6;
+/** 校正目標：每個層級、每個類別各自擬合，P10≈32、P50≈55、P90≈78（tanh 在 ±0.46 處）。 */
+export const CAL_P = 0.46;
 export function calibrateNet(net: number, kind: ScopeKind, cat: CatKey, side: CalSide): number {
-  const c = CAL[calKey(kind, cat, side)] ?? CAL[calKey(kind, '總運', side)] ?? { mid: 0, lo: 4, hi: 4 };
-  const scale = (net >= c.mid ? c.hi : c.lo) * CAL_TAIL;
-  return 55 + 50 * Math.tanh((net - c.mid) / Math.max(0.5, scale));
+  const c = CAL[calKey(kind, cat, side)] ?? CAL[calKey(kind === 'decade' ? 'year' : kind, cat, side)] ?? CAL[calKey(kind, '總運', side)] ?? { mid: 0, lo: 4, hi: 4 };
+  const scale = net >= c.mid ? c.hi : c.lo;
+  return 55 + 50 * Math.tanh((net - c.mid) / Math.max(0.3, scale));
 }
+/** 合成時單側最多以 10／100 分的力道計入，避免一側貼地板、另一側中性時，綜合被拖到個位數。 */
+const U_MAX = 0.9;
+/** 分數 → 校正前的 tanh 內部值（u）。55 分＝0，32／78 分≈∓0.5。 */
+export const toU = (s: number) => Math.atanh(Math.max(-U_MAX, Math.min(U_MAX, (s - 55) / 50)));
+export const fromU = (u: number) => Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, 55 + 50 * Math.tanh(u)));
 export function stretchScore(score: number, k = COMBINE_STRETCH): number {
   return Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, 55 + (score - 55) * k));
 }
@@ -175,10 +222,15 @@ export function spanStretchFactor(nYears: number): number {
   const t = Math.min(1, (nYears - 1) / 9);
   return 1 + (DECADE_STRETCH - 1) * Math.sqrt(t);
 }
-export function finalizePair(z: number, b: number, weight = DEFAULT_WEIGHT, k = COMBINE_STRETCH) {
+/**
+ * 紫微、八字合成：兩側在 u 空間加權，再除以 √(w²+(1−w)²)。
+ * 審核發現兩側幾乎不相關（r≈0），直接平均會讓綜合分縮到 40–75；這樣合成後綜合分與單側用同一把尺（P10≈32、P90≈78）。
+ * 權重 0 或 1 時就是該側原分。
+ */
+export function finalizePair(z: number, b: number, weight = DEFAULT_WEIGHT) {
   const zs = Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, z));
   const bs = Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, b));
-  const mixed = weight <= 0 ? bs : weight >= 1 ? zs : stretchScore(zs * weight + bs * (1 - weight), k);
+  const mixed = weight <= 0 ? bs : weight >= 1 ? zs : fromU((weight * toU(zs) + (1 - weight) * toU(bs)) / Math.sqrt(weight * weight + (1 - weight) * (1 - weight)));
   return { ziwei: Math.round(zs), bazi: Math.round(bs), score: Math.round(mixed) };
 }
 
@@ -649,26 +701,57 @@ function yearTag(ys: number[], n: number): string {
   return ys.length >= n ? `（每年）` : `（${ys.length} 年有）`;
 }
 
-/** 十年分就是各年分數的平均。已校正的年分再做 2.7 倍拉伸，會把 32 分按到地板 5。 */
-function unsaturateDecade(mean: number, list: CatResult[], side: 'ziwei' | 'bazi'): number {
-  const s = Math.round(mean);
-  if (s > 22) return s;
-  const labels = new Set<string>();
-  for (const x of list) {
-    for (const f of x[side].factors) {
-      if (f.value <= -1) labels.add(f.label.replace(/（[^）]*）/g, ''));
-    }
-  }
-  // 真有好幾項彼此獨立的重罰，且多數年份已接近地板，才保留低分；否則視為校正飽和，抬回中低段。
-  if (labels.size >= 3 && list.filter((x) => x[side].score <= 12).length >= Math.ceil(list.length * 0.7)) return Math.max(12, s);
-  return Math.max(s, 28);
+/**
+ * 十年（或大限×大運重疊段）分數的校正參數，依合成命盤的「十年聚合值」分布擬合，不沿用年度曲線。
+ * s1：單年 u 的標準差；s10：十年平均 u 的標準差（兩者推出年與年之間的相關，用來換算任意年數的平均）；
+ * sS：大限／大運結構分 u 的標準差；mid/lo/hi：把合成值 R 映到 P10≈32、P50≈55、P90≈78。
+ */
+export const SPAN_ALPHA = 0.5;
+export const SPAN_CAL: Record<string, { s1: number; s10: number; sS: number; mid: number; lo: number; hi: number }> = {
+  '總運:ziwei': { s1: 0.387, s10: 0.122, sS: 0.373, mid: -0.035, lo: 1.985, hi: 1.902 },
+  '總運:bazi': { s1: 0.378, s10: 0.177, sS: 0.319, mid: 0.006, lo: 2.550, hi: 2.655 },
+  '工作:ziwei': { s1: 0.383, s10: 0.121, sS: 0.379, mid: -0.005, lo: 1.926, hi: 1.992 },
+  '工作:bazi': { s1: 0.383, s10: 0.183, sS: 0.318, mid: 0.163, lo: 2.867, hi: 2.235 },
+  '財運:ziwei': { s1: 0.384, s10: 0.121, sS: 0.387, mid: 0.034, lo: 1.903, hi: 1.658 },
+  '財運:bazi': { s1: 0.400, s10: 0.173, sS: 0.388, mid: -0.053, lo: 2.184, hi: 2.318 },
+  '愛情:ziwei': { s1: 0.378, s10: 0.126, sS: 0.382, mid: 0.015, lo: 1.830, hi: 2.051 },
+  '愛情:bazi': { s1: 0.411, s10: 0.183, sS: 0.384, mid: 0.374, lo: 2.918, hi: 2.020 },
+  '健康:ziwei': { s1: 0.381, s10: 0.113, sS: 0.384, mid: 0.004, lo: 1.757, hi: 1.756 },
+  '健康:bazi': { s1: 0.383, s10: 0.195, sS: 0.306, mid: 0.031, lo: 2.511, hi: 2.599 },
+  '家庭:ziwei': { s1: 0.386, s10: 0.118, sS: 0.362, mid: -0.040, lo: 1.831, hi: 2.082 },
+  '家庭:bazi': { s1: 0.378, s10: 0.171, sS: 0.332, mid: 0.101, lo: 2.785, hi: 2.101 },
+  '人際:ziwei': { s1: 0.380, s10: 0.099, sS: 0.389, mid: 0.033, lo: 1.857, hi: 1.630 },
+  '人際:bazi': { s1: 0.354, s10: 0.277, sS: 0.362, mid: 0.211, lo: 3.285, hi: 1.998 },
+  '出行:ziwei': { s1: 0.379, s10: 0.117, sS: 0.374, mid: -0.016, lo: 1.764, hi: 1.973 },
+  '出行:bazi': { s1: 0.387, s10: 0.167, sS: 0.274, mid: 0.044, lo: 2.487, hi: 2.324 },
+  '父母:ziwei': { s1: 0.377, s10: 0.106, sS: 0.379, mid: 0.018, lo: 1.758, hi: 1.720 },
+  '父母:bazi': { s1: 0.430, s10: 0.191, sS: 0.475, mid: 0.121, lo: 2.578, hi: 2.063 },
+  '子女:ziwei': { s1: 0.371, s10: 0.105, sS: 0.378, mid: -0.048, lo: 1.605, hi: 1.815 },
+  '子女:bazi': { s1: 0.434, s10: 0.193, sS: 0.450, mid: 0.142, lo: 2.409, hi: 2.163 },
+};
+function spanSd(p: { s1: number; s10: number }, n: number) {
+  const rho = Math.min(1, Math.max(0, ((p.s10 * p.s10) / (p.s1 * p.s1) - 0.1) / 0.9));
+  return p.s1 * Math.sqrt(rho + (1 - rho) / Math.max(1, n));
 }
-function avgCat(key: CatKey, list: CatResult[], weight: number, yrs?: number[], life?: LifeContext): CatResult {
+/** 合成值 R＝α·(各年平均 u／其標準差)＋(1−α)·(結構 u／其標準差)。 */
+export function spanR(uMean: number, uStruct: number, n: number, cat: CatKey, side: CalSide): number {
+  const p = SPAN_CAL[`${cat}:${side}`] ?? SPAN_CAL[`總運:${side}`] ?? { s1: 0.39, s10: 0.15, sS: 0.39, mid: 0, lo: 2, hi: 2 };
+  return SPAN_ALPHA * (uMean / Math.max(0.02, spanSd(p, n))) + (1 - SPAN_ALPHA) * (uStruct / Math.max(0.02, p.sS));
+}
+export function spanScore(uMean: number, uStruct: number, n: number, cat: CatKey, side: CalSide): number {
+  const p = SPAN_CAL[`${cat}:${side}`] ?? SPAN_CAL[`總運:${side}`] ?? { s1: 0.39, s10: 0.15, sS: 0.39, mid: 0, lo: 2, hi: 2 };
+  const r = spanR(uMean, uStruct, n, cat, side);
+  return Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, 55 + 50 * Math.tanh((r - p.mid) / Math.max(0.3, r >= p.mid ? p.hi : p.lo))));
+}
+type StructPart = { cat: CatResult; n: number };
+function avgCat(key: CatKey, list: CatResult[], weight: number, yrs?: number[], life?: LifeContext, structs: StructPart[] = []): CatResult {
   const n = list.length || 1;
-  const rawC = list.reduce((a, x) => a + x.score, 0) / n;
-  const rawZ = unsaturateDecade(list.reduce((a, x) => a + x.ziwei.score, 0) / n, list, 'ziwei');
-  const rawB = unsaturateDecade(list.reduce((a, x) => a + x.bazi.score, 0) / n, list, 'bazi');
-  const fin = finalizePair(rawZ, rawB, weight, 1);
+  const mean = (f: (x: CatResult) => number) => list.reduce((a, x) => a + f(x), 0) / n;
+  const sN = structs.reduce((a, s) => a + s.n, 0);
+  const sMean = (f: (x: CatResult) => number) => (sN ? structs.reduce((a, s) => a + f(s.cat) * s.n, 0) / sN : 0);
+  const zsc = spanScore(mean((x) => toU(x.ziwei.score)), sMean((x) => toU(x.ziwei.score)), n, key, 'ziwei');
+  const bsc = spanScore(mean((x) => toU(x.bazi.score)), sMean((x) => toU(x.bazi.score)), n, key, 'bazi');
+  const fin = finalizePair(zsc, bsc, weight);
   const score = fin.score, zwS = fin.ziwei, bzS = fin.bazi;
   const pos = +(list.reduce((a, x) => a + x.pos, 0) / n).toFixed(2);
   const neg = +(list.reduce((a, x) => a + x.neg, 0) / n).toFixed(2);
@@ -691,19 +774,31 @@ function avgCat(key: CatKey, list: CatResult[], weight: number, yrs?: number[], 
   const allF = [...freq.values()].sort(byAbs);
   // 十年清單裡，每個化忌因子都要列出（各年的忌各一條、附年份），其餘因子取份量最大的前幾項
   const picked = yrs ? [...allF.filter((f) => !/化忌/.test(f.label)).slice(0, 20), ...allF.filter((f) => /化忌/.test(f.label))].sort(byAbs) : allF.slice(0, 16);
+  // 大限／大運本身的結構因子（十年都在），放在最前面並標明
+  const structF: Factor[] = [];
+  const seenS = new Set<string>();
+  for (const s of structs) for (const f of s.cat.factors) {
+    if (seenS.has(f.label) || /（底盤）/.test(f.label)) continue;
+    seenS.add(f.label); structF.push({ ...f, label: `${f.label}（十年結構）` });
+  }
+  structF.sort(byAbs);
   const factors = picked.map((f) => {
     const ys = seenYears.get(f.label);
     if (!yrs || !ys) return f;
     const tw = ys.length === 1 ? `${ys[0]}年` : ys.length >= n ? '這段期間每年' : '這幾年';
     return { ...f, label: f.label + yearTag(ys, n), years: ys, plain: f.plain?.replace(/^(〔[^〕]*〕)今年/, `$1${tw}`) };
   });
-  const summary = `這段期間共 ${n} 年，標題分數是各年綜合分的平均，不再另外拉伸。主要影響：${factors.slice(0, 3).map((x) => x.label).join('、') || '各年流年起伏為主'}。`;
-  const ziwei: SideScore = { score: zwS, pos: zp, neg: zn, factors: factors.filter((f) => f.side !== '八字') };
-  const bazi: SideScore = { score: bzS, pos: bp, neg: bn, factors: factors.filter((f) => f.side === '八字') };
-  const el = energyLabel(pos, neg, score, factors);
-  const plain = plainFromFactors(factors, key, { rating: ratingOf(score), life });
-  const blendNote = key === '總運' ? `分數為區間內各年已校正綜合分的平均（紫微 ${zwS}、八字 ${bzS}，綜合 ${score}）。不再另外做十年拉伸，以免一段略差的大運被按到地板。` : undefined;
-  return { key, score, pos, neg, label: el.label, tone: el.tone, rating: ratingOf(score), factors, energyWhy: el.why, summary, plain, ziwei, bazi, weight, diverge: divergeText(zwS, bzS, factors), blendNote };
+  const allFactors = [...structF.slice(0, 8), ...factors];
+  const summary = `這段期間共 ${n} 年。分數一半看大限／大運本身（四化入宮、大運干支對命局的喜忌），一半看各年平均，再和許多命盤的十年分布比較後校正。主要影響：${allFactors.slice(0, 3).map((x) => x.label).join('、') || '各年流年起伏為主'}。`;
+  const ziwei: SideScore = { score: zwS, pos: zp, neg: zn, factors: allFactors.filter((f) => f.side !== '八字') };
+  const bazi: SideScore = { score: bzS, pos: bp, neg: bn, factors: allFactors.filter((f) => f.side === '八字') };
+  // 能量顏色：用大限／大運結構因子判斷（各年因子聯集幾乎一定含「確定喜」，會讓 95% 的十年都變紅）
+  const sp = sN ? structs.reduce((a, s) => a + s.cat.pos * s.n, 0) / sN : pos;
+  const sn = sN ? structs.reduce((a, s) => a + s.cat.neg * s.n, 0) / sN : neg;
+  const el = energyLabel(sp, sn, score, sN ? structF : factors);
+  const plain = plainFromFactors(allFactors, key, { rating: ratingOf(score), life });
+  const blendNote = key === '總運' ? `十年分＝大限／大運結構 ${Math.round((1 - SPAN_ALPHA) * 100)}%＋各年平均 ${Math.round(SPAN_ALPHA * 100)}%，再依合成命盤的十年分布校正（紫微 ${zwS}、八字 ${bzS}，綜合 ${score}）。` : undefined;
+  return { key, score, pos: sN ? +sp.toFixed(2) : pos, neg: sN ? +sn.toFixed(2) : neg, label: el.label, tone: el.tone, rating: ratingOf(score), factors: allFactors, energyWhy: el.why, summary, plain, ziwei, bazi, weight, diverge: divergeText(zwS, bzS, allFactors), blendNote };
 }
 
 export function fortuneSpan(c: ZChart, bz: BaZi, startYear: number, endYear: number, cats: CatKey[] = MAIN_CATS, weight = DEFAULT_WEIGHT, attachSegments = true, life?: LifeContext): FortuneResult {
@@ -715,14 +810,27 @@ export function fortuneSpan(c: ZChart, bz: BaZi, startYear: number, endYear: num
     yearly.push(fortune(c, bz, 'year', { year: y, weight: w }, cats));
   }
   const keys = cats;
-  const out = keys.map((k) => avgCat(k, yearly.map((r) => r.cats.find((x) => x.key === k)!), w, years, life));
+  // 每一年所屬的（大限, 大運）組合；同一組合只算一次結構分
+  const dals = ziweiDecades(c);
+  const groups: { key: string; years: number[]; res: FortuneResult }[] = [];
+  for (const y of years) {
+    const dl = dals.find((d) => y >= d.startYear && y <= d.endYear);
+    const dy = bz.dayun.find((d) => y >= d.startYear && y <= d.endYear);
+    if (!dl) continue;
+    const gk = `${dl.index}|${dy?.gz ?? ''}|${dy?.startYear ?? ''}`;
+    const g = groups.find((x) => x.key === gk);
+    if (g) { g.years.push(y); continue; }
+    groups.push({ key: gk, years: [y], res: fortune(c, bz, 'decade', { structural: true, decadeIndex: dl.index, anchorDate: `${y}-7-1`, weight: w, startYear: y, endYear: y }, cats) });
+  }
+  const structsFor = (k: CatKey, ys: number[]): StructPart[] => groups.map((g) => ({ cat: g.res.cats.find((x) => x.key === k)!, n: g.years.filter((y) => ys.includes(y)).length })).filter((s) => s.n > 0 && s.cat);
+  const out = keys.map((k) => avgCat(k, yearly.map((r) => r.cats.find((x) => x.key === k)!), w, years, life, structsFor(k, years)));
   const mid = yearly[Math.floor(yearly.length / 2)] ?? yearly[0];
   const segs = attachSegments ? intersectedPeriods(c, bz).filter((s) => s.endYear >= startYear && s.startYear <= endYear) : [];
   const segments = segs.length > 1 ? segs.map((span) => {
     const y0 = Math.max(span.startYear, startYear), y1 = Math.min(span.endYear, endYear);
     const part = yearly.filter((r, i) => years[i] >= y0 && years[i] <= y1);
     const partYears = years.filter((y) => y >= y0 && y <= y1);
-    return { span: { ...span, startYear: y0, endYear: y1 }, cats: keys.map((k) => avgCat(k, part.map((r) => r.cats.find((x) => x.key === k)!), w, partYears, life)) };
+    return { span: { ...span, startYear: y0, endYear: y1 }, cats: keys.map((k) => avgCat(k, part.map((r) => r.cats.find((x) => x.key === k)!), w, partYears, life, structsFor(k, partYears))) };
   }) : undefined;
   const dl = ziweiDecades(c).find((d) => mid && mid.horoDate && Number(mid.horoDate.split('-')[0]) >= d.startYear && Number(mid.horoDate.split('-')[0]) <= d.endYear) ?? ziweiDecades(c).find((d) => startYear <= d.endYear && endYear >= d.startYear);
   const dy = bz.dayun.filter((d) => d.endYear >= startYear && d.startYear <= endYear);
@@ -752,14 +860,14 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
       const p = c.palaces[opt.decadeIndex];
       y0 = birthY + p.decadal[0] - 1; y1 = birthY + p.decadal[1] - 1;
     }
-    if (y0 != null && y1 != null) return fortuneSpan(c, bz, y0, y1, cats, weight, true, opt.life);
+    if (y0 != null && y1 != null && !opt.structural) return fortuneSpan(c, bz, y0, y1, cats, weight, true, opt.life);
   }
   let date: string; let title = ''; let range = '';
   if (kind === 'day') { date = opt.date!; const s = Solar.fromYmd(...date.split('-').map(Number) as [number, number, number]); const l = s.getLunar(); title = `${s.getMonth()}/${s.getDay()}（農曆${toTw(l.getMonthInChinese())}月${l.getDayInChinese()}）`; range = date; }
   else if (kind === 'month') { const lm = Lunar.fromYmd(opt.year!, opt.lunarMonth!, 1); const s = lm.getSolar(); const days = (L as any).LunarMonth.fromYm(opt.year!, opt.lunarMonth!).getDayCount(); const e = s.next(days - 1); date = ymd(Lunar.fromYmd(opt.year!, opt.lunarMonth!, 15).getSolar()); title = `農曆${toTw(lm.getMonthInChinese())}月`; range = `${s.getMonth()}.${s.getDay()}-${e.getMonth()}.${e.getDay()}`; }
   else if (kind === 'year') { const s = Lunar.fromYmd(opt.year!, 1, 1).getSolar(); const e = Lunar.fromYmd(opt.year! + 1, 1, 1).getSolar().next(-1); date = ymd(Lunar.fromYmd(opt.year!, 6, 1).getSolar()); title = `${opt.year}年`; range = `${s.getYear()}.${s.getMonth()}.${s.getDay()}-${e.getYear()}.${e.getMonth()}.${e.getDay()}`; }
   else { const p = c.palaces[opt.decadeIndex!]; const birthY = Number(c.solarDate.split('-')[0]); const y = birthY + p.decadal[0]; date = `${y}-7-1`; title = `${p.decadal[0]}–${p.decadal[1]}歲大限`; range = `${birthY + p.decadal[0] - 1}-${birthY + p.decadal[1] - 1}`; }
-  if (opt.anchorDate && (kind === 'year' || kind === 'month')) date = opt.anchorDate;
+  if (opt.anchorDate && (kind === 'year' || kind === 'month' || kind === 'decade')) date = opt.anchorDate;
   const h = horoscope(c, date);
   const sc = { day: h.daily, month: h.monthly, year: h.yearly, decade: h.decadal }[kind];
   const upper = { day: h.monthly, month: h.yearly, year: h.decadal, decade: null }[kind];

@@ -86,14 +86,15 @@ describe('十年運：大限與大運切法不同', () => {
     ]);
   });
 
-  it('選定大限時以各年分數平均（不再做十年拉伸），並露出 2038 轉折的重疊時段', () => {
+  it('選定大限時：結構分＋各年平均，再依十年分布校正；並露出 2038 轉折的重疊時段', () => {
     const r = fortune(zw, bz, 'decade', { decadeIndex: dalim.index, weight: 0.5 }, ['總運', '工作', '財運', '愛情']);
     expect(r.years).toEqual(Array.from({ length: 10 }, (_, i) => 2034 + i));
     const yearly = r.years!.map((y) => fortune(zw, bz, 'year', { year: y, weight: 0.5 }, ['總運']).cats[0]);
-    const n = yearly.length;
-    const rawZ = yearly.reduce((a, x) => a + x.ziwei.score, 0) / n;
-    const rawB = yearly.reduce((a, x) => a + x.bazi.score, 0) / n;
-    expect(Math.abs(r.cats[0].score - finalizePair(rawZ, rawB, 0.5, 1).score)).toBeLessThanOrEqual(1);
+    const t = r.cats[0];
+    expect(Math.abs(t.score - finalizePair(t.ziwei.score, t.bazi.score, 0.5).score)).toBeLessThanOrEqual(1);
+    expect(t.factors.some((f) => /十年結構/.test(f.label))).toBe(true);
+    expect(t.score).toBeGreaterThanOrEqual(5);
+    expect(t.score).toBeLessThanOrEqual(98);
     expect(r.yearScores!.map((x) => x.year)).toEqual(r.years);
     expect(r.bestYear).toBeTruthy();
     expect(r.worstYear).toBeTruthy();

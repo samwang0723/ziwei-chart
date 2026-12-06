@@ -39,8 +39,8 @@ describe('評分離散：不再擠在 50–60', () => {
     expect(FACTOR_CAP).toBeGreaterThanOrEqual(3.5);
     const z = scoreFromFactors([{ label: '流年化忌', value: -3.5, why: '' }], { kind: 'year', cat: '總運', side: 'ziwei' });
     expect(z.neg).toBeCloseTo(3.5, 5);
-    const midBazi = calibrateNet(-1, 'year', '總運', 'bazi');
-    const fin = finalizePair(z.score, midBazi, 0.5);
+    // 另一側取中性 55（校正中位數）
+    const fin = finalizePair(z.score, 55, 0.5);
     expect(fin.score).toBeGreaterThanOrEqual(15);
   });
 });
