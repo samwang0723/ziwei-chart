@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { normalizeBirth } from '../src/lib/input';
 import { buildZiwei, horoscope } from '../src/lib/ziwei';
-import { buildBazi, mingGongOf, calcMingGua, xingyunOf, zizuoOf, xunkongOf, nayinOf, jieqiMonths, liunianList } from '../src/lib/bazi';
+import { buildBazi, mingGongOf, calcMingGua, xingyunOf, zizuoOf, xunkongOf, nayinOf, jieqiMonths, liunianList, liuriList } from '../src/lib/bazi';
 import { tiaohouYongshen, analyzeBaziSchools } from '../src/lib/schools/bazi';
 
 // 驗證基準：站主本人命盤（萬象有序 App 截圖轉錄）1983-07-23 08:30 辰時 男
@@ -87,9 +87,9 @@ describe('八字 (lunar-javascript) matches reference', () => {
     expect(bz.renyuan).toMatch(/^己土用事/);
     expect(calcMingGua(1983, 7, 23, 8, 30, '男')).toEqual(expect.objectContaining({ name: '艮卦', group: '西四命' }));
   });
-  it('起運 5年1月8日22時，交運逢戊年立秋後24天', () => {
+  it('起運 5年1月8日22時，交運逢戊、癸年立秋後24天', () => {
     expect(bz.startYMDH).toEqual([5, 1, 8, 22]);
-    expect(bz.jiaoyunText).toMatch(/逢戊年/);
+    expect(bz.jiaoyunText).toMatch(/逢戊、癸年/);
     expect(bz.jiaoyunText).toMatch(/立秋後24天/);
     expect(bz.startSolarHms.startsWith('1988-09-01 06:30')).toBe(true);
   });
@@ -145,4 +145,15 @@ describe('八字 (lunar-javascript) matches reference', () => {
     expect(l[1].gz).toBe('丁未');
   });
   it('格局：月令未土己透 → 正官格', () => expect(bz.geju.name).toBe('正官格'));
+});
+
+describe('運程列標示', () => {
+  it('流日遇到農曆初一改寫月名，其餘用中文日期', () => {
+    const days = liuriList('2026-11-07', '2026-12-06');
+    const first = days.find((d) => d.lunarDay === 1);
+    expect(first).toBeTruthy();
+    expect(first!.lunarText).toMatch(/月$/);
+    expect(days.find((d) => d.date === '2026-11-07')!.lunarText).toBe('廿九');
+    expect(days.find((d) => d.date === '2026-12-06')!.lunarText).toBe('廿八');
+  });
 });

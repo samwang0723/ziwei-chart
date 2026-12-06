@@ -9,6 +9,7 @@ import { LUNAR_MONTH_CN } from '../lib/consts';
 import { Donut, CiteBox, PlainBlock } from './common';
 import { MonthEnergyChart } from './MonthEnergyChart';
 import { IconBtn, IconChevronLeft, IconChevronRight, IconChevronDown, IconChevronUp } from './icons';
+import { centerSelected } from './scrollRow';
 import L from 'lunar-javascript';
 const { Solar } = L as any;
 
@@ -200,8 +201,7 @@ function YearPanel({ c, bz, date, onEnter, weight, detail, life }: { c: ZChart; 
   const decRow = useRef<HTMLDivElement>(null);
   const yearRow = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    decRow.current?.querySelector<HTMLElement>('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
-    yearRow.current?.querySelector<HTMLElement>('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    centerSelected(decRow.current); centerSelected(yearRow.current);
   }, [y, decade]);
   const pickDec = (d: number) => {
     const a = Math.max(start, d), b = Math.min(end, d + 9);
@@ -246,6 +246,8 @@ function DecadePanel({ c, bz, onEnter, weight, detail, life }: { c: ZChart; bz: 
   const dayuns = bz.dayun;
   const segs = useMemo(() => intersectedPeriods(c, bz), [c, bz]);
   const dayunRow = useRef<HTMLDivElement>(null);
+  const dalimRow = useRef<HTMLDivElement>(null);
+  const segRow = useRef<HTMLDivElement>(null);
   const curDalim = Math.max(0, dalims.findIndex((d) => now >= d.startYear && now <= d.endYear));
   const [mode, setMode] = useState<'dalim' | 'dayun' | 'seg'>('dalim');
   const [di, setDi] = useState(curDalim);
@@ -257,8 +259,7 @@ function DecadePanel({ c, bz, onEnter, weight, detail, life }: { c: ZChart; bz: 
   const cats: CatKey[] = MAIN_CATS;
   const r = useMemo(() => viewFortune(fortuneSpan(c, bz, span.y0, span.y1, cats, weight, true, life), detail), [c, bz, span.y0, span.y1, weight, life, detail]);
   useEffect(() => {
-    const el = dayunRow.current?.querySelector('button.on, button.dim') as HTMLElement | null;
-    el?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'instant' as ScrollBehavior });
+    centerSelected(dalimRow.current); centerSelected(dayunRow.current); centerSelected(segRow.current);
   }, [span.y0, span.y1, mode]);
   const pickDalim = (k: number) => { setMode('dalim'); setDi(k); const hits = segs.map((s, i) => ({ s, i })).filter((x) => x.s.dalim.index === dalims[k].index); if (hits[0]) setSi(hits[0].i); const yk = dayuns.findIndex((d) => d.endYear >= dalims[k].startYear && d.startYear <= dalims[k].endYear); if (yk >= 0) setYi(yk); };
   const pickDayun = (k: number) => { setMode('dayun'); setYi(k); const hits = segs.map((s, i) => ({ s, i })).filter((x) => x.s.dayun.gz === dayuns[k].gz && x.s.dayun.startYear === dayuns[k].startYear); if (hits[0]) setSi(hits[0].i); const dk = dalims.findIndex((d) => d.endYear >= dayuns[k].startYear && d.startYear <= dayuns[k].endYear); if (dk >= 0) setDi(dk); };
@@ -266,12 +267,12 @@ function DecadePanel({ c, bz, onEnter, weight, detail, life }: { c: ZChart; bz: 
   const overlap = (r.segments ?? []).filter((x) => x.span.endYear >= span.y0 && x.span.startYear <= span.y1);
   return <div class="fpanel">
     <p class="row-lab">紫微大限</p>
-    <div class="carousel">{dalims.map((d, k) => <button key={k} class={mode === 'dalim' && k === di ? 'on' : (mode !== 'dalim' && d.startYear <= span.y1 && d.endYear >= span.y0 ? 'dim' : '')} onClick={() => pickDalim(k)}><b>第{NUM[k] ?? k + 1}大限</b><small>{d.startYear}–{d.endYear}</small><small>{d.gz}・{d.name}</small></button>)}</div>
+    <div class="carousel" ref={dalimRow}>{dalims.map((d, k) => <button key={k} class={mode === 'dalim' && k === di ? 'on' : (mode !== 'dalim' && d.startYear <= span.y1 && d.endYear >= span.y0 ? 'dim' : '')} onClick={() => pickDalim(k)}><b>第{NUM[k] ?? k + 1}大限</b><small>{d.startYear}–{d.endYear}</small><small>{d.gz}・{d.name}</small></button>)}</div>
     <p class="row-lab">八字大運</p>
     <div class="carousel" ref={dayunRow}>{dayuns.map((d, k) => <button key={k} class={mode === 'dayun' && k === yi ? 'on' : (mode !== 'dayun' && d.startYear <= span.y1 && d.endYear >= span.y0 ? 'dim' : '')} onClick={() => pickDayun(k)}><b>{d.gz}</b><small>{d.startYear}–{d.endYear}</small><small>{d.startAge}–{d.endAge}歲</small></button>)}</div>
     {overlap.length > 0 && <>
       <p class="row-lab">重疊時段（大限 × 大運）</p>
-      <div class="carousel segs">{overlap.map((x) => {
+      <div class="carousel segs" ref={segRow}>{overlap.map((x) => {
         const k = segs.findIndex((s) => s.startYear === x.span.startYear && s.endYear === x.span.endYear && s.dalim.gz === x.span.dalim.gz);
         const t = x.cats.find((c) => c.key === '總運');
         return <button key={`${x.span.startYear}-${x.span.dalim.gz}`} class={mode === 'seg' && k === si ? 'on' : ''} onClick={() => k >= 0 && pickSeg(k)}>

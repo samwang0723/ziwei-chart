@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { centerSelectedRows } from './scrollRow';
 import type { ZChart, Horo, ZPalace } from '../lib/ziwei';
 import { sanfang, starLocator } from '../lib/ziwei';
 import { innerAnchor, sanfangSegs, type Pt } from '../lib/sanfangLines';
@@ -126,11 +127,16 @@ export function Timeline({ c, bz, sel, setSel, layers, setLayers, eventYears, ev
   const cur: ZPalace | undefined = sel.decade != null ? c.palaces[sel.decade] : undefined;
   const years = cur ? Array.from({ length: 10 }, (_, i) => birthY + cur.decadal[0] - 1 + i) : [];
   const GZ = (y: number) => { const s = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'][(y - 4) % 10] + ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'][(y - 4) % 12]; return s; };
+  const decRow = useRef<HTMLDivElement>(null);
+  const yearRow = useRef<HTMLDivElement>(null);
+  const monthRow = useRef<HTMLDivElement>(null);
+  const dayRow = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { centerSelectedRows([decRow.current, yearRow.current, monthRow.current, dayRow.current]); }, [sel.decade, sel.year, sel.month, sel.day, years.length]);
   return <div class="timeline">
-    <div class="tl-row"><div class="tl-h">大限</div><div class="tl-items">{decades.map((p) => <button key={p.index} class={sel.decade === p.index ? 'on' : ''} onClick={() => setSel({ decade: p.index, year: sel.decade === p.index ? sel.year : null, month: null, day: null })}><b>{p.decadal[0]}-{p.decadal[1]}</b><small>{p.stem}{p.branch}</small>{eventYears && [...eventYears].some((y) => y - birthY + 1 >= p.decadal[0] && y - birthY + 1 <= p.decadal[1]) && <i class="evdot" title="有標記事件" />}</button>)}</div></div>
-    {cur && <div class="tl-row"><div class="tl-h">流年</div><div class="tl-items">{years.map((y) => <button key={y} class={sel.year === y ? 'on' : ''} onClick={() => setSel({ ...sel, year: sel.year === y ? null : y, month: null, day: null })}><b>{y}</b><small>{GZ(y)}・{y - birthY + 1}歲</small>{eventYears?.has(y) && <i class="evdot" title="有標記事件" />}</button>)}</div></div>}
-    {sel.year && <div class="tl-row"><div class="tl-h">流月</div><div class="tl-items">{LUNAR_MONTH_CN.map((m, i) => <button key={m} class={sel.month === i + 1 ? 'on' : ''} onClick={() => setSel({ ...sel, month: sel.month === i + 1 ? null : i + 1, day: null })}><b>{m}</b></button>)}</div></div>}
-    {sel.year && sel.month && <div class="tl-row"><div class="tl-h">流日</div><div class="tl-items">{Array.from({ length: LunarMonth.fromYm(sel.year, sel.month).getDayCount() }, (_, i) => i + 1).map((d) => <button key={d} class={sel.day === d ? 'on' : ''} onClick={() => setSel({ ...sel, day: sel.day === d ? null : d })}><b>{d}</b></button>)}</div></div>}
+    <div class="tl-row"><div class="tl-h">大限</div><div class="tl-items" ref={decRow}>{decades.map((p) => <button key={p.index} class={sel.decade === p.index ? 'on' : ''} onClick={() => setSel({ decade: p.index, year: sel.decade === p.index ? sel.year : null, month: null, day: null })}><b>{p.decadal[0]}-{p.decadal[1]}</b><small>{p.stem}{p.branch}</small>{eventYears && [...eventYears].some((y) => y - birthY + 1 >= p.decadal[0] && y - birthY + 1 <= p.decadal[1]) && <i class="evdot" title="有標記事件" />}</button>)}</div></div>
+    {cur && <div class="tl-row"><div class="tl-h">流年</div><div class="tl-items" ref={yearRow}>{years.map((y) => <button key={y} class={sel.year === y ? 'on' : ''} onClick={() => setSel({ ...sel, year: sel.year === y ? null : y, month: null, day: null })}><b>{y}</b><small>{GZ(y)}・{y - birthY + 1}歲</small>{eventYears?.has(y) && <i class="evdot" title="有標記事件" />}</button>)}</div></div>}
+    {sel.year && <div class="tl-row"><div class="tl-h">流月</div><div class="tl-items" ref={monthRow}>{LUNAR_MONTH_CN.map((m, i) => <button key={m} class={sel.month === i + 1 ? 'on' : ''} onClick={() => setSel({ ...sel, month: sel.month === i + 1 ? null : i + 1, day: null })}><b>{m}</b></button>)}</div></div>}
+    {sel.year && sel.month && <div class="tl-row"><div class="tl-h">流日</div><div class="tl-items" ref={dayRow}>{Array.from({ length: LunarMonth.fromYm(sel.year, sel.month).getDayCount() }, (_, i) => i + 1).map((d) => <button key={d} class={sel.day === d ? 'on' : ''} onClick={() => setSel({ ...sel, day: sel.day === d ? null : d })}><b>{d}</b></button>)}</div></div>}
     {(() => {
       if (!events?.length || !cur) return null;
       const inYear = sel.year ? events.filter((e) => Number(e.date.split('-')[0]) === sel.year) : [];

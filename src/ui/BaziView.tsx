@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { LifeContext } from '../lib/life';
 import type { BaZi, MingGongMethod } from '../lib/bazi';
 import { tenGod, tenGodOfBranch, liunianList, jieqiMonths, liuriList, mingGongOf, xunkongOf, xingyunOf, zizuoOf, HIDDEN, formatYongshenGrades } from '../lib/bazi';
-import { STEM_ELEMENT, BRANCH_ELEMENT, ELEMENT_CLASS } from '../lib/consts';
+import { STEM_ELEMENT, BRANCH_ELEMENT, ELEMENT_CLASS, elementClass } from '../lib/consts';
 import { analyzeBazi } from '../lib/analysis/bazi';
 import { analyzeBaziSchools } from '../lib/schools/bazi';
 import { natalCols, extraCols, ganZhiNotes } from '../lib/fine';
@@ -11,8 +11,26 @@ import { SchoolView } from './SchoolView';
 import { Sections } from './common';
 import { IconChevronDown, IconChevronUp } from './icons';
 import { ChengguCard } from './ChengguView';
+import { centerSelectedRows } from './scrollRow';
 
 const short = (g: string) => ({ 比肩: '比', 劫財: '劫', 食神: '食', 傷官: '傷', 偏財: '才', 正財: '財', 七殺: '殺', 正官: '官', 偏印: '梟', 正印: '印', 日主: '主' } as any)[g] || g;
+
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+function GodPair({ gz, dm }: { gz: string; dm: string }) {
+  return <span class="yun-gz">
+    <span class="yun-line"><b class={`yun-ch ${elementClass(gz[0])}`}>{gz[0]}</b><i class="yun-god">{short(tenGod(dm, gz[0]))}</i></span>
+    <span class="yun-line"><b class={`yun-ch ${elementClass(gz[1])}`}>{gz[1]}</b><i class="yun-god">{short(tenGodOfBranch(dm, gz[1]))}</i></span>
+  </span>;
+}
+
+function YunRow({ lab, arrow, children, rowRef, tone }: { lab: string; arrow?: boolean; children: any; rowRef: { current: HTMLDivElement | null }; tone: 'a' | 'b' }) {
+  return <div class={`yun-row tone-${tone}`}>
+    <div class="yun-lab" aria-hidden="true"><span>{lab}</span>{arrow && <span class="yun-arr">→</span>}</div>
+    <div class="yun-scroller" ref={rowRef}>{children}</div>
+  </div>;
+}
+
 
 export function MingGongSwitch({ value, onChange }: { value: MingGongMethod; onChange: (m: MingGongMethod) => void }) {
   return <div class="seg ming-seg" role="group" aria-label="命宮算法">
@@ -49,6 +67,10 @@ function SimpleBazi({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; 
   const [mi, setMi] = useState<number | null>(null);
   const yGz = years.find((y) => y.year === yr)?.gz ?? liunianList(yr, 1, bz.birthYear)[0].gz;
   const sections = useMemo(() => analyzeBazi(bz, { dayunGz: dy.gz, yearGz: yGz, monthGz: mi != null ? months[mi]?.gz : undefined }, life), [bz, dy, yGz, mi, months]);
+  const sYun = useRef<HTMLDivElement>(null);
+  const sYear = useRef<HTMLDivElement>(null);
+  const sMonth = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { centerSelectedRows([sYun.current, sYear.current, sMonth.current]); }, [dyi, yr, mi, years, months]);
   const GZ = ({ gz, label, sub }: { gz: string; label?: string; sub?: string }) => <div class="gz">
     {label && <div class="gz-l">{label}</div>}
     <div class="gz-god">{short(tenGod(dm, gz[0]))}</div>
@@ -84,67 +106,85 @@ function SimpleBazi({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; 
     </div>
     <div class="card">
       <h4>大運</h4>
-      <div class="gz-row">{bz.dayun.map((d, i) => <button key={d.gz} class={i === dyi ? 'on' : ''} onClick={() => { setDyi(i); setYr(d.startYear); setMi(null); }}><GZ gz={d.gz} label={`${d.startAge}-${d.endAge}`} sub={`${d.startYear}`} /></button>)}</div>
+      <div class="gz-row" ref={sYun}>{bz.dayun.map((d, i) => <button key={d.gz} class={i === dyi ? 'on' : ''} onClick={() => { setDyi(i); setYr(d.startYear); setMi(null); }}><GZ gz={d.gz} label={`${d.startAge}-${d.endAge}`} sub={`${d.startYear}`} /></button>)}</div>
       <h4>流年（{dy.gz}運）</h4>
-      <div class="gz-row">{years.map((y) => <button key={y.year} class={y.year === yr ? 'on' : ''} onClick={() => { setYr(y.year); setMi(null); }}><GZ gz={y.gz} label={`${y.year}`} sub={`${y.age}歲`} /></button>)}</div>
+      <div class="gz-row" ref={sYear}>{years.map((y) => <button key={y.year} class={y.year === yr ? 'on' : ''} onClick={() => { setYr(y.year); setMi(null); }}><GZ gz={y.gz} label={`${y.year}`} sub={`${y.age}歲`} /></button>)}</div>
       <h4>流月（{yr}，節氣月）</h4>
-      <div class="gz-row">{months.map((m, i) => <button key={i} class={i === mi ? 'on' : ''} onClick={() => setMi(mi === i ? null : i)}><GZ gz={m.gz} label={m.jie} sub={m.dateLabel} /></button>)}</div>
+      <div class="gz-row" ref={sMonth}>{months.map((m, i) => <button key={i} class={i === mi ? 'on' : ''} onClick={() => setMi(mi === i ? null : i)}><GZ gz={m.gz} label={m.jie} sub={m.dateLabel} /></button>)}</div>
     </div>
     <SchoolView bundle={analyzeBaziSchools(bz, { dayunGz: dy.gz, yearGz: yGz, monthGz: mi != null ? months[mi]?.gz : undefined }, life)} />
     <details class="more-old"><summary>經典條目（總論）</summary><Sections sections={sections} /></details>
   </>;
 }
 
+
 function FineChart({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; method: MingGongMethod; life?: LifeContext }) {
   const dm = bz.dayMaster;
   const today = new Date();
-  const ty = today.getFullYear(), tm = today.getMonth() + 1, td = today.getDate();
+  const ty = today.getFullYear(), todayStr = ymd(today);
   const curYun = Math.max(0, bz.dayun.findIndex((d) => nowYear >= d.startYear && nowYear <= d.endYear));
-  const [yunKey, setYunKey] = useState<string>(() => bz.dayun[curYun] ? `d-${curYun}` : (bz.xiaoyun[0] ? `x-0` : 'd-0'));
+  const [yunKey, setYunKey] = useState<string>(() => bz.dayun[curYun] ? `d-${curYun}` : 'x');
   const [yr, setYr] = useState(nowYear);
   const months = useMemo(() => jieqiMonths(yr), [yr]);
   const [mi, setMi] = useState(() => {
-    const ymd = `${ty}-${String(tm).padStart(2, '0')}-${String(td).padStart(2, '0')}`;
-    const i = jieqiMonths(ty).findIndex((m) => ymd >= m.start && ymd <= m.end);
+    const list = jieqiMonths(ty);
+    const i = list.findIndex((m) => todayStr >= m.start && todayStr <= m.end);
     return i >= 0 ? i : 0;
   });
   const days = useMemo(() => months[mi] ? liuriList(months[mi].start, months[mi].end) : [], [months, mi]);
-  const [day, setDay] = useState<string | null>(null);
+  const [day, setDay] = useState<string>(todayStr);
   const [tai, setTai] = useState(false);
   const [showDay, setShowDay] = useState(true);
   const [openSha, setOpenSha] = useState(false);
+  const yunRow = useRef<HTMLDivElement>(null);
+  const yearRow = useRef<HTMLDivElement>(null);
+  const monthRow = useRef<HTMLDivElement>(null);
+  const dayRow = useRef<HTMLDivElement>(null);
+
+  const applyYear = (year: number, list = jieqiMonths(year)) => {
+    setYr(year);
+    if (year === ty) {
+      const i = list.findIndex((m) => todayStr >= m.start && todayStr <= m.end);
+      setMi(i >= 0 ? i : 0);
+      setDay(todayStr);
+    } else {
+      setMi(0);
+      setDay(list[0]?.start ?? '');
+    }
+  };
 
   const jumpToday = () => {
-    const ymd = `${ty}-${String(tm).padStart(2, '0')}-${String(td).padStart(2, '0')}`;
     const di = bz.dayun.findIndex((d) => ty >= d.startYear && ty <= d.endYear);
     if (di >= 0) setYunKey(`d-${di}`);
-    else {
-      const xi = bz.xiaoyun.findIndex((x) => x.year === ty);
-      if (xi >= 0) setYunKey(`x-${xi}`);
-    }
-    setYr(ty);
-    const list = jieqiMonths(ty);
-    const i = list.findIndex((m) => ymd >= m.start && ymd <= m.end);
-    setMi(i >= 0 ? i : 0);
-    setDay(ymd);
+    else setYunKey('x');
+    applyYear(ty);
     setShowDay(true);
   };
 
-  const yunSel = yunKey.startsWith('x-') ? bz.xiaoyun[Number(yunKey.slice(2))] : bz.dayun[Number(yunKey.slice(2))];
-  const yunLabel = yunKey.startsWith('x-') ? '小運' : '大運';
-  const yunGz = (yunSel as any)?.gz as string | undefined;
+  const yunSel = yunKey === 'x' ? undefined : bz.dayun[Number(yunKey.slice(2))];
+  const yunLabel = yunKey === 'x' ? '小運' : '大運';
+  const yunGz = yunKey === 'x' ? bz.xiaoyun[0]?.gz : yunSel?.gz;
   const years = useMemo(() => {
-    if (yunKey.startsWith('x-')) {
-      const span = bz.xiaoyun;
-      return span.map((x) => ({ year: x.year, gz: liunianList(x.year, 1, bz.birthYear)[0].gz, age: x.age }));
-    }
-    const d = yunSel as any;
+    if (yunKey === 'x') return bz.xiaoyun.map((x) => ({ year: x.year, gz: x.gz, age: x.age }));
+    const d = yunSel;
     return d ? liunianList(d.startYear, d.endYear - d.startYear + 1, bz.birthYear) : liunianList(yr, 10, bz.birthYear);
   }, [yunKey, yunSel, bz]);
 
   useEffect(() => {
-    if (!years.some((y) => y.year === yr) && years[0]) setYr(years[0].year);
+    if (!years.some((y) => y.year === yr) && years[0]) applyYear(years[0].year);
   }, [years]);
+
+  useEffect(() => {
+    if (!days.length) return;
+    if (days.some((d) => d.date === day)) return;
+    setDay(days.some((d) => d.date === todayStr) ? todayStr : days[0].date);
+  }, [days]);
+
+  useEffect(() => { jumpToday(); }, [bz.birthYear, bz.solar.y, bz.solar.m, bz.solar.d, bz.solar.h, bz.gender]);
+
+  useLayoutEffect(() => {
+    centerSelectedRows([yunRow.current, yearRow.current, monthRow.current, dayRow.current]);
+  }, [yunKey, yr, mi, day, showDay, years, months, days]);
 
   const yInfo = years.find((y) => y.year === yr) ?? years[0];
   const yGz = yInfo?.gz;
@@ -154,16 +194,17 @@ function FineChart({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; m
   const cols = useMemo(() => [
     ...natalCols(bz),
     ...extraCols(bz, method, {
-      yun: yunGz ? { label: yunLabel, gz: yunGz, age: (yunSel as any)?.startAge ?? (yunSel as any)?.age, year: (yunSel as any)?.startYear ?? (yunSel as any)?.year } : undefined,
+      yun: yunGz ? { label: yunLabel, gz: yunGz, age: yunSel?.startAge ?? bz.xiaoyun[0]?.age, year: yunSel?.startYear ?? bz.xiaoyun[0]?.year } : undefined,
       yearGz: yGz, year: yInfo?.year, yearAge: yInfo?.age,
       monthGz: m?.gz, dayGz: showDay && dInfo ? dInfo.gz : undefined, taiShenMing: tai,
     }),
   ], [bz, method, yunGz, yunLabel, yunSel, yGz, yInfo, m, showDay, dInfo, tai]);
 
   const notes = useMemo(() => ganZhiNotes(bz, cols.filter((c) => c.highlight).map((c) => ({ label: c.label, gan: c.gan, zhi: c.zhi }))), [bz, cols]);
-  const bundle = useMemo(() => analyzeBaziSchools(bz, { dayunGz: yunGz, yearGz: yGz, monthGz: m?.gz, dayGz: showDay && dInfo ? dInfo.gz : undefined }, life), [bz, yunGz, yGz, m, showDay, dInfo]);
+  const bundle = useMemo(() => analyzeBaziSchools(bz, { dayunGz: yunKey === 'x' ? undefined : yunGz, yearGz: yGz, monthGz: m?.gz, dayGz: showDay && dInfo ? dInfo.gz : undefined }, life), [bz, yunKey, yunGz, yGz, m, showDay, dInfo, life]);
   const age = ty - bz.birthYear + 1;
   const mg = mingGongOf(bz, method);
+  const xiao = bz.xiaoyun[0];
 
   const row = (rh: string, cell: (c: typeof cols[0]) => any, cls = '') =>
     <tr class={cls}><td class="rh">{rh}</td>{cols.map((c) => <td key={c.key} class={c.highlight ? 'hi' : ''}>{cell(c)}</td>)}</tr>;
@@ -195,46 +236,53 @@ function FineChart({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; m
         <label class="chk"><input type="checkbox" checked={showDay} onChange={(e: any) => setShowDay(e.target.checked)} />流日柱</label>
       </div>
       <div class="kv info-line">
-        <span>起運 <b>{bz.startText}</b>（交運 {bz.startSolarHms}；與部分軟體差 1 時，本站依函式庫分鐘數為 {bz.startYMDH[3]} 時）</span>
-        <span>交運 {bz.jiaoyunText}</span>
         <span>日主 <b>{dm}{STEM_ELEMENT[dm]}</b>（{bz.strength.verdict}）・喜忌 {formatYongshenGrades(bz.yongshen.grades)}</span>
-        <span>現年虛歲 <b>{age}</b>・司令 {bz.renyuan}</span>
         <span>命卦 <b>{bz.mingGua}</b>{bz.guaGroup}・命宮 {mg}（{method === 'jie' ? '節氣月' : '中氣'}）・身宮 {bz.shenGong}・胎元 {bz.taiYuan}</span>
+        <span>交運時刻 {bz.startSolarHms}（與部分軟體差 1 時，本站依函式庫分鐘數為 {bz.startYMDH[3]} 時）</span>
       </div>
     </div>
 
-    <div class="card selectors">
-      <div class="sel-h"><h4>大運</h4><button type="button" class="today-btn" onClick={jumpToday}>今</button></div>
-      <div class="chip-row">
-        {bz.xiaoyun.map((x, i) => <button type="button" key={'x'+i} class={`chip ${yunKey === 'x-'+i ? 'on' : ''}`} onClick={() => { setYunKey('x-'+i); setYr(x.year); setDay(null); }}>
-          <span class="chip-k">小運</span><span class="chip-g">{x.gz}</span><span class="chip-s">{x.age}歲・{x.year}</span>
-        </button>)}
-        {bz.dayun.map((d, i) => <button type="button" key={'d'+i} class={`chip ${yunKey === 'd-'+i ? 'on' : ''}`} onClick={() => { setYunKey('d-'+i); setYr(nowYear >= d.startYear && nowYear <= d.endYear ? nowYear : d.startYear); setDay(null); }}>
-          <span class="chip-g">{d.gz}</span><span class="chip-s">{d.startAge}歲・{d.startYear}</span>
-        </button>)}
-      </div>
-      <h4>流年</h4>
-      <div class="chip-row">
-        {years.map((y) => <button type="button" key={y.year} class={`chip ${y.year === yr ? 'on' : ''}`} onClick={() => { setYr(y.year); setDay(null); }}>
-          <span class="chip-g">{y.gz}</span><span class="chip-god">{short(tenGod(dm, y.gz[0]))}</span>
-          <span class="chip-s">{y.year}・{y.age}歲</span>
-          <span class="chip-s">{xunkongOf(y.gz)}・{xingyunOf(dm, y.gz[1])}</span>
-        </button>)}
-      </div>
-      <h4>流月（節氣）</h4>
-      <div class="chip-row">
-        {months.map((mth, i) => <button type="button" key={mth.jie} class={`chip ${i === mi ? 'on' : ''}`} onClick={() => { setMi(i); setDay(null); }}>
-          <span class="chip-k">{mth.jie} {mth.dateLabel}</span><span class="chip-g">{mth.gz}</span>
-        </button>)}
-      </div>
-      {showDay && <>
-        <h4>流日（農曆）</h4>
-        <div class="chip-row">
-          {days.map((dd) => <button type="button" key={dd.date} class={`chip ${day === dd.date ? 'on' : ''}`} onClick={() => setDay(dd.date)}>
-            <span class="chip-g">{dd.gz}</span><span class="chip-s">{dd.label}</span>
-          </button>)}
+    <div class="card yun-card">
+      <div class="yun-head">
+        <div class="yun-head-l">
+          <div><b>起運：</b>出生後{bz.startText}</div>
+          <div><b>交運：</b>{bz.jiaoyunText}</div>
         </div>
-      </>}
+        <div class="yun-head-r">
+          <div class="yun-now"><b>{age}歲</b><span>司令：{bz.renyuan[0]}</span></div>
+          <button type="button" class="today-btn" onClick={jumpToday} aria-label="回到今天">今</button>
+        </div>
+      </div>
+      <YunRow lab="大運" arrow rowRef={yunRow} tone="a">
+        {xiao && <button type="button" class={`yun-col ${yunKey === 'x' ? 'on' : ''}`} aria-pressed={yunKey === 'x'} onClick={() => { setYunKey('x'); applyYear(xiao.year); }}>
+          <span class="yun-meta">{xiao.year}</span><span class="yun-meta">小運</span>
+          <GodPair gz={xiao.gz} dm={dm} />
+        </button>}
+        {bz.dayun.map((d, i) => <button type="button" key={'d'+i} class={`yun-col ${yunKey === 'd-'+i ? 'on' : ''}`} aria-pressed={yunKey === 'd-'+i} onClick={() => { setYunKey('d-'+i); applyYear(nowYear >= d.startYear && nowYear <= d.endYear ? nowYear : d.startYear); }}>
+          <span class="yun-meta">{d.startYear}</span><span class="yun-meta">{d.startAge}歲</span>
+          <GodPair gz={d.gz} dm={dm} />
+        </button>)}
+      </YunRow>
+      <YunRow lab="流年" arrow rowRef={yearRow} tone="b">
+        {years.map((y) => <button type="button" key={y.year} class={`yun-col ${y.year === yr ? 'on' : ''}`} aria-pressed={y.year === yr} onClick={() => applyYear(y.year)}>
+          <span class="yun-meta">{y.year}</span><span class="yun-meta">{y.age}歲</span>
+          <GodPair gz={y.gz} dm={dm} />
+          <span class="yun-extra">{xunkongOf(y.gz)}</span>
+          <span class="yun-extra">{xingyunOf(dm, y.gz[1])}</span>
+        </button>)}
+      </YunRow>
+      <YunRow lab="流月" rowRef={monthRow} tone="a">
+        {months.map((mth, i) => <button type="button" key={mth.jie} class={`yun-col ${i === mi ? 'on' : ''}`} aria-pressed={i === mi} onClick={() => { setMi(i); const list = liuriList(mth.start, mth.end); setDay(list.some((d) => d.date === todayStr) ? todayStr : list[0]?.date); }}>
+          <span class="yun-meta">{mth.jie}</span><span class="yun-meta">{mth.dateLabel}</span>
+          <GodPair gz={mth.gz} dm={dm} />
+        </button>)}
+      </YunRow>
+      {showDay && <YunRow lab="流日" rowRef={dayRow} tone="b">
+        {days.map((dd) => <button type="button" key={dd.date} class={`yun-col ${day === dd.date ? 'on' : ''}`} aria-pressed={day === dd.date} onClick={() => setDay(dd.date)}>
+          <span class="yun-meta">{dd.lunarText}</span><span class="yun-meta">{dd.date.slice(5).split('-').map(Number).join('.')}</span>
+          <GodPair gz={dd.gz} dm={dm} />
+        </button>)}
+      </YunRow>}
     </div>
 
     <div class="card notes">
@@ -246,3 +294,4 @@ function FineChart({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; m
     <SchoolView bundle={bundle} />
   </>;
 }
+

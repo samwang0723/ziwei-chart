@@ -211,6 +211,32 @@ header.top .icon-btn:hover,header.top .icon-btn:focus-visible{background:rgba(25
 .sel-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sel-h h4{margin:0}
 .today-btn{background:var(--ink);color:#fff;border-color:var(--ink);min-width:44px;min-height:36px;border-radius:999px}
+
+/* ===== 八字運程（問真式四排） ===== */
+.yun-card{padding:8px 0 4px;overflow:hidden}
+.yun-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:0 12px 8px}
+.yun-head-l{font-size:12px;line-height:1.55;min-width:0}
+.yun-head-l b{font-weight:700}
+.yun-head-r{display:flex;align-items:center;gap:8px;flex:none}
+.yun-now{display:flex;flex-direction:column;align-items:flex-end;line-height:1.35;font-size:13px}
+.yun-now span{color:var(--mute);font-size:12px}
+.yun-row{display:flex;align-items:stretch;min-height:86px}
+.yun-row.tone-a{background:#fff}
+.yun-row.tone-b{background:#f3ebe0}
+.yun-lab{flex:none;width:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--ink);border-right:1px solid var(--line);padding:6px 0}
+.yun-arr{font-weight:700;line-height:1;margin-top:1px}
+.yun-scroller{display:flex;overflow-x:auto;flex:1;min-width:0;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:4px 2px 6px}
+.yun-col{flex:none;width:40px;display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 0;border:none;background:transparent;border-radius:0;min-width:0;min-height:0;color:var(--ink)}
+.yun-meta,.yun-extra{font-size:10px;line-height:1.2;color:var(--mute);white-space:nowrap}
+.yun-extra{margin-top:1px}
+.yun-gz{display:flex;flex-direction:column;align-items:center;padding:3px 3px 2px;border-radius:8px;margin:2px 0 1px}
+.yun-line{display:flex;align-items:baseline;gap:1px;line-height:1}
+.yun-ch{font-size:20px;font-weight:700;line-height:1.05}
+.yun-god{font-size:10px;font-style:normal;color:var(--ink);font-weight:500}
+.yun-col.on .yun-gz{background:#1a1a1a}
+.yun-col.on .yun-god{color:#fff}
+.yun-col.on .e-wood{color:#6ee7a0}.yun-col.on .e-fire{color:#ff7b73}.yun-col.on .e-earth{color:#e8c07a}.yun-col.on .e-metal{color:#f5d15b}.yun-col.on .e-water{color:#7cb6ff}
+@media(min-width:700px){.yun-col{width:48px}.yun-ch{font-size:22px}}
 .chip-row{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;-webkit-overflow-scrolling:touch}
 .chip{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff;min-width:64px;min-height:44px}
 .chip.on{background:#3a2a22;color:#fff;border-color:#3a2a22}

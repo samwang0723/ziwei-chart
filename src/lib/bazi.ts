@@ -1,5 +1,5 @@
 import L from 'lunar-javascript';
-import { STEMS, BRANCHES, STEM_ELEMENT, BRANCH_ELEMENT } from './consts';
+import { STEMS, BRANCHES, STEM_ELEMENT, BRANCH_ELEMENT, LUNAR_MONTH_CN } from './consts';
 import { toTw } from './zhTw';
 import { tiaohouOf } from './analysis/classics';
 import type { Gender } from './input';
@@ -193,7 +193,8 @@ export function formatJiaoyun(startSolar: any): string {
   const days = (Date.UTC(startSolar.getYear(), startSolar.getMonth() - 1, startSolar.getDay(), startSolar.getHour(), startSolar.getMinute())
     - Date.UTC(js.getYear(), js.getMonth() - 1, js.getDay(), js.getHour(), js.getMinute())) / 86400000;
   const stem = l.getYearInGanZhiExact()[0];
-  return `逢${stem}年 ${t2(jie.getName())}後${Math.floor(days)}天 交大運`;
+  const pair = STEMS[(STEMS.indexOf(stem as any) + 5) % 10];
+  return `逢${stem}、${pair}年 ${t2(jie.getName())}後${Math.floor(days)}天 交大運`;
 }
 
 /** 立春起算的十二節氣月（流年所屬節氣年），含節名、起始日期與月柱干支。 */
@@ -228,16 +229,19 @@ export function jieqiMonths(year: number): { jie: string; gz: string; start: str
   return out;
 }
 
-export function liuriList(start: string, end: string): { date: string; gz: string; lunarDay: number; lunarText: string; label: string }[] {
+export function liuriList(start: string, end: string): { date: string; gz: string; lunarDay: number; lunarText: string; monthLabel: string; label: string }[] {
   const [sy, sm, sd] = start.split('-').map(Number);
   const [ey, em, ed] = end.split('-').map(Number);
   let s = Solar.fromYmd(sy, sm, sd);
   const last = `${ey}-${String(em).padStart(2, '0')}-${String(ed).padStart(2, '0')}`;
-  const out: { date: string; gz: string; lunarDay: number; lunarText: string; label: string }[] = [];
+  const out: { date: string; gz: string; lunarDay: number; lunarText: string; monthLabel: string; label: string }[] = [];
   for (let i = 0; i < 40; i++) {
     const ymd = s.toYmd();
     const l = s.getLunar();
-    out.push({ date: ymd, gz: l.getDayInGanZhi(), lunarDay: l.getDay(), lunarText: l.getDayInChinese(), label: `${l.getDayInChinese()} ${s.getMonth()}.${s.getDay()}` });
+    const lm = Math.abs(l.getMonth());
+    const monthLabel = `${l.getMonth() < 0 ? '閏' : ''}${LUNAR_MONTH_CN[lm - 1] ?? l.getMonthInChinese() + '月'}`;
+    const lunarText = l.getDay() === 1 ? monthLabel : l.getDayInChinese();
+    out.push({ date: ymd, gz: l.getDayInGanZhi(), lunarDay: l.getDay(), lunarText, monthLabel, label: `${lunarText} ${s.getMonth()}.${s.getDay()}` });
     if (ymd >= last) break;
     s = s.next(1);
   }
