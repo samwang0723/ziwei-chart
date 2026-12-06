@@ -23,7 +23,7 @@ const toneByFav = (b: BaZi, gz?: string): 'good' | 'bad' | 'mixed' | 'info' => {
 function xiangshen(b: BaZi): { name: string; el: string; why: string } {
   const ge = b.geju.name;
   const weak = b.strength.verdict.includes('弱');
-  if (ge.includes('官') && !ge.includes('殺') && !ge.includes('伤')) {
+  if (ge.includes('官') && !ge.includes('殺') && !ge.includes('傷')) {
     if (weak) return { name: '印', el: elementOfGroup(b.dayMaster, '印'), why: '正官格而日主偏弱，取印為相神：印化官生身，成官印相生之勢。' };
     return { name: '財', el: elementOfGroup(b.dayMaster, '財'), why: '正官格而日主不弱，取財為相神，財生官、官護財。' };
   }

@@ -1,10 +1,10 @@
 import L from 'lunar-javascript';
 import { STEMS, BRANCHES, STEM_ELEMENT, BRANCH_ELEMENT } from './consts';
+import { toTw } from './zhTw';
 import type { Gender } from './input';
 const { Solar } = L as any;
 
-const T: Record<string, string> = { 财: '財', 伤: '傷', 杀: '殺', 临: '臨', 养: '養', 长: '長', 带: '帶', 绝: '絕', 灯: '燈', 钗: '釵', 钏: '釧', 剑: '劍', 锋: '鋒', 杨: '楊', 涧: '澗', 雳: '靂', 炉: '爐', 驿: '驛', 头: '頭', 蜡: '蠟', 坛: '壇', 沟: '溝', 涧下: '澗下', 浊: '濁', 钟: '鐘', 庙: '廟' };
-export const t2 = (s: string) => s.split('').map((c) => T[c] || c).join('');
+export const t2 = toTw;
 
 export const HIDDEN: Record<string, string[]> = {
   子: ['癸'], 丑: ['己', '癸', '辛'], 寅: ['甲', '丙', '戊'], 卯: ['乙'], 辰: ['戊', '乙', '癸'], 巳: ['丙', '庚', '戊'],

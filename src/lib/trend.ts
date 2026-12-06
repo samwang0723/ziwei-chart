@@ -8,6 +8,7 @@ import type { CatKey, CatResult, FortuneResult, Factor } from './fortune';
 import { ratingOf } from './fortune';
 import { plainFromFactors } from './plain';
 import type { LifeContext } from './life';
+import { toTw } from './zhTw';
 const { Lunar, LunarMonth } = L as any;
 
 export const TREND_CATS: { key: CatKey; label: string; chart: string; short: string }[] = [
@@ -55,7 +56,7 @@ export function lunarMonthRange(year: number, m: number): MonthRange {
 export function jieqiMonthOf(year: number, m: number): { gz: string; from: { name: string; date: YMD }; to: { name: string; date: YMD }; text: string } {
   const mid = Lunar.fromYmd(year, m, 15);
   const pj = mid.getPrevJie(true), nj = mid.getNextJie(true);
-  const t = (j: any) => ({ name: String(j.getName()).replace('惊蛰', '驚蟄').replace('芒种', '芒種').replace('腊', '臘'), date: toYMD(j.getSolar()) });
+  const t = (j: any) => ({ name: toTw(String(j.getName())), date: toYMD(j.getSolar()) });
   const from = t(pj), to = t(nj);
   const gz = String(mid.getMonthInGanZhi());
   return { gz, from, to, text: `${gz}月（${from.name} ${from.date.m}/${from.date.d} 起，${to.name} ${to.date.m}/${to.date.d} 前）` };

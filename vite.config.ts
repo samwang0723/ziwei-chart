@@ -10,6 +10,7 @@ export default defineConfig({
           if (id.includes('node_modules/iztro')) return 'iztro';
           if (id.includes('node_modules/lunar-javascript')) return 'lunar';
           if (id.includes('node_modules/preact')) return 'preact';
+          if (id.includes('node_modules/opencc-js')) return 'opencc';
           if (id.includes('classics.json')) return 'classics';
         },
       },
