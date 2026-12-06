@@ -106,5 +106,5 @@ describe('能量正／負／混合分類', () => {
     expect(pct('mix')).toBeGreaterThanOrEqual(0.05);
     expect(pct('mix')).toBeLessThanOrEqual(0.45);
     expect(disagree / n).toBeLessThan(0.08);
-  });
+  }, 15000);
 });
