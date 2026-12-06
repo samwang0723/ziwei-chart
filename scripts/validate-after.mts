@@ -1,8 +1,7 @@
-/** AFTER：修正後引擎＋事件層級方法（另附「修正後引擎＋舊年層級方法」做拆解）。 */
+/** 原 3 人（時辰未公開）的 AFTER 驗證；華人測試組見 validate-chinese.mts。AFTER：修正後引擎＋事件層級方法（另附「修正後引擎＋舊年層級方法」做拆解）。 */
 import { writeFileSync } from 'node:fs';
 import { PUBLIC_FIGURES } from '../src/lib/publicFigures';
-import { HOLDOUT_FIGURES } from '../src/lib/holdoutFigures';
-import { validateEvents, validateFigure, pooledEvents, trueRankTest, pooledBazi, HOURS, lunarYearOf } from '../src/lib/validation';
+import { validateEvents, validateFigure, pooledEvents, pooledBazi, HOURS, lunarYearOf } from '../src/lib/validation';
 const N = Number(process.env.NPERM || 1000);
 const t0 = Date.now();
 function one(f: (typeof PUBLIC_FIGURES)[number]) {
@@ -22,15 +21,12 @@ function one(f: (typeof PUBLIC_FIGURES)[number]) {
     yearMethod: { best: HOURS[old.best], pBest: old.pBest, baziHit: old.bazi.avgHit, baziPPerm: old.bazi.pPerm, trueRank: f.publicHour != null ? old.ranking.indexOf(f.publicHour) + 1 : null, trueCombinedHit: f.publicHour != null ? old.hours[f.publicHour].hit.combined : null },
   } };
 }
-const orig = PUBLIC_FIGURES.map(one), hold = HOLDOUT_FIGURES.map(one);
+const orig = PUBLIC_FIGURES.map(one);
 const res = {
   label: 'after', method: '事件層級：實際日期的流年＋流月（＋流日），八字立春換年、交節換月；定盤一致度＝引動與方向各半', nPerm: N,
-  original: orig.map((x) => x.out), holdout: hold.map((x) => x.out),
+  original: orig.map((x) => x.out),
   pooled: {
-    originalBazi: pooledEvents(orig.map((x) => x.v), 'bazi', N), holdoutBazi: pooledEvents(hold.map((x) => x.v), 'bazi', N),
-    holdoutAtTrueHour: pooledEvents(hold.map((x) => x.v), 'atHour', N),
-    trueRank: trueRankTest(hold.map((x) => x.v.trueRank!)),
-    yearMethodHoldoutBazi: pooledBazi(hold.map((x) => x.old), N), yearMethodOriginalBazi: pooledBazi(orig.map((x) => x.old), N),
+    originalBazi: pooledEvents(orig.map((x) => x.v), 'bazi', N), yearMethodOriginalBazi: pooledBazi(orig.map((x) => x.old), N),
   },
 };
 writeFileSync(process.env.OUT || 'docs/validation-runs/after.json', JSON.stringify(res, null, 1));

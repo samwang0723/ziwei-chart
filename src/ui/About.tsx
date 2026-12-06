@@ -4,6 +4,7 @@ import { GLOSSARY } from '../kb/plainText';
 import VS from '../kb/validationSummary.json';
 import { VALIDATION_DOC } from './PublicFigurePanel';
 const pc = (x: number) => `${Math.round(x * 100)}%`;
+const VALID_ROWS: [string, string][] = [['全部', '華人測試組全部'], ['不含李小龍', '不含李小龍'], ['不含海外出生華裔', '不含海外出生華裔（李小龍、張德培、關穎珊）'], ['1940 後出生', '1940 後出生（現代）'], ['1920–1939 出生', '1920–1939 出生'], ['晚清民初（1920 前）', '1920 前出生（歷史人物）'], ['時辰品質高', '時辰品質「高」'], ['時辰品質低', '時辰品質「低」']];
 export function About() {
   return <div class="about card">
     <h3>關於本站</h3>
@@ -29,17 +30,16 @@ export function About() {
       <li>個人資料裡的職業、婚姻狀態與有沒有子女都是選填，只影響白話用詞（例如上班族談主管考核、創業談現金流；已婚談夫妻相處，不再寫找對象；有子女談親子，沒有則偏向晚輩或學生），不會改評分。不填就維持中性寫法。</li>
     </ol>
     <h4 id="validation">算法驗證</h4>
-    <p>用公眾人物的公開生日和有日期、有來源的大事，檢查事件當時的類別分數方向對不對：好事高於 50、壞事低於 50 算命中。分兩組：原本 3 位（黃仁勳、沈伯洋、賴清德，時辰未公開），以及 8 位出生時辰有可靠來源的測試組（孫中山、蔣中正、毛澤東、李小龍、歐巴馬、川普、賈伯斯、查爾斯三世）。測試組在修改算法前就定稿，修改時沒有看它的結果，也沒有為了任何人調權重。兩組都可以從命盤選單的「範例」打開。</p>
-    <table class="valid-table"><thead><tr><th>項目</th><th>修正前</th><th>修正後</th><th>隨機基準</th></tr></thead>
+    <p>用公眾人物的公開生日和有日期、有來源的大事，檢查事件當時的類別分數方向對不對：好事高於 50、壞事低於 50 算命中。分兩組：原本 3 位（黃仁勳、沈伯洋、賴清德，時辰未公開），以及 {VS.chinese.length} 位<b>華人</b>測試組，出生時辰都有來源，並分「高、中、低」三級品質（出生紀錄或年譜為高、本人自述為中、單一族譜或轉引為低）：孫中山、蔣中正、毛澤東、曾國藩、左宗棠、李敖、李光耀、姚明，以及三位海外出生的華裔（李小龍、張德培、關穎珊，列為邊界個案，結果另列「不含」）。外國人已不再測試。測試組在跑驗證前就定稿，沒有為了任何人調權重；兩組都可以從命盤選單的「範例」打開。</p>
+    <table class="valid-table"><thead><tr><th>分組</th><th>人數／事件</th><th>八字命中</th><th>綜合分命中（真實時辰）</th><th>真實時辰平均名次（亂猜 6.5）</th></tr></thead>
       <tbody>
-        <tr><td>原 3 人八字命中（{VS.original.reduce((a, x) => a + x.n, 0)} 件）</td><td>{pc(VS.pooled.originalBazi.hitBefore)}</td><td>{pc(VS.pooled.originalBazi.hit)}</td><td>{pc(VS.pooled.originalBazi.perm)}</td></tr>
-        <tr><td>測試組八字命中（{VS.pooled.holdoutBazi.n} 件）</td><td>{pc(VS.pooled.holdoutBazi.hitBefore)}</td><td>{pc(VS.pooled.holdoutBazi.hit)}</td><td>{pc(VS.pooled.holdoutBazi.perm)}</td></tr>
-        <tr><td>測試組綜合分命中（真實時辰）</td><td>{pc(VS.pooled.holdoutComb.hitBefore)}</td><td>{pc(VS.pooled.holdoutComb.hit)}</td><td>{pc(VS.pooled.holdoutComb.perm)}</td></tr>
-        <tr><td>真實時辰平均名次（12 選 1，亂猜 6.5）</td><td>{VS.pooled.trueRank.before.toFixed(1)}</td><td>{VS.pooled.trueRank.after.toFixed(1)}</td><td>6.5</td></tr>
+        {VALID_ROWS.map(([g, label]) => { const x = (VS.groups as any)[g]; return <tr key={g}><td>{label}</td><td>{x.people} 人／{x.n} 件</td><td>{pc(x.bazi)}（基準 {pc(x.baziPerm)}）</td><td>{pc(x.comb)}（基準 {pc(x.combPerm)}）</td><td>{x.rank.toFixed(1)}</td></tr>; })}
+        <tr><td>原 3 人（時辰未公開）</td><td>3 人／{VS.original.reduce((a, x) => a + x.n, 0)} 件</td><td>{pc(VS.originalPooled.hit)}（基準 {pc(VS.originalPooled.perm)}）</td><td>—</td><td>—</td></tr>
       </tbody></table>
     <ul>
-      <li><b>結論：仍是隨機水準。</b>修正前後都沒有贏過把事件日期打亂的基準；事件定盤也找不回測試組的真實時辰（8 人只有 {VS.pooled.trueRank.top3} 人排進前三）。</li>
-      <li><b>這一輪修了四件邏輯問題：</b>事件改用實際日期打分（流年＋流月＋流日，八字立春換年、交節換月）；身強身弱改成得令 45%、得地 30%、得勢 25%，並在 42%–58% 設中和帶；定盤頁與驗證共用同一套一致度；沈伯洋預設寅時（本人說過「命宮七殺、35 歲後破軍」）。這些讓計算更合理，但沒有讓命中率變高。</li>
+      <li><b>結論：仍是隨機水準。</b>11 位華人、{(VS.groups as any)['全部'].n} 件事，八字與綜合分的命中率都沒有高於把事件日期打亂的基準（實際略低於基準）；事件定盤也找不回真實時辰（平均名次 {(VS.groups as any)['全部'].rank.toFixed(1)}，前三名只有 {(VS.groups as any)['全部'].top3} 人）。不含李小龍、不含海外出生華裔、只看 1940 後出生的現代人、只看歷史人物、只看時辰品質高的人，結論都一樣。</li>
+      <li><b>樣本的限制：</b>現代華人公開、可靠的出生時辰非常稀少（王菲、周星馳、張學友等多半只有生日），所以 1940 後出生只有 4 人，其中 3 人是海外出生華裔。這是找得到的資料量，不是挑出來的。</li>
+      <li><b>演算法修過的四件邏輯問題：</b>事件改用實際日期打分（流年＋流月＋流日，八字立春換年、交節換月）；身強身弱改成得令 45%、得地 30%、得勢 25%，並在 42%–58% 設中和帶；定盤頁與驗證共用同一套一致度；沈伯洋預設寅時（本人說過「命宮七殺、35 歲後破軍」）。這些讓計算更合理，但沒有讓命中率變高；本次換華人測試組也沒有再改任何權重。</li>
       <li>所以運勢分數與定盤結果請當作參考與自我觀察的起點，不要當成預測。</li>
     </ul>
     <p><a href={VALIDATION_DOC} target="_blank" rel="noopener">完整驗證報告（修正前後、每件事的分數與來源）</a></p>

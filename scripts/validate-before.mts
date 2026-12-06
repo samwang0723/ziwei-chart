@@ -1,3 +1,4 @@
+/** 歷史紀錄：這支腳本只能在「修改前」的引擎（commit 756c167）跑，現在引擎已改，重跑結果不同；輸出已存在 docs/validation-runs/before.json（外國人已於後來移除）。 */
 /** BEFORE：用修改前的引擎與年層級方法跑原 3 人與測試組，結果只寫檔，不在修正前查看。 */
 import { writeFileSync } from 'node:fs';
 import { PUBLIC_FIGURES } from '../src/lib/publicFigures';
