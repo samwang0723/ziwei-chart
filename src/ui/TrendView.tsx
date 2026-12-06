@@ -102,8 +102,9 @@ export function TrendCard({ t, idx, life }: { t: CatTrend; idx: number; life?: L
   </section>;
 }
 
-export function TrendSection({ trends, life }: { trends: CatTrend[]; life?: LifeContext }) {
+export function TrendSection({ trends, life, caption }: { trends: CatTrend[]; life?: LifeContext; caption?: string }) {
   return <div class="trends">
+    {caption ? <p class="mode-cap">{caption}</p> : null}
     <div class="trend-nav noprint">{trends.map((t) => <button key={t.key} onClick={() => document.getElementById(`trend-${t.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{({ 總運: '自身', 工作: '事業', 財運: '財運', 愛情: '感情', 健康: '健康' } as any)[t.key]}</button>)}</div>
     {trends.map((t, i) => <TrendCard key={t.key} t={t} idx={i} life={life} />)}
     <p class="note trend-disclaimer">{TREND_DISCLAIMER}</p>

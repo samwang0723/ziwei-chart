@@ -6,6 +6,8 @@ import { Sections } from './common';
 import { SchoolView } from './SchoolView';
 import { TrendSection } from './TrendView';
 import type { LifeContext } from '../lib/life';
+import { loadFortuneWeight, saveFortuneWeight, loadFortuneDetail, saveFortuneDetail, detailCaption, type DetailMode } from '../lib/fortune';
+import { WeightBar } from './FortuneView';
 import { IconChevronLeft, IconChevronRight, IconPrinter, IconShare, IconBtn } from './icons';
 
 const CARDS = [
@@ -28,22 +30,28 @@ export function StarBadge({ star, size = 64 }: { star: string; size?: number }) 
 
 export function ReportsView({ c, bz, name, life }: { c: ZChart; bz: BaZi; name: string; life?: LifeContext }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [weight, setWeight] = useState(loadFortuneWeight);
+  const [detail, setDetail] = useState<DetailMode>(loadFortuneDetail);
+  const setW = (w: number) => setWeight(saveFortuneWeight(w));
+  const setD = (d: DetailMode) => setDetail(saveFortuneDetail(d));
   const year = new Date().getFullYear();
   const birthY = Number(c.solarDate.split('-')[0]);
   const curDecade = c.palaces.find((p) => year - birthY + 1 >= p.decadal[0] && year - birthY + 1 <= p.decadal[1])?.index ?? c.soulIndex;
   const [dec, setDec] = useState(curDecade);
+  const scoreOpt = { weight, detail };
   const reports = useMemo(() => {
     const m: Record<string, () => Report> = {
-      natal: () => natalReport(c, bz, life), thisyear: () => yearReport(c, bz, year, 'thisyear', `今年報告（${year}）`, life), nextyear: () => yearReport(c, bz, year + 1, 'nextyear', `明年報告（${year + 1}）`, life),
-      decade: () => decadeReport(c, bz, dec, life), marriage: () => marriageReport(c, bz, life),
+      natal: () => natalReport(c, bz, life), thisyear: () => yearReport(c, bz, year, 'thisyear', `今年報告（${year}）`, life, scoreOpt), nextyear: () => yearReport(c, bz, year + 1, 'nextyear', `明年報告（${year + 1}）`, life, scoreOpt),
+      decade: () => decadeReport(c, bz, dec, life, scoreOpt), marriage: () => marriageReport(c, bz, life),
     };
     return m;
-  }, [c, bz, dec, life]);
+  }, [c, bz, dec, life, weight, detail]);
   const all = useMemo(() => Object.fromEntries(CARDS.map((x) => [x.id, reports[x.id]()])) as Record<string, Report>, [reports]);
   const rep = open ? all[open] : null;
   if (rep) {
     const decs = [...c.palaces].sort((a, b) => a.decadal[0] - b.decadal[0]).filter((p) => p.decadal[0] < 100);
     return <div class="report-page">
+      <WeightBar weight={weight} setWeight={setW} detail={detail} setDetail={setD} />
       <div class="report-hero" style={{ background: CARDS.find((x) => x.id === open)!.g }}>
         <button class="back noprint" onClick={() => setOpen(null)}><IconChevronLeft size={18} /> 返回</button>
         <StarBadge star={rep.star} size={76} />
@@ -53,13 +61,14 @@ export function ReportsView({ c, bz, name, life }: { c: ZChart; bz: BaZi; name: 
       {open === 'decade' && <div class="msel noprint">{decs.map((p) => <button key={p.index} class={p.index === dec ? 'on' : ''} onClick={() => setDec(p.index)}><b>大限 {p.decadal[0]}-{p.decadal[1]}</b><small>{p.stem}{p.branch}・{p.name}</small></button>)}</div>}
       {rep.headline && <section class="plain-lead"><h3>一句話總結</h3><p>{rep.headline}</p></section>}
       {rep.reminders && rep.reminders.length > 0 && <section class="plain-remind"><h3>{rep.remindTitle || '重點提醒'}</h3><ul>{rep.reminders.map((x, i) => <li key={i}>{x}</li>)}</ul></section>}
-      {rep.trends && <TrendSection trends={rep.trends} life={life} />}
+      {rep.trends && <TrendSection trends={rep.trends} life={life} caption={detailCaption(detail)} />}
       <Sections sections={rep.sections} openAll />
       {rep.schools?.map((b, i) => <SchoolView key={i} bundle={b} openAll />)}
       <p class="note">本報告由規則引擎依命盤自動產生；古籍原文皆可在「說明」頁所列的公版文本中逐字查到，現代解說為本站整理。命理僅供參考。</p>
     </div>;
   }
   return <div class="reports">
+    <WeightBar weight={weight} setWeight={setW} detail={detail} setDetail={setD} />
     <div class="rgrid">{CARDS.map((x) => <button key={x.id} class="rcard" style={{ background: x.g }} onClick={() => setOpen(x.id)}>
       <StarBadge star={all[x.id].star} />
       <div class="rc-t">{x.title}</div><div class="rc-s">{x.sub}</div><div class="rc-y">{x.id === 'thisyear' ? year : x.id === 'nextyear' ? year + 1 : x.id === 'decade' ? `${c.palaces[curDecade].decadal[0]}–${c.palaces[curDecade].decadal[1]}歲` : ''}</div><div class="rc-go">查看 <IconChevronRight size={16} /></div>

@@ -176,6 +176,45 @@ export function saveFortuneWeight(w: number) {
 export const clampWeight = (w?: number) => (w == null || !Number.isFinite(w) ? DEFAULT_WEIGHT : Math.min(1, Math.max(0, w)));
 export const combineScore = (ziwei: number, bazi: number, weight = DEFAULT_WEIGHT) => Math.round(ziwei * weight + bazi * (1 - weight));
 
+export type DetailMode = 'all' | '紫微' | '八字';
+export const DETAIL_KEY = 'zw.fortuneDetail.v1';
+export const detailCaption = (d: DetailMode) => (d === 'all' ? '' : d === '紫微' ? '只看紫微' : '只看八字');
+export function loadFortuneDetail(): DetailMode {
+  try {
+    const s = localStorage.getItem(DETAIL_KEY);
+    if (s === '紫微' || s === '八字' || s === 'all') return s;
+  } catch { /* ignore */ }
+  return 'all';
+}
+export function saveFortuneDetail(d: DetailMode) {
+  try { localStorage.setItem(DETAIL_KEY, d); } catch { /* ignore */ }
+  return d;
+}
+
+/** 只看單邊時，分數、正負質量、標籤與柱高都改用該邊校正後的結果。 */
+export function viewCat(r: CatResult, detail: DetailMode = 'all'): CatResult {
+  if (detail === 'all') return r;
+  const side = detail === '紫微' ? r.ziwei : r.bazi;
+  const el = energyClass(side.pos, side.neg, side.score);
+  return { ...r, score: side.score, pos: side.pos, neg: side.neg, label: el.label, tone: el.tone, rating: ratingOf(side.score) };
+}
+
+export function viewYearScore(y: YearScore, detail: DetailMode = 'all'): YearScore {
+  if (detail === 'all') return y;
+  const score = detail === '紫微' ? y.ziwei : y.bazi;
+  return { ...y, score, rating: ratingOf(score) };
+}
+
+export function viewFortune(r: FortuneResult, detail: DetailMode = 'all'): FortuneResult {
+  if (detail === 'all') return r;
+  const cats = r.cats.map((c) => viewCat(c, detail));
+  const yearScores = r.yearScores?.map((y) => viewYearScore(y, detail));
+  const bestYear = yearScores?.length ? yearScores.reduce((a, b) => (a.score >= b.score ? a : b)) : r.bestYear;
+  const worstYear = yearScores?.length ? yearScores.reduce((a, b) => (a.score <= b.score ? a : b)) : r.worstYear;
+  const segments = r.segments?.map((s) => ({ ...s, cats: s.cats.map((c) => viewCat(c, detail)) }));
+  return { ...r, cats, yearScores, bestYear, worstYear, segments };
+}
+
 const HUA_W: Record<string, number> = { 祿: 3, 權: 2, 科: 1.5, 忌: -3.5 };
 const SCOPE_NAME: Record<ScopeKind, string> = { day: '流日', month: '流月', year: '流年', decade: '大限' };
 const FLOW_PREFIX: Record<ScopeKind, string> = { day: '日', month: '月', year: '流', decade: '運' };

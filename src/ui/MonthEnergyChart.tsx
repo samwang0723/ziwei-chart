@@ -25,7 +25,7 @@ const solarText = (date: string) => {
   return `${y}年${m}月${d}日`;
 };
 
-export function MonthEnergyChart({ items, today }: { items: DayEnergy[]; today?: string }) {
+export function MonthEnergyChart({ items, today, caption }: { items: DayEnergy[]; today?: string; caption?: string }) {
   const n = items.length;
   const scores = items.map((d) => d.cat.score);
   const best = scores.reduce((a, v, i) => (v > scores[a] ? i : a), 0);
@@ -40,6 +40,7 @@ export function MonthEnergyChart({ items, today }: { items: DayEnergy[]; today?:
   if (!n || !cur) return null;
   const ratio = energyRatio(cur.cat.pos, cur.cat.neg);
   return <div class="menc">
+    {caption ? <div class="mode-cap">{caption}</div> : null}
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="本月每日運勢走勢" style={{ fontFamily: 'Iansui, cursive, serif' }}>
       <defs><linearGradient id="menc-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b5452b" stop-opacity=".2" /><stop offset="1" stop-color="#b5452b" stop-opacity="0" /></linearGradient></defs>
       {[0, 25, 50, 75, 100].map((v) => <g key={v}>

@@ -10,7 +10,7 @@ import { detectPatterns } from '../kb/patterns';
 import { analyzePalace, palaceLabel, chartSummary } from './analysis/ziwei';
 import { analyzeBazi } from './analysis/bazi';
 import { starQA, palaceStarLines, mingVerse, ditianMisc, fuSentence } from './analysis/classics';
-import { fortune, dominantText, MAIN_CATS, type CatKey, type FortuneResult } from './fortune';
+import { fortune, dominantText, MAIN_CATS, loadFortuneWeight, viewFortune, type CatKey, type FortuneResult, type DetailMode } from './fortune';
 import type { Section, Para, Cite } from './analysis/types';
 import { overviewFromCats, withTiming, timingFromScores, monthNames, plainFromPalace, plainFromBazi } from './plain';
 import type { SchoolBundle } from './schools/types';
@@ -51,14 +51,16 @@ export function natalReport(c: ZChart, b: BaZi, life?: LifeContext): Report {
   return { id: 'natal', title: '先天報告', subtitle: '先天命盤分析', star: mains[0]?.name ?? '命', gradient: 'linear-gradient(135deg,#ff9a8b,#ff6a88 55%,#ff99ac)', sections: secs, schools: [analyzePalaceSchools(c, c.soulIndex, undefined, {}, life), analyzeBaziSchools(b, undefined, life)], headline: natalPlain.headline, reminders: natalRemind, remindTitle: '命盤重點提醒' };
 }
 
-export function yearReport(c: ZChart, b: BaZi, year: number, id: string, title: string, life?: LifeContext): Report {
+export function yearReport(c: ZChart, b: BaZi, year: number, id: string, title: string, life?: LifeContext, opt?: { weight?: number; detail?: DetailMode }): Report {
   const h = horoscope(c, `${year}-7-1`);
   const y = h.yearly; const loc = starLocator(c);
   const yp = c.palaces[y.index];
   const secs: Section[] = [];
   const catKeys = ['總運', '工作', '財運', '愛情', '健康', '人際', '出行', '父母', '子女'] as CatKey[];
-  const fr = fortune(c, b, 'year', { year, life }, catKeys);
-  const monthFr = Array.from({ length: 12 }, (_, i) => fortune(c, b, 'month', { year, lunarMonth: i + 1, life }, catKeys));
+  const weight = opt?.weight ?? loadFortuneWeight();
+  const detail = opt?.detail ?? 'all';
+  const fr = viewFortune(fortune(c, b, 'year', { year, life, weight }, catKeys), detail);
+  const monthFr = Array.from({ length: 12 }, (_, i) => viewFortune(fortune(c, b, 'month', { year, lunarMonth: i + 1, life, weight }, catKeys), detail));
   const timingOf = (key: CatKey) => timingFromScores(monthFr.map((r, i) => ({ name: monthNames(i + 1), score: r.cats.find((x) => x.key === key)?.score ?? r.cats[0].score })));
   for (const x of fr.cats) x.plain = withTiming(x.plain, timingOf(x.key));
   const ov = overviewFromCats(fr.cats, `${year}年`);
@@ -93,14 +95,16 @@ export function yearReport(c: ZChart, b: BaZi, year: number, id: string, title: 
   return { id, title, subtitle: '流年命盤分析', star: (yp.major[0] ?? c.palaces[opposite(y.index)].major[0])?.name ?? '流年', gradient: id === 'thisyear' ? 'linear-gradient(135deg,#a18cd1,#fbc2eb)' : 'linear-gradient(135deg,#84fab0,#8fd3f4)', sections: secs, schools: [analyzePalaceSchools(c, y.index, h, { decadal: true, yearly: true }, life), baziY], headline: ov.headline, reminders: ov.reminders, remindTitle: id === 'nextyear' ? '明年重點提醒' : '今年重點提醒', trends: buildTrends(year, fr, monthFr, life) };
 }
 
-export function decadeReport(c: ZChart, b: BaZi, decadeIndex: number, life?: LifeContext): Report {
+export function decadeReport(c: ZChart, b: BaZi, decadeIndex: number, life?: LifeContext, opt?: { weight?: number; detail?: DetailMode }): Report {
   const p = c.palaces[decadeIndex]; const birthY = Number(c.solarDate.split('-')[0]);
   const y0 = birthY + p.decadal[0] - 1, y1 = birthY + p.decadal[1] - 1;
   const h = horoscope(c, `${y0 + 1}-7-1`); const d = h.decadal; const loc = starLocator(c);
-  const fr = fortune(c, b, 'decade', { decadeIndex, life }, MAIN_CATS);
+  const weight = opt?.weight ?? loadFortuneWeight();
+  const detail = opt?.detail ?? 'all';
+  const fr = viewFortune(fortune(c, b, 'decade', { decadeIndex, life, weight }, MAIN_CATS), detail);
   const secs: Section[] = [];
   const yearFr: { y: number; r: FortuneResult }[] = [];
-  for (let y = y0; y <= y1; y++) yearFr.push({ y, r: fortune(c, b, 'year', { year: y, life }, MAIN_CATS) });
+  for (let y = y0; y <= y1; y++) yearFr.push({ y, r: viewFortune(fortune(c, b, 'year', { year: y, life, weight }, MAIN_CATS), detail) });
   const timingOfD = (key: '總運' | '工作' | '財運' | '愛情' | '健康') => timingFromScores(yearFr.map((x) => ({ name: `${x.y}年`, score: x.r.cats.find((c) => c.key === key)?.score ?? x.r.cats[0].score })), '');
   for (const x of fr.cats) x.plain = withTiming(x.plain, MAIN_CATS.includes(x.key) ? timingOfD(x.key as any) : undefined);
   const ovD = overviewFromCats(fr.cats, '這十年');
