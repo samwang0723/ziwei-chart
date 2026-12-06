@@ -45,10 +45,10 @@ export interface EngineConfig {
   saturation: { feixing: number; dieGong: number; route: number; theme: number };
   spill: { k: number; weights: Rec };
   decade: { structW: number };
-  axes: { quantile: number };
+  axes: { quantile: number; bandQuantiles: number[] };
   scale: { floor: number; ceil: number; targetP10: number; targetP90: number; kappaGrid: [number, number, number] };
   /** ⑧ 說明層：起伏大小（被引動的吉凶量，單位見 unit）與顏色門檻；只影響標籤，不影響分數 */
-  energy: { midMass: number; bigMass: number; redMinScore: number; tealMaxScore: number; quietMass: number };
+  energy: { midMass: number; bigMass: number; redMinScore: number; tealMaxScore: number; quietMass: number; toilMinScore: number; areaTop: number };
 }
 
 export const CFG = RAW as unknown as EngineConfig;

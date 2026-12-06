@@ -96,7 +96,7 @@ items(p) = Σ 主星 majorPts × major[廟陷] + 六吉 lucky + 祿存 luCun + �
 | base | 5 |
 <!-- /gen:cfg-base-birth -->
 
-命宮格局：
+命宮格局（只在總運的命宮讀；天乙拱命＝天魁、天鉞同會三方四正，兩顆左右相夾時改計「魁鉞夾」，不重複）：
 
 <!-- gen:cfg-base-patterns -->
 | 格局 | 值 |
@@ -106,6 +106,7 @@ items(p) = Σ 主星 majorPts × major[廟陷] + 六吉 lucky + 祿存 luCun + �
 | 日月並明 | 8 |
 | 機月同梁格 | 4 |
 | 殺破狼格 | 0 |
+| 天乙拱命 | 4 |
 <!-- /gen:cfg-base-patterns -->
 
 ## 本命飛星（飛星、欽天、河洛）

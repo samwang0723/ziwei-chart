@@ -1,6 +1,6 @@
 # ⑧ 說明（explain）
 
-程式：`src/lib/engine/explain.ts`（`energyClass`、`balanceSentence`、`periodGroups`、`decadeGroups`、`makeBreakdown`、`withSpill`）。這一層**不改分數**，只產生畫面上的標籤與拆解。
+程式：`src/lib/engine/explain.ts`（`energyClass`、`balanceSentence`、`catReads`、`pickAreas`、`toilNote`、`periodGroups`、`decadeGroups`、`makeBreakdown`、`withSpill`）。這一層**不改分數**，只產生畫面上的標籤與拆解。
 
 ## 起伏標籤
 
@@ -23,7 +23,21 @@
 | redMinScore | 55 |
 | tealMaxScore | 45 |
 | quietMass | 0.5 |
+| toilMinScore | 55 |
+| areaTop | 2 |
 <!-- /gen:cfg-energy -->
+
+## 看哪些宮（catReads）
+
+每張類別卡寫「看：父母、子女、兄弟（×0.5）、田宅（×0.5）」，內容直接取自 `engine.json` 的 `cats`，改設定就會跟著變。家庭同時看六親宮（父母、子女、兄弟）與田宅（家宅）。
+
+## 助力與風險（pickAreas）
+
+吉凶雙軸下方的「助力在…、風險在…」**依顯示分挑**，和卡片同一把尺：助力＝分數 ≥ `redMinScore` 的類別（高到低取前 `areaTop` 個）；風險＝分數 ≤ `tealMaxScore` 的類別（低到高取前 `areaTop` 個）。舊版看各類別吉量、凶量的大小，會出現「助力在 41 分的家庭」這種和分數相反的說法。
+
+## 操勞・勞而有獲（toilNote）
+
+類別讀到的宮位上，運限化忌**疊忌（雙忌、三忌）直接落入或對沖**，但該類別分數仍 ≥ `toilMinScore`（＝紅色門檻 `redMinScore`，分數偏吉）時，卡片加「操勞・勞而有獲」標籤與一句說明；分數低於門檻就不加（那已經是壞事）。只看已經算好的因子（⑤ 的 `stackJi` 欄位），不新增計分。
 
 ## 好壞比白話句
 
@@ -53,5 +67,5 @@
 | 財運 | 57 | 起伏大・偏吉 | 這段期間被引動的好事較多，好壞比約 9:1（不含底盤）。 |
 | 愛情 | 46 | 起伏中・略偏吉 | 這段期間被引動的好事較多，好壞比約 6:4（不含底盤）。 |
 | 健康 | 47 | 起伏中・略偏吉 | 這段期間被引動的好事較多，好壞比約 7:3（不含底盤）。 |
-| 家庭 | 43 | 起伏大・略偏吉 | 這段期間被引動的好事較多，好壞比約 7:3（不含底盤）。 |
+| 家庭 | 48 | 起伏大・略偏吉 | 這段期間被引動的好事較多，好壞比約 8:2（不含底盤）。 |
 <!-- /gen:ex-explain -->

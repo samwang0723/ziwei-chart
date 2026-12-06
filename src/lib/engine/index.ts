@@ -29,7 +29,7 @@ export { buildFrame, makeFrame, placeHua, scoredLayers, stackTag, tripleStack, l
 export { palaceBaseItems, palaceBase, natalFeixing, shengNianJiPoints, jiSeverityOf } from './palaceBase';
 export { huaEffects, starNuance, jiLayerWeight, stackMultOf, huaBasePts } from './huaEffects';
 export { routeDomains, framePalace, isShaFactor, jiFactors, movingFeixing, dieGong } from './routing';
-export { axesOf, loadLabel, LOAD_CATS } from './axes';
+export { axesOf, loadLabel, bandText, LOAD_CATS } from './axes';
 export { rawOf, layerPart, spillTerms, decadeRaw, clampValue } from './compose';
 export { zwDisplay, statOf, SCORE_SCALE, loadThreshold } from './scale';
 export { saturate, softCap } from './saturate';

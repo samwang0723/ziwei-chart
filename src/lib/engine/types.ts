@@ -21,6 +21,7 @@ export interface Factor {
   /** 八字結構因子（保留欄位） */ struct?: boolean;
   /** 紫微底盤（本宮、對宮、三合的星曜與格局）：計入原始分，但不算當期被引動的吉凶量 */ base?: boolean;
   /** 來源事件 id（同一個四化落點在不同類別的讀法共用一個 id；吉凶雙軸依 id 去重） */ src?: string;
+  /** 運限化忌疊忌（雙忌／三忌）直接落在或沖到這個宮位：給「操勞」標籤用 */ stackJi?: { n: number; star: string; at: string };
   /** 來源層級（十年合成時，用來扣掉各年已含的大限層） */ layer?: LayerName;
 }
 
@@ -77,4 +78,4 @@ export interface HuaEffect {
 
 /** ⑤ 吉凶雙軸 */
 export type LoadKind = '高承重' | '高波動';
-export interface LoadInfo { g: number; x: number; gq: number; xq: number; kind?: LoadKind; text?: string; good?: string[]; risk?: string[]; notes?: string[] }
+export interface LoadInfo { g: number; x: number; gq: number; xq: number; /** 在同層級合成樣本中的位置（十分位） */ gPos?: string; xPos?: string; kind?: LoadKind; text?: string; good?: string[]; risk?: string[]; notes?: string[] }

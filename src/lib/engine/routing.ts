@@ -72,6 +72,7 @@ function jiRelation(f: Frame, e: HuaEffect, idx: number, pn: string, palName: st
     label: `${L.name}${p.star}化忌${rel}${palName}${rk === '權忌交戰' ? '（權忌交戰）' : ''}`, value,
     why: `${L.name}天干${L.stem}使${p.star}化忌，${relWhy}。${ji.notes.length ? ji.notes.join('；') + '。' : ''}${calc}`,
     plain, snip, cites: cites.length ? cites : undefined, side: '紫微', src: p.id, layer: L.name,
+    ...(!natal && rel !== '會' && ji.stackN >= 2 ? { stackJi: { n: ji.stackN, star: p.star, at: palName } } : {}),
   };
 }
 

@@ -1,0 +1,2605 @@
+{
+ "label": "chinese-holdout",
+ "engine": "0c90e74（凍結，未改任何算法或權重）",
+ "frozenDataCommit": "90934e4",
+ "nPerm": 1000,
+ "method": "事件層級：實際日期流年＋流月（＋流日）；八字立春換年、交節換月；定盤一致度＝引動與方向各半",
+ "people": [
+  {
+   "id": "pf-sun",
+   "name": "孫中山",
+   "born": 1866,
+   "overseas": false,
+   "quality": "高",
+   "qualityKind": "年譜",
+   "n": 14,
+   "trueHour": "寅",
+   "trueRank": 3,
+   "best": "酉",
+   "pBest": 0.569,
+   "ranking": [
+    "酉",
+    "丑",
+    "寅",
+    "亥",
+    "未",
+    "卯",
+    "申",
+    "戌",
+    "子",
+    "午",
+    "辰",
+    "巳"
+   ],
+   "atHourHit": 0.5714285714285714,
+   "atHourPerm": 0.49264285714285694,
+   "atHourP": 0.351,
+   "atHourZiweiHit": 0.5714285714285714,
+   "atHourBaziHit": 0.5714285714285714,
+   "baziHit": 0.42857142857142855,
+   "baziPerm": 0.4804999999999994,
+   "baziRandom": 0.4992142857142857,
+   "baziPPerm": 0.778,
+   "baziPRandom": 0.849,
+   "rows": [
+    {
+     "id": "sun-1892",
+     "title": "香港西醫書院首屆畢業（成績第一）",
+     "date": "1892-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 60,
+      "ziwei": 60,
+      "bazi": 60
+     },
+     "fit": 0.07
+    },
+    {
+     "id": "sun-1894",
+     "title": "在檀香山成立興中會",
+     "date": "1894-11-24",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 65.7,
+      "ziwei": 65.7,
+      "bazi": 65.7
+     },
+     "fit": -0.15
+    },
+    {
+     "id": "sun-1895",
+     "title": "第一次廣州起義事洩失敗，遭清廷通緝、流亡",
+     "date": "1895-10-26",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 29,
+      "ziwei": 29,
+      "bazi": 29
+     },
+     "fit": -0.17
+    },
+    {
+     "id": "sun-1896",
+     "title": "倫敦蒙難：被誘禁於清使館（10/23 獲釋）",
+     "date": "1896-10-11",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 40.7,
+      "ziwei": 40.7,
+      "bazi": 40.7
+     },
+     "fit": -0.31
+    },
+    {
+     "id": "sun-1905",
+     "title": "在東京成立中國同盟會並任總理",
+     "date": "1905-08-20",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 31,
+      "ziwei": 31,
+      "bazi": 31
+     },
+     "fit": -0.49
+    },
+    {
+     "id": "sun-1911",
+     "title": "黃花崗起義失敗",
+     "date": "1911-04-27",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 49,
+      "ziwei": 49,
+      "bazi": 49
+     },
+     "fit": -0.49
+    },
+    {
+     "id": "sun-1912a",
+     "title": "就任中華民國臨時大總統",
+     "date": "1912-01-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 42.7,
+      "ziwei": 42.7,
+      "bazi": 42.7
+     },
+     "fit": -0.32
+    },
+    {
+     "id": "sun-1912b",
+     "title": "正式解除臨時大總統職，讓位袁世凱",
+     "date": "1912-04-01",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 22,
+      "ziwei": 22,
+      "bazi": 22
+     },
+     "fit": -0.07
+    },
+    {
+     "id": "sun-1913",
+     "title": "二次革命失敗，再度流亡日本",
+     "date": "1913-09-01",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 37.3,
+      "ziwei": 37.3,
+      "bazi": 37.3
+     },
+     "fit": 0.18
+    },
+    {
+     "id": "sun-1915",
+     "title": "在東京與宋慶齡結婚",
+     "date": "1915-10-25",
+     "polarity": "good",
+     "cat": "愛情",
+     "s": {
+      "combined": 40,
+      "ziwei": 40,
+      "bazi": 40
+     },
+     "fit": -0.31
+    },
+    {
+     "id": "sun-1917",
+     "title": "在廣州就任護法軍政府大元帥",
+     "date": "1917-09-10",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 50,
+      "ziwei": 50,
+      "bazi": 50
+     },
+     "fit": -0.15
+    },
+    {
+     "id": "sun-1922",
+     "title": "陳炯明部隊砲轟總統府，倉皇登永豐艦",
+     "date": "1922-06-16",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 37.7,
+      "ziwei": 37.7,
+      "bazi": 37.7
+     },
+     "fit": -0.06
+    },
+    {
+     "id": "sun-1924",
+     "title": "主持中國國民黨第一次全國代表大會",
+     "date": "1924-01-20",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 29.7,
+      "ziwei": 29.7,
+      "bazi": 29.7
+     },
+     "fit": -0.6
+    },
+    {
+     "id": "sun-1925",
+     "title": "肝癌病逝北京",
+     "date": "1925-03-12",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 57.3,
+      "ziwei": 57.3,
+      "bazi": 57.3
+     },
+     "fit": -0.47
+    }
+   ]
+  },
+  {
+   "id": "pf-chiang",
+   "name": "蔣中正",
+   "born": 1887,
+   "overseas": false,
+   "quality": "中",
+   "qualityKind": "年表＋族譜",
+   "n": 13,
+   "trueHour": "午",
+   "trueRank": 12,
+   "best": "寅",
+   "pBest": 0.606,
+   "ranking": [
+    "寅",
+    "申",
+    "辰",
+    "子",
+    "亥",
+    "未",
+    "酉",
+    "卯",
+    "巳",
+    "戌",
+    "丑",
+    "午"
+   ],
+   "atHourHit": 0.38461538461538464,
+   "atHourPerm": 0.3666923076923061,
+   "atHourP": 0.6,
+   "atHourZiweiHit": 0.38461538461538464,
+   "atHourBaziHit": 0.38461538461538464,
+   "baziHit": 0.46153846153846156,
+   "baziPerm": 0.5196923076923073,
+   "baziRandom": 0.5533076923076933,
+   "baziPPerm": 0.76,
+   "baziPRandom": 0.85,
+   "rows": [
+    {
+     "id": "chiang-1895",
+     "title": "父親蔣肇聰病逝（虛歲九歲）",
+     "date": "1895-08-24",
+     "polarity": "bad",
+     "cat": "家庭",
+     "s": {
+      "combined": 30.3,
+      "ziwei": 30.3,
+      "bazi": 30.3
+     },
+     "fit": -0.3
+    },
+    {
+     "id": "chiang-1901",
+     "title": "與毛福梅成婚",
+     "date": "1901-07-01",
+     "polarity": "good",
+     "cat": "愛情",
+     "s": {
+      "combined": 20,
+      "ziwei": 20,
+      "bazi": 20
+     },
+     "fit": -0.65
+    },
+    {
+     "id": "chiang-1924",
+     "title": "黃埔軍校成立，任校長",
+     "date": "1924-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 14,
+      "ziwei": 14,
+      "bazi": 14
+     },
+     "fit": -0.86
+    },
+    {
+     "id": "chiang-1926",
+     "title": "就任國民革命軍總司令，北伐誓師",
+     "date": "1926-07-09",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 59,
+      "ziwei": 59,
+      "bazi": 59
+     },
+     "fit": -0.09
+    },
+    {
+     "id": "chiang-1927a",
+     "title": "第一次下野",
+     "date": "1927-08-12",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 50,
+      "ziwei": 50,
+      "bazi": 50
+     },
+     "fit": -0.3
+    },
+    {
+     "id": "chiang-1927b",
+     "title": "在上海與宋美齡結婚",
+     "date": "1927-12-01",
+     "polarity": "good",
+     "cat": "愛情",
+     "s": {
+      "combined": 41,
+      "ziwei": 41,
+      "bazi": 41
+     },
+     "fit": -0.59
+    },
+    {
+     "id": "chiang-1928",
+     "title": "就任國民政府主席",
+     "date": "1928-10-10",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 44.7,
+      "ziwei": 44.7,
+      "bazi": 44.7
+     },
+     "fit": -0.55
+    },
+    {
+     "id": "chiang-1936",
+     "title": "西安事變，遭張學良、楊虎城扣押",
+     "date": "1936-12-12",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 46.3,
+      "ziwei": 46.3,
+      "bazi": 46.3
+     },
+     "fit": -0.36
+    },
+    {
+     "id": "chiang-1943",
+     "title": "出席開羅會議，與羅斯福、邱吉爾並列",
+     "date": "1943-11-22",
+     "polarity": "good",
+     "cat": "總運",
+     "s": {
+      "combined": 36.7,
+      "ziwei": 36.7,
+      "bazi": 36.7
+     },
+     "fit": -0.48
+    },
+    {
+     "id": "chiang-1945",
+     "title": "日本宣布投降，抗戰勝利",
+     "date": "1945-08-15",
+     "polarity": "good",
+     "cat": "總運",
+     "s": {
+      "combined": 45.3,
+      "ziwei": 45.3,
+      "bazi": 45.3
+     },
+     "fit": -0.2
+    },
+    {
+     "id": "chiang-1949a",
+     "title": "內戰失利，宣布引退",
+     "date": "1949-01-21",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 41.3,
+      "ziwei": 41.3,
+      "bazi": 41.3
+     },
+     "fit": -0.41
+    },
+    {
+     "id": "chiang-1950",
+     "title": "在臺北復行視事",
+     "date": "1950-03-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 50,
+      "ziwei": 50,
+      "bazi": 50
+     },
+     "fit": -0.38
+    },
+    {
+     "id": "chiang-1975",
+     "title": "心臟病逝世",
+     "date": "1975-04-05",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 38.3,
+      "ziwei": 38.3,
+      "bazi": 38.3
+     },
+     "fit": -0.38
+    }
+   ]
+  },
+  {
+   "id": "pf-mao",
+   "name": "毛澤東",
+   "born": 1893,
+   "overseas": false,
+   "quality": "低",
+   "qualityKind": "族譜轉錄",
+   "n": 12,
+   "trueHour": "辰",
+   "trueRank": 12,
+   "best": "子",
+   "pBest": 0.099,
+   "ranking": [
+    "子",
+    "亥",
+    "巳",
+    "午",
+    "寅",
+    "丑",
+    "卯",
+    "未",
+    "申",
+    "酉",
+    "戌",
+    "辰"
+   ],
+   "atHourHit": 0.5833333333333334,
+   "atHourPerm": 0.5424999999999998,
+   "atHourP": 0.503,
+   "atHourZiweiHit": 0.5833333333333334,
+   "atHourBaziHit": 0.5833333333333334,
+   "baziHit": 0.5833333333333334,
+   "baziPerm": 0.5131666666666659,
+   "baziRandom": 0.5590000000000002,
+   "baziPPerm": 0.39,
+   "baziPRandom": 0.593,
+   "rows": [
+    {
+     "id": "mao-1920",
+     "title": "與楊開慧結婚",
+     "date": "1920-07-01",
+     "polarity": "good",
+     "cat": "愛情",
+     "s": {
+      "combined": 78,
+      "ziwei": 78,
+      "bazi": 78
+     },
+     "fit": 0.13
+    },
+    {
+     "id": "mao-1921",
+     "title": "出席中共第一次全國代表大會",
+     "date": "1921-07-23",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 64.3,
+      "ziwei": 64.3,
+      "bazi": 64.3
+     },
+     "fit": -0.17
+    },
+    {
+     "id": "mao-1930",
+     "title": "妻子楊開慧被湖南軍閥槍殺",
+     "date": "1930-11-14",
+     "polarity": "bad",
+     "cat": "家庭",
+     "s": {
+      "combined": 65,
+      "ziwei": 65,
+      "bazi": 65
+     },
+     "fit": -0.3
+    },
+    {
+     "id": "mao-1935",
+     "title": "遵義會議，重回軍事領導核心",
+     "date": "1935-01-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 51.7,
+      "ziwei": 51.7,
+      "bazi": 51.7
+     },
+     "fit": -0.38
+    },
+    {
+     "id": "mao-1938",
+     "title": "與江青結婚",
+     "date": "1938-11-28",
+     "polarity": "good",
+     "cat": "愛情",
+     "s": {
+      "combined": 67.7,
+      "ziwei": 67.7,
+      "bazi": 67.7
+     },
+     "fit": -0.17
+    },
+    {
+     "id": "mao-1945",
+     "title": "中共七大確立領導地位，任中共中央主席",
+     "date": "1945-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 9,
+      "ziwei": 9,
+      "bazi": 9
+     },
+     "fit": -0.91
+    },
+    {
+     "id": "mao-1949",
+     "title": "宣布中華人民共和國成立",
+     "date": "1949-10-01",
+     "polarity": "good",
+     "cat": "總運",
+     "s": {
+      "combined": 31.3,
+      "ziwei": 31.3,
+      "bazi": 31.3
+     },
+     "fit": -0.69
+    },
+    {
+     "id": "mao-1950",
+     "title": "長子毛岸英在韓戰陣亡",
+     "date": "1950-11-25",
+     "polarity": "bad",
+     "cat": "家庭",
+     "s": {
+      "combined": 50,
+      "ziwei": 50,
+      "bazi": 50
+     },
+     "fit": -0.06
+    },
+    {
+     "id": "mao-1959",
+     "title": "大躍進受挫，國家主席由劉少奇接任",
+     "date": "1959-07-01",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 34,
+      "ziwei": 34,
+      "bazi": 34
+     },
+     "fit": -0.34
+    },
+    {
+     "id": "mao-1971",
+     "title": "林彪出逃墜機（九一三事件）",
+     "date": "1971-09-13",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 50,
+      "ziwei": 50,
+      "bazi": 50
+     },
+     "fit": -0.5
+    },
+    {
+     "id": "mao-1972",
+     "title": "尼克森訪華會面",
+     "date": "1972-02-21",
+     "polarity": "good",
+     "cat": "總運",
+     "s": {
+      "combined": 55,
+      "ziwei": 55,
+      "bazi": 55
+     },
+     "fit": -0.45
+    },
+    {
+     "id": "mao-1976",
+     "title": "病逝北京",
+     "date": "1976-09-09",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 39.7,
+      "ziwei": 39.7,
+      "bazi": 39.7
+     },
+     "fit": -0.4
+    }
+   ]
+  },
+  {
+   "id": "pf-lee",
+   "name": "李小龍",
+   "born": 1940,
+   "overseas": true,
+   "quality": "高",
+   "qualityKind": "出生紀錄（Astro-Databank AA 級）",
+   "n": 11,
+   "trueHour": "辰",
+   "trueRank": 12,
+   "best": "卯",
+   "pBest": 0.887,
+   "ranking": [
+    "卯",
+    "酉",
+    "寅",
+    "亥",
+    "申",
+    "巳",
+    "未",
+    "丑",
+    "戌",
+    "午",
+    "子",
+    "辰"
+   ],
+   "atHourHit": 0.5454545454545454,
+   "atHourPerm": 0.46981818181818175,
+   "atHourP": 0.392,
+   "atHourZiweiHit": 0.5454545454545454,
+   "atHourBaziHit": 0.5454545454545454,
+   "baziHit": 0.6363636363636364,
+   "baziPerm": 0.45518181818181813,
+   "baziRandom": 0.46981818181818186,
+   "baziPPerm": 0.153,
+   "baziPRandom": 0.147,
+   "rows": [
+    {
+     "id": "lee-1959",
+     "title": "在香港屢次打架惹上警方，被父母送往美國",
+     "date": "1959-04-15",
+     "polarity": "bad",
+     "cat": "家庭",
+     "s": {
+      "combined": 46,
+      "ziwei": 46,
+      "bazi": 46
+     },
+     "fit": -0.31
+    },
+    {
+     "id": "lee-1964",
+     "title": "與 Linda Emery 結婚",
+     "date": "1964-08-17",
+     "polarity": "good",
+     "cat": "愛情",
+     "s": {
+      "combined": 41.3,
+      "ziwei": 41.3,
+      "bazi": 41.3
+     },
+     "fit": -0.24
+    },
+    {
+     "id": "lee-1965a",
+     "title": "長子李國豪出生",
+     "date": "1965-02-01",
+     "polarity": "good",
+     "cat": "家庭",
+     "s": {
+      "combined": 58,
+      "ziwei": 58,
+      "bazi": 58
+     },
+     "fit": -0.22
+    },
+    {
+     "id": "lee-1965b",
+     "title": "父親李海泉在香港過世",
+     "date": "1965-02-07",
+     "polarity": "bad",
+     "cat": "家庭",
+     "s": {
+      "combined": 51.7,
+      "ziwei": 51.7,
+      "bazi": 51.7
+     },
+     "fit": -0.52
+    },
+    {
+     "id": "lee-1966",
+     "title": "《青蜂俠》首播，飾演加藤",
+     "date": "1966-09-09",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 11,
+      "ziwei": 11,
+      "bazi": 11
+     },
+     "fit": -0.89
+    },
+    {
+     "id": "lee-1970",
+     "title": "練功時背部重傷，醫生說可能不能再練武",
+     "date": "1970-07-01",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 48,
+      "ziwei": 48,
+      "bazi": 48
+     },
+     "fit": -0.38
+    },
+    {
+     "id": "lee-1971",
+     "title": "《唐山大兄》香港上映，打破票房紀錄",
+     "date": "1971-10-23",
+     "polarity": "good",
+     "cat": "財運",
+     "s": {
+      "combined": 52.3,
+      "ziwei": 52.3,
+      "bazi": 52.3
+     },
+     "fit": -0.39
+    },
+    {
+     "id": "lee-1972a",
+     "title": "《精武門》上映，再破票房紀錄",
+     "date": "1972-03-22",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 49,
+      "ziwei": 49,
+      "bazi": 49
+     },
+     "fit": -0.51
+    },
+    {
+     "id": "lee-1972b",
+     "title": "自編自導的《猛龍過江》上映",
+     "date": "1972-12-30",
+     "polarity": "good",
+     "cat": "財運",
+     "s": {
+      "combined": 72.7,
+      "ziwei": 72.7,
+      "bazi": 72.7
+     },
+     "fit": -0.27
+    },
+    {
+     "id": "lee-1973a",
+     "title": "配音時昏倒，診斷腦水腫",
+     "date": "1973-05-10",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 48.3,
+      "ziwei": 48.3,
+      "bazi": 48.3
+     },
+     "fit": -0.48
+    },
+    {
+     "id": "lee-1973b",
+     "title": "在香港猝逝",
+     "date": "1973-07-20",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 65.3,
+      "ziwei": 65.3,
+      "bazi": 65.3
+     },
+     "fit": -0.65
+    }
+   ]
+  },
+  {
+   "id": "pf-zeng",
+   "name": "曾國藩",
+   "born": 1811,
+   "overseas": false,
+   "quality": "高",
+   "qualityKind": "年譜",
+   "n": 12,
+   "trueHour": "亥",
+   "trueRank": 1,
+   "best": "亥",
+   "pBest": 0.291,
+   "ranking": [
+    "亥",
+    "酉",
+    "丑",
+    "寅",
+    "戌",
+    "卯",
+    "巳",
+    "子",
+    "申",
+    "辰",
+    "未",
+    "午"
+   ],
+   "atHourHit": 0.5833333333333334,
+   "atHourPerm": 0.5628333333333331,
+   "atHourP": 0.576,
+   "atHourZiweiHit": 0.5833333333333334,
+   "atHourBaziHit": 0.5833333333333334,
+   "baziHit": 0.6666666666666666,
+   "baziPerm": 0.6361666666666664,
+   "baziRandom": 0.46699999999999986,
+   "baziPPerm": 0.521,
+   "baziPRandom": 0.126,
+   "rows": [
+    {
+     "id": "zeng-1838",
+     "title": "殿試中進士，入翰林院",
+     "date": "1838-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 81,
+      "ziwei": 81,
+      "bazi": 81
+     },
+     "fit": 0.47
+    },
+    {
+     "id": "zeng-1853",
+     "title": "以戰功賜巴圖魯名號、黃馬褂",
+     "date": "1853-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 57,
+      "ziwei": 57,
+      "bazi": 57
+     },
+     "fit": -0.43
+    },
+    {
+     "id": "zeng-1854",
+     "title": "湘潭大捷，擊敗太平軍",
+     "date": "1854-05-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 51.3,
+      "ziwei": 51.3,
+      "bazi": 51.3
+     },
+     "fit": -0.29
+    },
+    {
+     "id": "zeng-1855",
+     "title": "九江、湖口大敗，投水自殺未遂",
+     "date": "1855-02-15",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 55,
+      "ziwei": 55,
+      "bazi": 55
+     },
+     "fit": -0.55
+    },
+    {
+     "id": "zeng-1857",
+     "title": "父親曾麟書去世",
+     "date": "1857-07-01",
+     "polarity": "bad",
+     "cat": "家庭",
+     "s": {
+      "combined": 35,
+      "ziwei": 35,
+      "bazi": 35
+     },
+     "fit": 0.07
+    },
+    {
+     "id": "zeng-1858",
+     "title": "湘軍攻佔九江",
+     "date": "1858-05-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 53.5,
+      "ziwei": 53.5,
+      "bazi": 53.5
+     },
+     "fit": -0.1
+    },
+    {
+     "id": "zeng-1860",
+     "title": "署理兩江總督（8 月實授，兼欽差大臣）",
+     "date": "1860-06-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 63,
+      "ziwei": 63,
+      "bazi": 63
+     },
+     "fit": -0.17
+    },
+    {
+     "id": "zeng-1861",
+     "title": "曾國荃部攻陷安慶",
+     "date": "1861-09-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 47,
+      "ziwei": 47,
+      "bazi": 47
+     },
+     "fit": -0.38
+    },
+    {
+     "id": "zeng-1864",
+     "title": "湘軍攻破天京，封一等毅勇侯",
+     "date": "1864-07-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 48,
+      "ziwei": 48,
+      "bazi": 48
+     },
+     "fit": -0.32
+    },
+    {
+     "id": "zeng-1868",
+     "title": "調任直隸總督",
+     "date": "1868-08-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 43.5,
+      "ziwei": 43.5,
+      "bazi": 43.5
+     },
+     "fit": -0.36
+    },
+    {
+     "id": "zeng-1870",
+     "title": "處理天津教案，輿論斥為「賣國賊」",
+     "date": "1870-06-15",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 48,
+      "ziwei": 48,
+      "bazi": 48
+     },
+     "fit": -0.26
+    },
+    {
+     "id": "zeng-1872",
+     "title": "病逝於江寧總督署",
+     "date": "1872-03-12",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 50,
+      "ziwei": 50,
+      "bazi": 50
+     },
+     "fit": -0.35
+    }
+   ]
+  },
+  {
+   "id": "pf-zuo",
+   "name": "左宗棠",
+   "born": 1812,
+   "overseas": false,
+   "quality": "高",
+   "qualityKind": "年譜",
+   "n": 14,
+   "trueHour": "寅",
+   "trueRank": 12,
+   "best": "丑",
+   "pBest": 0.139,
+   "ranking": [
+    "丑",
+    "卯",
+    "戌",
+    "巳",
+    "子",
+    "未",
+    "辰",
+    "酉",
+    "申",
+    "亥",
+    "午",
+    "寅"
+   ],
+   "atHourHit": 0.6428571428571429,
+   "atHourPerm": 0.6266428571428557,
+   "atHourP": 0.579,
+   "atHourZiweiHit": 0.6428571428571429,
+   "atHourBaziHit": 0.6428571428571429,
+   "baziHit": 0.5714285714285714,
+   "baziPerm": 0.5659285714285712,
+   "baziRandom": 0.5545714285714294,
+   "baziPPerm": 0.62,
+   "baziPRandom": 0.559,
+   "rows": [
+    {
+     "id": "zuo-1827",
+     "title": "母親余氏去世",
+     "date": "1827-07-01",
+     "polarity": "bad",
+     "cat": "家庭",
+     "s": {
+      "combined": 46,
+      "ziwei": 46,
+      "bazi": 46
+     },
+     "fit": -0.31
+    },
+    {
+     "id": "zuo-1830",
+     "title": "父親左觀瀾去世",
+     "date": "1830-07-01",
+     "polarity": "bad",
+     "cat": "家庭",
+     "s": {
+      "combined": 38,
+      "ziwei": 38,
+      "bazi": 38
+     },
+     "fit": -0.11
+    },
+    {
+     "id": "zuo-1832",
+     "title": "與周詒端成婚",
+     "date": "1832-07-01",
+     "polarity": "good",
+     "cat": "愛情",
+     "s": {
+      "combined": 19,
+      "ziwei": 19,
+      "bazi": 19
+     },
+     "fit": -0.81
+    },
+    {
+     "id": "zuo-1856",
+     "title": "正式受聘入湖南省府任職",
+     "date": "1856-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 52,
+      "ziwei": 52,
+      "bazi": 52
+     },
+     "fit": -0.33
+    },
+    {
+     "id": "zuo-1860",
+     "title": "奉命募兵五千，成軍「楚軍」",
+     "date": "1860-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 43,
+      "ziwei": 43,
+      "bazi": 43
+     },
+     "fit": -0.32
+    },
+    {
+     "id": "zuo-1863",
+     "title": "授浙江巡撫",
+     "date": "1863-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 64,
+      "ziwei": 64,
+      "bazi": 64
+     },
+     "fit": -0.11
+    },
+    {
+     "id": "zuo-1864",
+     "title": "太平天國覆亡，封一等恪靖伯",
+     "date": "1864-08-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 50.5,
+      "ziwei": 50.5,
+      "bazi": 50.5
+     },
+     "fit": -0.34
+    },
+    {
+     "id": "zuo-1865",
+     "title": "任閩浙總督",
+     "date": "1865-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 38,
+      "ziwei": 38,
+      "bazi": 38
+     },
+     "fit": -0.27
+    },
+    {
+     "id": "zuo-1867",
+     "title": "任陝甘總督、督辦陝甘軍務",
+     "date": "1867-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 42,
+      "ziwei": 42,
+      "bazi": 42
+     },
+     "fit": -0.43
+    },
+    {
+     "id": "zuo-1870",
+     "title": "髮妻周詒端去世",
+     "date": "1870-07-01",
+     "polarity": "bad",
+     "cat": "愛情",
+     "s": {
+      "combined": 52,
+      "ziwei": 52,
+      "bazi": 52
+     },
+     "fit": -0.18
+    },
+    {
+     "id": "zuo-1873",
+     "title": "長子孝威、次女孝琪同年去世",
+     "date": "1873-07-01",
+     "polarity": "bad",
+     "cat": "家庭",
+     "s": {
+      "combined": 49,
+      "ziwei": 49,
+      "bazi": 49
+     },
+     "fit": -0.25
+    },
+    {
+     "id": "zuo-1874",
+     "title": "授東閣大學士",
+     "date": "1874-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 51,
+      "ziwei": 51,
+      "bazi": 51
+     },
+     "fit": -0.34
+    },
+    {
+     "id": "zuo-1878",
+     "title": "平定新疆，晉二等恪靖侯",
+     "date": "1878-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 61,
+      "ziwei": 61,
+      "bazi": 61
+     },
+     "fit": -0.19
+    },
+    {
+     "id": "zuo-1885",
+     "title": "中法戰爭期間病逝福州",
+     "date": "1885-09-05",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 38.3,
+      "ziwei": 38.3,
+      "bazi": 38.3
+     },
+     "fit": -0.28
+    }
+   ]
+  },
+  {
+   "id": "pf-liao",
+   "name": "李敖",
+   "born": 1935,
+   "overseas": false,
+   "quality": "中",
+   "qualityKind": "本人自述",
+   "n": 14,
+   "trueHour": "辰",
+   "trueRank": 5,
+   "best": "子",
+   "pBest": 0.286,
+   "ranking": [
+    "子",
+    "午",
+    "酉",
+    "亥",
+    "辰",
+    "戌",
+    "巳",
+    "丑",
+    "未",
+    "申",
+    "寅",
+    "卯"
+   ],
+   "atHourHit": 0.5,
+   "atHourPerm": 0.587285714285713,
+   "atHourP": 0.978,
+   "atHourZiweiHit": 0.5,
+   "atHourBaziHit": 0.5,
+   "baziHit": 0.35714285714285715,
+   "baziPerm": 0.5867857142857142,
+   "baziRandom": 0.4486428571428569,
+   "baziPPerm": 0.994,
+   "baziPRandom": 0.837,
+   "rows": [
+    {
+     "id": "liao-1954",
+     "title": "考取臺大法律專修科（後重考進歷史系）",
+     "date": "1954-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 60,
+      "ziwei": 60,
+      "bazi": 60
+     },
+     "fit": -0.25
+    },
+    {
+     "id": "liao-1961",
+     "title": "預官退伍，受蕭孟能延攬進《文星》雜誌",
+     "date": "1961-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 42,
+      "ziwei": 42,
+      "bazi": 42
+     },
+     "fit": -0.49
+    },
+    {
+     "id": "liao-1967",
+     "title": "因偷渡案被以妨害公務罪起訴",
+     "date": "1967-04-08",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 65.3,
+      "ziwei": 65.3,
+      "bazi": 65.3
+     },
+     "fit": -0.44
+    },
+    {
+     "id": "liao-1971",
+     "title": "第一次入獄",
+     "date": "1971-03-15",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 64,
+      "ziwei": 64,
+      "bazi": 64
+     },
+     "fit": -0.39
+    },
+    {
+     "id": "liao-1976",
+     "title": "第一次出獄",
+     "date": "1976-11-15",
+     "polarity": "good",
+     "cat": "總運",
+     "s": {
+      "combined": 63.5,
+      "ziwei": 63.5,
+      "bazi": 63.5
+     },
+     "fit": -0.36
+    },
+    {
+     "id": "liao-1980",
+     "title": "與胡茵夢結婚",
+     "date": "1980-07-01",
+     "polarity": "good",
+     "cat": "愛情",
+     "s": {
+      "combined": 61,
+      "ziwei": 61,
+      "bazi": 61
+     },
+     "fit": -0.14
+    },
+    {
+     "id": "liao-1981",
+     "title": "第二次入獄",
+     "date": "1981-08-15",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 70,
+      "ziwei": 70,
+      "bazi": 70
+     },
+     "fit": -0.55
+    },
+    {
+     "id": "liao-1982",
+     "title": "第二次出獄",
+     "date": "1982-02-15",
+     "polarity": "good",
+     "cat": "總運",
+     "s": {
+      "combined": 54,
+      "ziwei": 54,
+      "bazi": 54
+     },
+     "fit": -0.16
+    },
+    {
+     "id": "liao-1987",
+     "title": "蕭孟能在法庭同意登報向李敖道歉",
+     "date": "1987-01-14",
+     "polarity": "good",
+     "cat": "總運",
+     "s": {
+      "combined": 69,
+      "ziwei": 69,
+      "bazi": 69
+     },
+     "fit": 0.04
+    },
+    {
+     "id": "liao-2004",
+     "title": "當選立法委員",
+     "date": "2004-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 87,
+      "ziwei": 87,
+      "bazi": 87
+     },
+     "fit": 0.02
+    },
+    {
+     "id": "liao-2005",
+     "title": "展開「神州文化之旅」（香港、北京、上海）",
+     "date": "2005-09-19",
+     "polarity": "good",
+     "cat": "總運",
+     "s": {
+      "combined": 77,
+      "ziwei": 77,
+      "bazi": 77
+     },
+     "fit": 0.02
+    },
+    {
+     "id": "liao-2017a",
+     "title": "診斷出腦腫瘤",
+     "date": "2017-07-01",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 67,
+      "ziwei": 67,
+      "bazi": 67
+     },
+     "fit": -0.57
+    },
+    {
+     "id": "liao-2017b",
+     "title": "放射治療後感染急性肺炎，一度病危",
+     "date": "2017-05-15",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 58,
+      "ziwei": 58,
+      "bazi": 58
+     },
+     "fit": -0.48
+    },
+    {
+     "id": "liao-2018",
+     "title": "病逝臺北榮總",
+     "date": "2018-03-18",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 63.3,
+      "ziwei": 63.3,
+      "bazi": 63.3
+     },
+     "fit": -0.63
+    }
+   ]
+  },
+  {
+   "id": "pf-lky",
+   "name": "李光耀",
+   "born": 1923,
+   "overseas": false,
+   "quality": "低",
+   "qualityKind": "Astro-Databank A 級（轉引占星書，未見回憶錄原文）",
+   "n": 14,
+   "trueHour": "巳",
+   "trueRank": 10,
+   "best": "申",
+   "pBest": 0.665,
+   "ranking": [
+    "申",
+    "午",
+    "未",
+    "寅",
+    "酉",
+    "亥",
+    "戌",
+    "辰",
+    "丑",
+    "巳",
+    "子",
+    "卯"
+   ],
+   "atHourHit": 0.2857142857142857,
+   "atHourPerm": 0.3293571428571419,
+   "atHourP": 0.776,
+   "atHourZiweiHit": 0.2857142857142857,
+   "atHourBaziHit": 0.2857142857142857,
+   "baziHit": 0.5,
+   "baziPerm": 0.6120714285714275,
+   "baziRandom": 0.5887857142857136,
+   "baziPPerm": 0.953,
+   "baziPRandom": 0.887,
+   "rows": [
+    {
+     "id": "lky-1950",
+     "title": "與柯玉芝結婚",
+     "date": "1950-09-30",
+     "polarity": "good",
+     "cat": "愛情",
+     "s": {
+      "combined": 41.3,
+      "ziwei": 41.3,
+      "bazi": 41.3
+     },
+     "fit": -0.24
+    },
+    {
+     "id": "lky-1951",
+     "title": "取得新加坡律師資格",
+     "date": "1951-08-07",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 41,
+      "ziwei": 41,
+      "bazi": 41
+     },
+     "fit": -0.4
+    },
+    {
+     "id": "lky-1954",
+     "title": "人民行動黨成立",
+     "date": "1954-11-21",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 28.3,
+      "ziwei": 28.3,
+      "bazi": 28.3
+     },
+     "fit": -0.41
+    },
+    {
+     "id": "lky-1959",
+     "title": "大選大勝，出任首任總理",
+     "date": "1959-05-30",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 50.3,
+      "ziwei": 50.3,
+      "bazi": 50.3
+     },
+     "fit": -0.5
+    },
+    {
+     "id": "lky-1965a",
+     "title": "新加坡被迫脫離馬來西亞獨立",
+     "date": "1965-08-09",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 48.3,
+      "ziwei": 48.3,
+      "bazi": 48.3
+     },
+     "fit": -0.28
+    },
+    {
+     "id": "lky-1965b",
+     "title": "新加坡加入聯合國",
+     "date": "1965-09-21",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 56,
+      "ziwei": 56,
+      "bazi": 56
+     },
+     "fit": -0.24
+    },
+    {
+     "id": "lky-1967",
+     "title": "與四國共同創立東協",
+     "date": "1967-08-08",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 45,
+      "ziwei": 45,
+      "bazi": 45
+     },
+     "fit": -0.4
+    },
+    {
+     "id": "lky-2008",
+     "title": "因心房撲動入院治療",
+     "date": "2008-09-13",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 56,
+      "ziwei": 56,
+      "bazi": 56
+     },
+     "fit": -0.56
+    },
+    {
+     "id": "lky-2010a",
+     "title": "入選《時代》百大影響力人物",
+     "date": "2010-04-29",
+     "polarity": "good",
+     "cat": "總運",
+     "s": {
+      "combined": 23.3,
+      "ziwei": 23.3,
+      "bazi": 23.3
+     },
+     "fit": -0.32
+    },
+    {
+     "id": "lky-2010b",
+     "title": "妻子柯玉芝逝世",
+     "date": "2010-10-02",
+     "polarity": "bad",
+     "cat": "家庭",
+     "s": {
+      "combined": 52,
+      "ziwei": 52,
+      "bazi": 52
+     },
+     "fit": -0.52
+    },
+    {
+     "id": "lky-2011",
+     "title": "在華盛頓獲頒林肯獎章",
+     "date": "2011-10-19",
+     "polarity": "good",
+     "cat": "總運",
+     "s": {
+      "combined": 44.3,
+      "ziwei": 44.3,
+      "bazi": 44.3
+     },
+     "fit": -0.21
+    },
+    {
+     "id": "lky-2013",
+     "title": "心律不整住院",
+     "date": "2013-02-15",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 50.7,
+      "ziwei": 50.7,
+      "bazi": 50.7
+     },
+     "fit": -0.09
+    },
+    {
+     "id": "lky-2015a",
+     "title": "因肺炎入加護病房",
+     "date": "2015-02-05",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 60.7,
+      "ziwei": 60.7,
+      "bazi": 60.7
+     },
+     "fit": -0.61
+    },
+    {
+     "id": "lky-2015b",
+     "title": "逝世，享壽 91 歲",
+     "date": "2015-03-23",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 43.7,
+      "ziwei": 43.7,
+      "bazi": 43.7
+     },
+     "fit": -0.44
+    }
+   ]
+  },
+  {
+   "id": "pf-yao",
+   "name": "姚明",
+   "born": 1980,
+   "overseas": false,
+   "quality": "低",
+   "qualityKind": "傳記（Astro-Databank B 級；僅知「傍晚」）",
+   "n": 13,
+   "trueHour": "戌",
+   "trueRank": 1,
+   "best": "戌",
+   "pBest": 0.131,
+   "ranking": [
+    "戌",
+    "子",
+    "辰",
+    "午",
+    "亥",
+    "申",
+    "卯",
+    "酉",
+    "寅",
+    "巳",
+    "未",
+    "丑"
+   ],
+   "atHourHit": 0.6153846153846154,
+   "atHourPerm": 0.4453846153846145,
+   "atHourP": 0.127,
+   "atHourZiweiHit": 0.6153846153846154,
+   "atHourBaziHit": 0.6153846153846154,
+   "baziHit": 0.46153846153846156,
+   "baziPerm": 0.4475384615384604,
+   "baziRandom": 0.4494615384615377,
+   "baziPPerm": 0.594,
+   "baziPRandom": 0.582,
+   "rows": [
+    {
+     "id": "yao-2002",
+     "title": "以選秀狀元被休士頓火箭選中",
+     "date": "2002-06-26",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 39,
+      "ziwei": 39,
+      "bazi": 39
+     },
+     "fit": -0.46
+    },
+    {
+     "id": "yao-2005",
+     "title": "左腳大拇趾骨髓炎動手術",
+     "date": "2005-12-18",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 35,
+      "ziwei": 35,
+      "bazi": 35
+     },
+     "fit": -0.35
+    },
+    {
+     "id": "yao-2006a",
+     "title": "比賽中左腳骨折，報銷季末",
+     "date": "2006-04-10",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 24.3,
+      "ziwei": 24.3,
+      "bazi": 24.3
+     },
+     "fit": 0.06
+    },
+    {
+     "id": "yao-2006b",
+     "title": "右膝骨折",
+     "date": "2006-12-23",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 39.3,
+      "ziwei": 39.3,
+      "bazi": 39.3
+     },
+     "fit": -0.09
+    },
+    {
+     "id": "yao-2007",
+     "title": "與葉莉結婚",
+     "date": "2007-08-06",
+     "polarity": "good",
+     "cat": "愛情",
+     "s": {
+      "combined": 53.7,
+      "ziwei": 53.7,
+      "bazi": 53.7
+     },
+     "fit": -0.31
+    },
+    {
+     "id": "yao-2008",
+     "title": "左腳疲勞性骨折，賽季報銷",
+     "date": "2008-02-26",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 30.3,
+      "ziwei": 30.3,
+      "bazi": 30.3
+     },
+     "fit": 0.02
+    },
+    {
+     "id": "yao-2009",
+     "title": "買下母隊上海大鯊魚",
+     "date": "2009-07-16",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 62,
+      "ziwei": 62,
+      "bazi": 62
+     },
+     "fit": -0.07
+    },
+    {
+     "id": "yao-2010a",
+     "title": "女兒姚沁蕾在休士頓出生",
+     "date": "2010-05-21",
+     "polarity": "good",
+     "cat": "家庭",
+     "s": {
+      "combined": 47.3,
+      "ziwei": 47.3,
+      "bazi": 47.3
+     },
+     "fit": -0.26
+    },
+    {
+     "id": "yao-2010b",
+     "title": "左踝疲勞性骨折，賽季報銷",
+     "date": "2010-12-16",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 50.3,
+      "ziwei": 50.3,
+      "bazi": 50.3
+     },
+     "fit": -0.5
+    },
+    {
+     "id": "yao-2011",
+     "title": "宣布退役（傷病累積）",
+     "date": "2011-07-20",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 34,
+      "ziwei": 34,
+      "bazi": 34
+     },
+     "fit": -0.14
+    },
+    {
+     "id": "yao-2013",
+     "title": "出任全國政協委員",
+     "date": "2013-03-03",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 54,
+      "ziwei": 54,
+      "bazi": 54
+     },
+     "fit": -0.46
+    },
+    {
+     "id": "yao-2016",
+     "title": "入選奈史密斯籃球名人堂",
+     "date": "2016-09-09",
+     "polarity": "good",
+     "cat": "總運",
+     "s": {
+      "combined": 46,
+      "ziwei": 46,
+      "bazi": 46
+     },
+     "fit": -0.44
+    },
+    {
+     "id": "yao-2017",
+     "title": "火箭隊退休 11 號球衣",
+     "date": "2017-02-03",
+     "polarity": "good",
+     "cat": "總運",
+     "s": {
+      "combined": 43,
+      "ziwei": 43,
+      "bazi": 43
+     },
+     "fit": -0.47
+    }
+   ]
+  },
+  {
+   "id": "pf-chang",
+   "name": "張德培",
+   "born": 1972,
+   "overseas": true,
+   "quality": "高",
+   "qualityKind": "出生紀錄（Astro-Databank AA 級）",
+   "n": 13,
+   "trueHour": "未",
+   "trueRank": 11,
+   "best": "卯",
+   "pBest": 0.962,
+   "ranking": [
+    "卯",
+    "戌",
+    "酉",
+    "寅",
+    "子",
+    "申",
+    "巳",
+    "亥",
+    "辰",
+    "午",
+    "未",
+    "丑"
+   ],
+   "atHourHit": 0.5384615384615384,
+   "atHourPerm": 0.5026153846153844,
+   "atHourP": 0.522,
+   "atHourZiweiHit": 0.5384615384615384,
+   "atHourBaziHit": 0.5384615384615384,
+   "baziHit": 0.5384615384615384,
+   "baziPerm": 0.5232307692307692,
+   "baziRandom": 0.5323076923076931,
+   "baziPPerm": 0.615,
+   "baziPRandom": 0.629,
+   "rows": [
+    {
+     "id": "chang-1987",
+     "title": "美網首輪獲勝，成為史上最年輕的主賽贏家（15 歲）",
+     "date": "1987-09-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 64,
+      "ziwei": 64,
+      "bazi": 64
+     },
+     "fit": -0.36
+    },
+    {
+     "id": "chang-1988",
+     "title": "拿下首個巡迴賽單打冠軍（Transamerica Open）",
+     "date": "1988-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 53,
+      "ziwei": 53,
+      "bazi": 53
+     },
+     "fit": -0.47
+    },
+    {
+     "id": "chang-1989a",
+     "title": "法網十六強戰抽筋仍逆轉世界第一藍道",
+     "date": "1989-06-05",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 50,
+      "ziwei": 50,
+      "bazi": 50
+     },
+     "fit": -0.5
+    },
+    {
+     "id": "chang-1989b",
+     "title": "奪下法網冠軍，史上最年輕大滿貫男單冠軍",
+     "date": "1989-06-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 59.5,
+      "ziwei": 59.5,
+      "bazi": 59.5
+     },
+     "fit": -0.29
+    },
+    {
+     "id": "chang-1989c",
+     "title": "成為史上最年輕的世界前五",
+     "date": "1989-08-15",
+     "polarity": "good",
+     "cat": "總運",
+     "s": {
+      "combined": 72,
+      "ziwei": 72,
+      "bazi": 72
+     },
+     "fit": -0.28
+    },
+    {
+     "id": "chang-1990",
+     "title": "在決賽擊敗澳洲，美國奪下台維斯盃",
+     "date": "1990-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 45,
+      "ziwei": 45,
+      "bazi": 45
+     },
+     "fit": -0.55
+    },
+    {
+     "id": "chang-1991",
+     "title": "大滿貫盃四強再度擊敗藍道",
+     "date": "1991-12-14",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 62.3,
+      "ziwei": 62.3,
+      "bazi": 62.3
+     },
+     "fit": -0.18
+    },
+    {
+     "id": "chang-1992a",
+     "title": "美網四強輸給艾柏格，五小時二十六分鐘長戰",
+     "date": "1992-09-15",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 63,
+      "ziwei": 63,
+      "bazi": 63
+     },
+     "fit": -0.53
+    },
+    {
+     "id": "chang-1992b",
+     "title": "巴塞隆納奧運第二輪出局",
+     "date": "1992-07-01",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 72,
+      "ziwei": 72,
+      "bazi": 72
+     },
+     "fit": -0.62
+    },
+    {
+     "id": "chang-1995",
+     "title": "法網決賽輸給穆斯特",
+     "date": "1995-06-15",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 47.5,
+      "ziwei": 47.5,
+      "bazi": 47.5
+     },
+     "fit": -0.47
+    },
+    {
+     "id": "chang-1996a",
+     "title": "澳網決賽輸給貝克",
+     "date": "1996-01-15",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 49,
+      "ziwei": 49,
+      "bazi": 49
+     },
+     "fit": -0.49
+    },
+    {
+     "id": "chang-1996b",
+     "title": "美網決賽輸給山普拉斯",
+     "date": "1996-09-15",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 70.5,
+      "ziwei": 70.5,
+      "bazi": 70.5
+     },
+     "fit": -0.7
+    },
+    {
+     "id": "chang-2000",
+     "title": "雪梨奧運首輪出局",
+     "date": "2000-07-01",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 71,
+      "ziwei": 71,
+      "bazi": 71
+     },
+     "fit": -0.71
+    }
+   ]
+  },
+  {
+   "id": "pf-kwan",
+   "name": "關穎珊",
+   "born": 1980,
+   "overseas": true,
+   "quality": "高",
+   "qualityKind": "出生紀錄（Astro-Databank AA 級）",
+   "n": 14,
+   "trueHour": "巳",
+   "trueRank": 10,
+   "best": "辰",
+   "pBest": 0.798,
+   "ranking": [
+    "辰",
+    "寅",
+    "未",
+    "卯",
+    "申",
+    "午",
+    "戌",
+    "酉",
+    "亥",
+    "巳",
+    "子",
+    "丑"
+   ],
+   "atHourHit": 0.14285714285714285,
+   "atHourPerm": 0.3616428571428557,
+   "atHourP": 0.992,
+   "atHourZiweiHit": 0.14285714285714285,
+   "atHourBaziHit": 0.14285714285714285,
+   "baziHit": 0.2857142857142857,
+   "baziPerm": 0.5108571428571433,
+   "baziRandom": 0.4694999999999994,
+   "baziPPerm": 0.979,
+   "baziPRandom": 0.939,
+   "rows": [
+    {
+     "id": "kwan-1994",
+     "title": "全國賽屈居第二，奧運名額仍給了 Kerrigan（僅遞補）",
+     "date": "1994-01-15",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 72.5,
+      "ziwei": 72.5,
+      "bazi": 72.5
+     },
+     "fit": -0.38
+    },
+    {
+     "id": "kwan-1996a",
+     "title": "首次奪下美國全國冠軍",
+     "date": "1996-01-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 38.5,
+      "ziwei": 38.5,
+      "bazi": 38.5
+     },
+     "fit": -0.34
+    },
+    {
+     "id": "kwan-1996b",
+     "title": "首次奪下世錦賽冠軍",
+     "date": "1996-03-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 42,
+      "ziwei": 42,
+      "bazi": 42
+     },
+     "fit": -0.23
+    },
+    {
+     "id": "kwan-1998",
+     "title": "長野冬奧銀牌",
+     "date": "1998-02-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 38,
+      "ziwei": 38,
+      "bazi": 38
+     },
+     "fit": -0.62
+    },
+    {
+     "id": "kwan-2001",
+     "title": "世錦賽冠軍",
+     "date": "2001-03-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 39.5,
+      "ziwei": 39.5,
+      "bazi": 39.5
+     },
+     "fit": -0.51
+    },
+    {
+     "id": "kwan-2002",
+     "title": "鹽湖城冬奧銅牌",
+     "date": "2002-02-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 30,
+      "ziwei": 30,
+      "bazi": 30
+     },
+     "fit": -0.5
+    },
+    {
+     "id": "kwan-2003",
+     "title": "世錦賽冠軍（第五次）",
+     "date": "2003-03-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 42.5,
+      "ziwei": 42.5,
+      "bazi": 42.5
+     },
+     "fit": -0.26
+    },
+    {
+     "id": "kwan-2006a",
+     "title": "都靈冬奧前傷退，退出比賽",
+     "date": "2006-02-12",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 32,
+      "ziwei": 32,
+      "bazi": 32
+     },
+     "fit": -0.22
+    },
+    {
+     "id": "kwan-2006b",
+     "title": "右髖關節鏡手術修補撕裂的關節唇",
+     "date": "2006-08-15",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 51,
+      "ziwei": 51,
+      "bazi": 51
+     },
+     "fit": -0.41
+    },
+    {
+     "id": "kwan-2006c",
+     "title": "獲國務卿萊斯任命為公共外交大使",
+     "date": "2006-11-09",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 34,
+      "ziwei": 34,
+      "bazi": 34
+     },
+     "fit": -0.37
+    },
+    {
+     "id": "kwan-2009",
+     "title": "丹佛大學畢業",
+     "date": "2009-06-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 50,
+      "ziwei": 50,
+      "bazi": 50
+     },
+     "fit": -0.11
+    },
+    {
+     "id": "kwan-2013",
+     "title": "與 Clay Pell 結婚",
+     "date": "2013-01-19",
+     "polarity": "good",
+     "cat": "愛情",
+     "s": {
+      "combined": 55,
+      "ziwei": 55,
+      "bazi": 55
+     },
+     "fit": -0.15
+    },
+    {
+     "id": "kwan-2022",
+     "title": "參議院通過任命為駐貝里斯大使",
+     "date": "2022-09-29",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 32.3,
+      "ziwei": 32.3,
+      "bazi": 32.3
+     },
+     "fit": -0.53
+    },
+    {
+     "id": "kwan-2025",
+     "title": "大使任期隨拜登政府結束",
+     "date": "2025-01-16",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 57.7,
+      "ziwei": 57.7,
+      "bazi": 57.7
+     },
+     "fit": -0.23
+    }
+   ]
+  }
+ ],
+ "pooled": {
+  "全部": {
+   "people": [
+    "孫中山",
+    "蔣中正",
+    "毛澤東",
+    "李小龍",
+    "曾國藩",
+    "左宗棠",
+    "李敖",
+    "李光耀",
+    "姚明",
+    "張德培",
+    "關穎珊"
+   ],
+   "bazi": {
+    "n": 144,
+    "hit": 0.4930555555555556,
+    "perm": 0.5330624999999994,
+    "pFisher": 0.9730898125723304,
+    "seed": 7
+   },
+   "comb": {
+    "n": 144,
+    "hit": 0.4861111111111111,
+    "perm": 0.47978472222222135,
+    "pFisher": 0.8806498968191742,
+    "seed": 7
+   },
+   "rank": {
+    "meanRank": 8.090909090909092,
+    "p": 0.94345,
+    "top3": 3
+   }
+  },
+  "不含李小龍": {
+   "people": [
+    "孫中山",
+    "蔣中正",
+    "毛澤東",
+    "曾國藩",
+    "左宗棠",
+    "李敖",
+    "李光耀",
+    "姚明",
+    "張德培",
+    "關穎珊"
+   ],
+   "bazi": {
+    "n": 133,
+    "hit": 0.48120300751879697,
+    "perm": 0.5395037593984958,
+    "pFisher": 0.9953304783843665,
+    "seed": 7
+   },
+   "comb": {
+    "n": 133,
+    "hit": 0.48120300751879697,
+    "perm": 0.48060902255639015,
+    "pFisher": 0.8906398219677615,
+    "seed": 7
+   },
+   "rank": {
+    "meanRank": 7.7,
+    "p": 0.8729,
+    "top3": 3
+   }
+  },
+  "不含海外出生華裔": {
+   "people": [
+    "孫中山",
+    "蔣中正",
+    "毛澤東",
+    "曾國藩",
+    "左宗棠",
+    "李敖",
+    "李光耀",
+    "姚明"
+   ],
+   "bazi": {
+    "n": 106,
+    "hit": 0.5,
+    "perm": 0.545283018867924,
+    "pFisher": 0.9839313754993928,
+    "seed": 7
+   },
+   "comb": {
+    "n": 106,
+    "hit": 0.5188679245283019,
+    "perm": 0.49362264150943314,
+    "pFisher": 0.7864182101245285,
+    "seed": 7
+   },
+   "rank": {
+    "meanRank": 7,
+    "p": 0.67325,
+    "top3": 3
+   }
+  },
+  "1940 後出生": {
+   "people": [
+    "李小龍",
+    "姚明",
+    "張德培",
+    "關穎珊"
+   ],
+   "bazi": {
+    "n": 51,
+    "hit": 0.47058823529411764,
+    "perm": 0.485862745098039,
+    "pFisher": 0.6683819946834065,
+    "seed": 7
+   },
+   "comb": {
+    "n": 51,
+    "hit": 0.45098039215686275,
+    "perm": 0.4422549019607836,
+    "pFisher": 0.5029156630680869,
+    "seed": 7
+   },
+   "rank": {
+    "meanRank": 8.5,
+    "p": 0.88645,
+    "top3": 1
+   }
+  },
+  "1920–1939 出生": {
+   "people": [
+    "李敖",
+    "李光耀"
+   ],
+   "bazi": {
+    "n": 28,
+    "hit": 0.42857142857142855,
+    "perm": 0.5994285714285709,
+    "pFisher": 0.9985853226101008,
+    "seed": 7
+   },
+   "comb": {
+    "n": 28,
+    "hit": 0.39285714285714285,
+    "perm": 0.45832142857142744,
+    "pFisher": 0.968277050036917,
+    "seed": 7
+   },
+   "rank": {
+    "meanRank": 7.5,
+    "p": 0.6926,
+    "top3": 0
+   }
+  },
+  "晚清民初（1920 前）": {
+   "people": [
+    "孫中山",
+    "蔣中正",
+    "毛澤東",
+    "曾國藩",
+    "左宗棠"
+   ],
+   "bazi": {
+    "n": 65,
+    "hit": 0.5384615384615384,
+    "perm": 0.5415076923076919,
+    "pFisher": 0.8778311486105914,
+    "seed": 7
+   },
+   "comb": {
+    "n": 65,
+    "hit": 0.5538461538461539,
+    "perm": 0.5184769230769223,
+    "pFisher": 0.754707499739097,
+    "seed": 7
+   },
+   "rank": {
+    "meanRank": 8,
+    "p": 0.84335,
+    "top3": 2
+   }
+  },
+  "1920 後出生（近現代）": {
+   "people": [
+    "李小龍",
+    "李敖",
+    "李光耀",
+    "姚明",
+    "張德培",
+    "關穎珊"
+   ],
+   "bazi": {
+    "n": 79,
+    "hit": 0.45569620253164556,
+    "perm": 0.5261139240506326,
+    "pFisher": 0.920089534010767,
+    "seed": 7
+   },
+   "comb": {
+    "n": 79,
+    "hit": 0.43037974683544306,
+    "perm": 0.4479493670886068,
+    "pFisher": 0.7953542011529374,
+    "seed": 7
+   },
+   "rank": {
+    "meanRank": 8.166666666666666,
+    "p": 0.8894,
+    "top3": 1
+   }
+  },
+  "時辰品質高": {
+   "people": [
+    "孫中山",
+    "李小龍",
+    "曾國藩",
+    "左宗棠",
+    "張德培",
+    "關穎珊"
+   ],
+   "bazi": {
+    "n": 78,
+    "hit": 0.5128205128205128,
+    "perm": 0.5287820512820512,
+    "pFisher": 0.8205887182848335,
+    "seed": 7
+   },
+   "comb": {
+    "n": 78,
+    "hit": 0.5,
+    "perm": 0.5024230769230763,
+    "pFisher": 0.8243796976997769,
+    "seed": 7
+   },
+   "rank": {
+    "meanRank": 8.166666666666666,
+    "p": 0.8894,
+    "top3": 2
+   }
+  },
+  "時辰品質高或中": {
+   "people": [
+    "孫中山",
+    "蔣中正",
+    "李小龍",
+    "曾國藩",
+    "左宗棠",
+    "李敖",
+    "張德培",
+    "關穎珊"
+   ],
+   "bazi": {
+    "n": 105,
+    "hit": 0.4857142857142857,
+    "perm": 0.5353904761904761,
+    "pFisher": 0.9460679231252856,
+    "seed": 7
+   },
+   "comb": {
+    "n": 105,
+    "hit": 0.4857142857142857,
+    "perm": 0.4969333333333325,
+    "pFisher": 0.9309450603018087,
+    "seed": 7
+   },
+   "rank": {
+    "meanRank": 8.25,
+    "p": 0.9291,
+    "top3": 2
+   }
+  },
+  "時辰品質低": {
+   "people": [
+    "毛澤東",
+    "李光耀",
+    "姚明"
+   ],
+   "bazi": {
+    "n": 39,
+    "hit": 0.5128205128205128,
+    "perm": 0.5267948717948707,
+    "pFisher": 0.8061750753700971,
+    "seed": 7
+   },
+   "comb": {
+    "n": 39,
+    "hit": 0.48717948717948717,
+    "perm": 0.4336153846153839,
+    "pFisher": 0.42221932474819807,
+    "seed": 7
+   },
+   "rank": {
+    "meanRank": 7.666666666666667,
+    "p": 0.73855,
+    "top3": 1
+   }
+  }
+ }
+}

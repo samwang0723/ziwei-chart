@@ -21,9 +21,18 @@ export function axesOf(byCat: Partial<Record<CatKey, Factor[]>>): { g: number; x
   return { g: sum(pos), x: sum(neg) };
 }
 
-export function loadLabel(g: number, x: number, th?: { g: number; x: number }): LoadInfo {
+/** 在合成樣本十分位中的位置，寫成「前 30–40%」；最高、最低兩端寫「前 10% 內」「後 10% 內」 */
+export function bandText(v: number, bands?: number[]): string | undefined {
+  const qs = CFG.axes.bandQuantiles; if (!bands?.length || bands.length !== qs.length) return undefined;
+  const k = bands.filter((b) => v >= b).length; // 超過幾個分位
+  if (k === 0) return `後 ${Math.round(qs[0] * 100)}% 內`;
+  if (k === qs.length) return `前 ${Math.round((1 - qs[k - 1]) * 100)}% 內`;
+  return `前 ${Math.round((1 - qs[k]) * 100)}–${Math.round((1 - qs[k - 1]) * 100)}%`;
+}
+
+export function loadLabel(g: number, x: number, th?: { g: number; x: number; gBands?: number[]; xBands?: number[] }): LoadInfo {
   const gq = th?.g ?? Infinity, xq = th?.x ?? Infinity;
-  const info: LoadInfo = { g: r2(g), x: r2(x), gq, xq };
+  const info: LoadInfo = { g: r2(g), x: r2(x), gq, xq, gPos: bandText(g, th?.gBands), xPos: bandText(x, th?.xBands) };
   if (g >= gq && x >= xq) {
     info.kind = g >= x ? '高承重' : '高波動';
     info.text = info.kind === '高承重'

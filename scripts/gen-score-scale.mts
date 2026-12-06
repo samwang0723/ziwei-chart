@@ -64,15 +64,15 @@ if (process.env.MERGE) {
   const d = displays(best.k);
   console.log('kappa', best.k, 'P5/10/25/50/75/90/95', [0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95].map((p) => q(d, p).toFixed(1)).join(' '));
   // 吉凶雙軸門檻：各層級吉量、凶量的第 70 百分位（engine.json axes.quantile）
-  const load: Record<string, { g: number; x: number }> = {};
+  const load: Record<string, { g: number; x: number; gBands: number[]; xBands: number[] }> = {};
   for (const lv of LEVELS) {
     const rs = recs.filter((r) => r.lv === lv);
     const g = rs.map((r) => r.v._G).sort((a, b) => a - b), x = rs.map((r) => r.v._X).sort((a, b) => a - b);
-    load[lv] = { g: +q(g, CFG.axes.quantile).toFixed(3), x: +q(x, CFG.axes.quantile).toFixed(3) };
+    load[lv] = { g: +q(g, CFG.axes.quantile).toFixed(3), x: +q(x, CFG.axes.quantile).toFixed(3), gBands: CFG.axes.bandQuantiles.map((p) => +q(g, p).toFixed(3)), xBands: CFG.axes.bandQuantiles.map((p) => +q(x, p).toFixed(3)) };
     const both = rs.filter((r) => r.v._G >= load[lv].g && r.v._X >= load[lv].x).length;
-    console.log('load', lv, load[lv], 'both-high share', (both / rs.length).toFixed(3));
+    console.log('load', lv, { g: load[lv].g, x: load[lv].x }, 'both-high share', (both / rs.length).toFixed(3));
   }
-  writeFileSync('src/kb/scoreScale.json', JSON.stringify({ version: 9, engine: CFG.version, seed: SEED, charts: N, generator: 'scripts/gen-score-scale.mts', samples: counts, kappa: best.k, stats, load }));
+  writeFileSync('src/kb/scoreScale.json', JSON.stringify({ version: 10, engine: CFG.version, seed: SEED, charts: N, generator: 'scripts/gen-score-scale.mts', samples: counts, kappa: best.k, stats, load }));
 } else {
   const births = syntheticBirths(N, SEED);
   const out: Rec[] = [];

@@ -79,6 +79,36 @@ export function balanceSentence(pos: number, neg: number): string {
   return `這段期間被引動的${p > 5 ? '好事' : '壞事'}較多，好壞比約 ${ratio}（不含底盤）。`;
 }
 
+// ── 看哪些宮、助力與風險、操勞標籤（都只讀分數與因子，不改分數） ───────────────────
+/** 類別讀哪些運限宮位，例如「看：父母、子女、兄弟（×0.5）、田宅（×0.5）」（取自 engine.json cats） */
+export function catReads(cat: CatKey): string {
+  const ps = CFG.cats[cat] ?? [];
+  return `看：${ps.map(([n, w]) => (w >= 1 ? n : `${n}（×${w}）`)).join('、')}`;
+}
+/**
+ * 助力與風險：依顯示分挑，與卡片分數同一把尺。
+ * 助力 = 分數 ≥ redMinScore 的類別（高到低取前 areaTop 個）；風險 = 分數 ≤ tealMaxScore 的類別（低到高取前 areaTop 個）。
+ * 不看吉量、凶量的總和，所以不會出現「助力在 41 分的家庭」。
+ */
+export function pickAreas<T extends { key: string; score: number }>(list: T[]): { good: string[]; risk: string[] } {
+  const good = list.filter((x) => x.score >= E.redMinScore).sort((a, b) => b.score - a.score).slice(0, E.areaTop).map((x) => x.key);
+  const risk = list.filter((x) => x.score <= E.tealMaxScore).sort((a, b) => a.score - b.score).slice(0, E.areaTop).map((x) => x.key);
+  return { good, risk };
+}
+/**
+ * 操勞標籤：這個類別讀到的宮位上，運限化忌疊忌（雙忌、三忌）直接落入或對沖，但整體分數仍 ≥ toilMinScore（淨值為正）
+ * → 「操勞・勞而有獲」；分數更低就不加（那已經是壞事，不必再柔化）。
+ */
+export function toilNote(factors: Factor[], score: number): { tag: string; text: string } | undefined {
+  if (score < E.toilMinScore) return undefined;
+  const seen = new Map<string, NonNullable<Factor['stackJi']>>();
+  for (const f of factors) if (f.stackJi && !f.noRaw) seen.set(`${f.stackJi.star}|${f.stackJi.at}`, f.stackJi);
+  const hits = [...seen.values()]; if (!hits.length) return undefined;
+  const n = Math.max(...hits.map((h) => h.n));
+  const where = hits.map((h) => `${h.star}化忌（${h.at}）`).join('、');
+  return { tag: '操勞・勞而有獲', text: `${n >= 3 ? '三忌' : '雙忌'}疊在這個領域：${where}。要多費心、壓力來自自我要求與放不下，但吉的部分更多（分數 ${score}），屬於勞而有獲，不是壞運。` };
+}
+
 // ── 分數拆解 ─────────────────────────────────────────────
 export interface BreakdownRow { label: string; value: number; factor?: Factor; years?: number[] }
 export interface BreakdownGroup {

@@ -110,6 +110,11 @@ function sanheBase(c: ZChart, i: number, palName: string, cat: CatKey, layers: L
     if (inSf('天府') && inSf('天相') && !inSf('紫微')) f.push({ label: '府相朝垣', value: G.府相朝垣, why: `天府、天相會照命宮，稱府相朝垣，主衣祿穩定，+${G.府相朝垣}。`, side: '紫微' });
     if (inSf('太陽') && inSf('太陰') && good(br('太陽')) && good(br('太陰'))) f.push({ label: '日月並明', value: G.日月並明, why: `太陽、太陰皆廟旺且會照命宮，稱日月並明，主光明、得貴，+${G.日月並明}。`, side: '紫微' });
     if (['天機', '太陰', '天同', '天梁'].every(inSf)) f.push({ label: '機月同梁格', value: G.機月同梁格, why: `天機、太陰、天同、天梁會於命宮三方，稱機月同梁，主宜公職、穩定任事，+${G.機月同梁格}。`, side: '紫微' });
+    const nbN = [P[(i + 11) % 12], P[(i + 1) % 12]].map((x) => allStars(x).map((s) => s.name));
+    const kuiYueJia = (nbN[0].includes('天魁') && nbN[1].includes('天鉞')) || (nbN[0].includes('天鉞') && nbN[1].includes('天魁'));
+    const inSfAny = (n: string) => sf.some((k) => [...P[k].minor, ...P[k].adj].some((s) => s.name === n));
+    // 天乙拱命：天魁、天鉞同會命宮三方四正（兩顆分居左右相夾的另計「魁鉞夾」，不重複）
+    if (inSfAny('天魁') && inSfAny('天鉞') && !kuiYueJia) f.push({ label: '天乙拱命', value: G.天乙拱命, why: `天魁、天鉞同會命宮三方四正，稱天乙拱命，主貴人扶持、逢凶化吉，+${G.天乙拱命}。`, side: '紫微' });
     if (['七殺', '破軍', '貪狼'].every(inSf)) f.push({ label: '殺破狼格', value: G.殺破狼格, why: '七殺、破軍、貪狼會於命宮三方，主變動開創，吉凶看四化與煞忌，不另加減分。', side: '紫微' });
   }
   return f;

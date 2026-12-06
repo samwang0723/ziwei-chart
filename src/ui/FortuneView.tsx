@@ -55,9 +55,9 @@ function DateStrip({ base, setBase }: { base: string; setBase: (s: string) => vo
 /** 吉凶雙軸：吉量（機會、成就）與凶量（壓力、耗損）分開看；兩者都高時標「高承重／高波動」 */
 function LoadCard({ r, unit }: { r: FortuneResult; unit: string }) {
   const l = r.load; if (!l) return null;
-  const lv = (v: number, q: number) => (Number.isFinite(q) && v >= q ? '偏強' : '一般');
+  const lv = (v: number, q: number, pos?: string) => `${Number.isFinite(q) && v >= q ? '偏強' : '一般'}${pos ? `（同層級${pos}）` : ''}`;
   return <div class={`loadcard${l.kind ? ` k-${l.kind === '高承重' ? 'bear' : 'wave'}` : ''}`}>
-    <div class="ld-h">{l.kind && <span class="ld-badge">{l.kind}</span>}<span class="ld-axes">吉凶雙軸：吉（機會、成就）<b>{lv(l.g, l.gq)}</b>・凶（壓力、耗損）<b>{lv(l.x, l.xq)}</b></span></div>
+    <div class="ld-h">{l.kind && <span class="ld-badge">{l.kind}</span>}<span class="ld-axes">吉凶雙軸：吉（機會、成就）<b>{lv(l.g, l.gq, l.gPos)}</b>・凶（壓力、耗損）<b>{lv(l.x, l.xq, l.xPos)}</b></span></div>
     {l.kind && <p class="ld-t">{unit}{l.text!.replace(/^高承重：|^高波動：/, '屬於' + l.kind + '：')}</p>}
     {(l.kind || l.notes?.length) && (l.good?.length || l.risk?.length) ? <p class="ld-areas">{l.good?.length ? <span>助力在<b>{l.good.join('、')}</b></span> : null}{l.risk?.length ? <span>風險在<b>{l.risk.join('、')}</b></span> : null}</p> : null}
     {l.notes?.length ? <ul class="ld-notes">{l.notes.map((n) => <li key={n}>{n}</li>)}</ul> : null}
@@ -77,9 +77,12 @@ function CatCard({ r, title }: { r: CatResult; title?: string }) {
     <div class="cc-h" onClick={() => setOpen(!open)}>
       <span class="cc-t">{title ?? r.key}</span>
       <span class={`elabel t-${r.tone}`}>{r.label}</span>
+      {r.toil && <span class="toil-badge">{r.toil.tag}</span>}
       <ScoreBits r={r} />
       <span class="chev">{open ? <IconChevronUp size={16} /> : <>命理依據<IconChevronDown size={16} /></>}</span>
     </div>
+    {r.reads && <p class="cc-reads">{r.reads}</p>}
+    {r.toil && <p class="cc-toil">{r.toil.text}</p>}
     <PlainBlock plain={r.plain} />
     {r.key === '健康' && <p class="note health-note">{HEALTH_DISCLAIMER}</p>}
     {r.key === '家庭' && <p class="note health-note">{FAMILY_NOTE}</p>}

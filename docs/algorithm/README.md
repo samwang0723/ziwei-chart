@@ -72,6 +72,7 @@ flowchart LR
 
 ## 其他文件
 
+- [changes-t17.md](changes-t17.md)：第 10 版（T-17）針對年運檢討的修正：助力與風險依分數、家庭納入田宅並標示看哪些宮、操勞標籤、雙軸位置。
 - [changes-t16.md](changes-t16.md)：第 9 版整理時合併、移除、改動的每一條規則與原因，以及改過的測試。
 - [validation.md](validation.md)：前後回歸、示範盤與外部測試組結果。
 - 舊的 `docs/scoring-rules.md` 只剩導向本資料夾的說明。
