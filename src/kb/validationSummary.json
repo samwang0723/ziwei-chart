@@ -1,72 +1,157 @@
 {
   "generated": "2026-12-06",
   "nPerm": 1000,
-  "people": [
+  "original": [
     {
       "id": "pf-huang",
       "name": "黃仁勳",
-      "events": 15,
-      "best": "戌",
-      "second": "酉",
-      "gap": 1.6,
-      "z": 2.01,
-      "pBest": 0.203,
-      "pGap": 0.229,
-      "rectBest": "酉",
-      "bestCombinedHit": 0.73,
-      "baziHit": 0.53,
-      "baziPerm": 0.43,
-      "baziRandom": 0.44,
-      "pPerm": 0.274,
-      "pRandom": 0.303
+      "n": 15,
+      "bestBefore": "戌",
+      "best": "酉",
+      "pBest": 0.493,
+      "baziBefore": 0.5333333333333333,
+      "bazi": 0.4,
+      "baziPerm": 0.5178666666666679
     },
     {
       "id": "pf-shen",
       "name": "沈伯洋",
-      "events": 15,
-      "best": "酉",
-      "second": "亥",
-      "gap": 0.27,
-      "z": 1.66,
-      "pBest": 0.492,
-      "pGap": 0.857,
-      "rectBest": "戌",
-      "bestCombinedHit": 0.53,
-      "baziHit": 0.2,
-      "baziPerm": 0.35,
-      "baziRandom": 0.4,
-      "pPerm": 0.995,
-      "pRandom": 0.989,
-      "clueHours": [
-        "寅"
-      ],
-      "clueRank": 12
+      "n": 15,
+      "bestBefore": "酉",
+      "best": "戌",
+      "pBest": 0.572,
+      "baziBefore": 0.2,
+      "bazi": 0.2,
+      "baziPerm": 0.44366666666666404
     },
     {
       "id": "pf-lai",
       "name": "賴清德",
-      "events": 15,
-      "best": "午",
-      "second": "寅",
-      "gap": 1.13,
-      "z": 2.1,
-      "pBest": 0.354,
-      "pGap": 0.537,
-      "rectBest": "戌",
-      "bestCombinedHit": 0.73,
-      "baziHit": 0.47,
-      "baziPerm": 0.53,
-      "baziRandom": 0.49,
-      "pPerm": 0.84,
-      "pRandom": 0.66
+      "n": 15,
+      "bestBefore": "午",
+      "best": "戌",
+      "pBest": 0.073,
+      "baziBefore": 0.4666666666666667,
+      "bazi": 0.5333333333333333,
+      "baziPerm": 0.5867333333333381
+    }
+  ],
+  "holdout": [
+    {
+      "id": "pf-sun",
+      "name": "孫中山",
+      "n": 14,
+      "trueHour": "寅",
+      "rankBefore": 3,
+      "rank": 3,
+      "combBefore": 0.42857142857142855,
+      "comb": 0.42857142857142855,
+      "combPerm": 0.42164285714285576
+    },
+    {
+      "id": "pf-chiang",
+      "name": "蔣中正",
+      "n": 13,
+      "trueHour": "午",
+      "rankBefore": 8,
+      "rank": 12,
+      "combBefore": 0.38461538461538464,
+      "comb": 0.46153846153846156,
+      "combPerm": 0.44223076923076843
+    },
+    {
+      "id": "pf-mao",
+      "name": "毛澤東",
+      "n": 12,
+      "trueHour": "辰",
+      "rankBefore": 5,
+      "rank": 12,
+      "combBefore": 0.3333333333333333,
+      "comb": 0.3333333333333333,
+      "combPerm": 0.4909166666666672
+    },
+    {
+      "id": "pf-lee",
+      "name": "李小龍",
+      "n": 11,
+      "trueHour": "辰",
+      "rankBefore": 8,
+      "rank": 12,
+      "combBefore": 0.36363636363636365,
+      "comb": 0.36363636363636365,
+      "combPerm": 0.4713636363636358
+    },
+    {
+      "id": "pf-obama",
+      "name": "歐巴馬",
+      "n": 13,
+      "trueHour": "戌",
+      "rankBefore": 11,
+      "rank": 9,
+      "combBefore": 0.23076923076923078,
+      "comb": 0.46153846153846156,
+      "combPerm": 0.4958461538461537
+    },
+    {
+      "id": "pf-trump",
+      "name": "川普",
+      "n": 15,
+      "trueHour": "巳",
+      "rankBefore": 8,
+      "rank": 7,
+      "combBefore": 0.6,
+      "comb": 0.4,
+      "combPerm": 0.46213333333333073
+    },
+    {
+      "id": "pf-jobs",
+      "name": "賈伯斯",
+      "n": 13,
+      "trueHour": "戌",
+      "rankBefore": 1,
+      "rank": 8,
+      "combBefore": 0.7692307692307693,
+      "comb": 0.38461538461538464,
+      "combPerm": 0.4919230769230763
+    },
+    {
+      "id": "pf-charles",
+      "name": "查爾斯三世",
+      "n": 11,
+      "trueHour": "亥",
+      "rankBefore": 12,
+      "rank": 3,
+      "combBefore": 0.2727272727272727,
+      "comb": 0.5454545454545454,
+      "combPerm": 0.5368181818181811
     }
   ],
   "pooled": {
-    "n": 45,
-    "hit": 0.4,
-    "perm": 0.44,
-    "random": 0.44,
-    "pPerm": 0.782,
-    "pRandom": 0.794
+    "originalBazi": {
+      "hitBefore": 0.4,
+      "hit": 0.37777777777777777,
+      "perm": 0.51608888888889,
+      "p": 0.9995635457861856
+    },
+    "holdoutBazi": {
+      "hitBefore": 0.47058823529411764,
+      "hit": 0.5,
+      "perm": 0.5172450980392157,
+      "p": 0.9765609978154574,
+      "n": 102
+    },
+    "holdoutComb": {
+      "hitBefore": 0.43137254901960786,
+      "hit": 0.4215686274509804,
+      "perm": 0.47456862745097955,
+      "p": 0.9976750369233303
+    },
+    "trueRank": {
+      "before": 7,
+      "after": 8.25,
+      "pBefore": 0.67325,
+      "pAfter": 0.9291,
+      "top3": 2
+    }
   }
 }

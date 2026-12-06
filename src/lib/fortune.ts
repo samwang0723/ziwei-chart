@@ -49,7 +49,7 @@ import type { ZChart } from './ziwei';
 import { horoscope, starLocator, opposite, sanfang, palaceIndexFrom } from './ziwei';
 import { SIHUA, HUA, LUCKY, SHA, STEM_ELEMENT, BRANCH_ELEMENT, BRANCHES } from './consts';
 import type { BaZi } from './bazi';
-import { tenGod, tenGodOfBranch, GOD_GROUP, ganzhiOf, HIDDEN, elGradeOf, GRADE_STEM_W, GRADE_HIDE_W, groupOfElement } from './bazi';
+import { tenGod, tenGodOfBranch, GOD_GROUP, ganzhiOf, HIDDEN, elGradeOf, GRADE_STEM_W, GRADE_HIDE_W, groupOfElement, isWeakStrength } from './bazi';
 import { STARS } from '../kb/stars';
 import { HUA_CITE } from '../kb/sihua';
 import type { Cite } from './analysis/types';
@@ -90,7 +90,8 @@ export interface FortuneResult {
   zwLabel?: string; bzLabel?: string; segments?: { span: PeriodSeg; cats: CatResult[] }[]; years?: number[];
   yearScores?: YearScore[]; bestYear?: YearScore; worstYear?: YearScore;
 }
-export type FortuneOpt = { date?: string; year?: number; lunarMonth?: number; decadeIndex?: number; startYear?: number; endYear?: number; weight?: number; life?: LifeContext };
+/** anchorDate：以實際日期定運限。紫微取該日所在的農曆年／農曆月，八字取該日的節氣年柱（立春換年）與月柱（交節換月）、該日所在大運。 */
+export type FortuneOpt = { anchorDate?: string; date?: string; year?: number; lunarMonth?: number; decadeIndex?: number; startYear?: number; endYear?: number; weight?: number; life?: LifeContext };
 
 export const FACTOR_CAP = 3.5;
 /** @deprecated kept for older notes; day/month/year scores no longer use a single tanh divisor. */
@@ -400,7 +401,7 @@ function periodHasSupport(bz: BaZi, gzs: { gz: string }[]): boolean {
   return els.includes(yin) || els.includes(peer);
 }
 function softenShiShang(bz: BaZi, el: string, grade: string, value: number, gzs: { gz: string }[]): { value: number; extra: string } {
-  if (grade !== '輕忌' || groupOfElement(bz.dayMaster, el) !== '食傷' || bz.strength.ratio >= 0.47 || !periodHasSupport(bz, gzs)) {
+  if (grade !== '輕忌' || groupOfElement(bz.dayMaster, el) !== '食傷' || !isWeakStrength(bz.strength) || !periodHasSupport(bz, gzs)) {
     return { value, extra: '' };
   }
   return { value: value * 0.45, extra: '；身弱見食傷本為輕洩，但原局或流年有印／比劫可配印或生身，扣分再減輕' };
@@ -730,6 +731,7 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
   else if (kind === 'month') { const lm = Lunar.fromYmd(opt.year!, opt.lunarMonth!, 1); const s = lm.getSolar(); const days = (L as any).LunarMonth.fromYm(opt.year!, opt.lunarMonth!).getDayCount(); const e = s.next(days - 1); date = ymd(Lunar.fromYmd(opt.year!, opt.lunarMonth!, 15).getSolar()); title = `農曆${toTw(lm.getMonthInChinese())}月`; range = `${s.getMonth()}.${s.getDay()}-${e.getMonth()}.${e.getDay()}`; }
   else if (kind === 'year') { const s = Lunar.fromYmd(opt.year!, 1, 1).getSolar(); const e = Lunar.fromYmd(opt.year! + 1, 1, 1).getSolar().next(-1); date = ymd(Lunar.fromYmd(opt.year!, 6, 1).getSolar()); title = `${opt.year}年`; range = `${s.getYear()}.${s.getMonth()}.${s.getDay()}-${e.getYear()}.${e.getMonth()}.${e.getDay()}`; }
   else { const p = c.palaces[opt.decadeIndex!]; const birthY = Number(c.solarDate.split('-')[0]); const y = birthY + p.decadal[0]; date = `${y}-7-1`; title = `${p.decadal[0]}–${p.decadal[1]}歲大限`; range = `${birthY + p.decadal[0] - 1}-${birthY + p.decadal[1] - 1}`; }
+  if (opt.anchorDate && (kind === 'year' || kind === 'month')) date = opt.anchorDate;
   const h = horoscope(c, date);
   const sc = { day: h.daily, month: h.monthly, year: h.yearly, decade: h.decadal }[kind];
   const upper = { day: h.monthly, month: h.yearly, year: h.decadal, decade: null }[kind];

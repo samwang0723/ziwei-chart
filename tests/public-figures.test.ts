@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { PUBLIC_FIGURES, figureProfile, isPublicFigureId } from '../src/lib/publicFigures';
-import { validateFigure, HOURS } from '../src/lib/validation';
-import VS from '../src/kb/validationSummary.json';
+import { PUBLIC_FIGURES, figureProfile, isPublicFigureId, figureById } from '../src/lib/publicFigures';
+import { HOURS, chartsFor } from '../src/lib/validation';
+import { HOLDOUT_FIGURES } from '../src/lib/holdoutFigures';
+import { normalizeBirth } from '../src/lib/input';
+import { readFileSync } from 'node:fs';
 import { EVENT_RULES } from '../src/lib/rectify';
 
 describe('內建公眾人物資料', () => {
@@ -32,14 +34,36 @@ describe('內建公眾人物資料', () => {
     }
   });
 
-  it('推定時辰等於驗證腳本的最高分時辰，摘要檔與資料一致', () => {
-    for (const f of PUBLIC_FIGURES) {
-      const v = validateFigure(f, { nPerm: 10 });
-      expect(HOURS[v.best], f.name).toBe(HOURS[f.hourIndex]);
-      const s = VS.people.find((x) => x.id === f.id)!;
-      expect(s.best).toBe(HOURS[f.hourIndex]);
-      expect(s.events).toBe(f.events.length);
-      if (f.id === 'pf-shen') expect(v.clueHours?.map((t) => HOURS[t])).toEqual(['寅']);
+  it('預設時辰：黃、賴為修正後定盤第一名，沈伯洋用本人線索（寅時，且 12 時辰中唯一相符）', () => {
+    const after = JSON.parse(readFileSync('docs/validation-runs/after.json', 'utf8'));
+    const byId = (id: string) => after.original.find((x: any) => x.id === id);
+    expect(HOURS[figureById('pf-huang')!.hourIndex]).toBe(byId('pf-huang').best);
+    expect(HOURS[figureById('pf-lai')!.hourIndex]).toBe(byId('pf-lai').best);
+    const shen = figureById('pf-shen')!;
+    expect(shen.hourIndex).toBe(2);
+    expect(shen.hourBasis).toBe('clue');
+    const match = HOURS.map((_, t) => chartsFor(shen, t)).filter((h) => {
+      const ming = h.zw.palaces[h.zw.soulIndex].major.map((x) => x.name);
+      const body = h.zw.palaces[h.zw.bodyIndex].major.map((x) => x.name);
+      return ming.includes('七殺') && body.includes('破軍');
+    }).map((h) => h.t);
+    expect(match).toEqual([2]);
+  });
+});
+
+describe('測試組（holdout）', () => {
+  it('8 人、時辰有來源、每人 8–15 件有來源的事件，並可從選單取得', () => {
+    expect(HOLDOUT_FIGURES).toHaveLength(8);
+    for (const f of HOLDOUT_FIGURES) {
+      expect(f.holdout).toBe(true);
+      expect(f.publicHour).toBe(f.hourIndex);
+      expect(f.hourSources!.length).toBeGreaterThan(0);
+      expect(f.hourNote).toBeTruthy();
+      expect(f.events.length).toBeGreaterThanOrEqual(8);
+      expect(f.events.length).toBeLessThanOrEqual(15);
+      for (const e of f.events) { expect(e.sources.length).toBeGreaterThan(0); e.sources.forEach((u) => expect(u).toMatch(/^https?:\/\//)); }
+      expect(figureById(f.id)).toBe(f);
+      expect(() => normalizeBirth(figureProfile(f))).not.toThrow();
     }
-  }, 120000);
+  });
 });

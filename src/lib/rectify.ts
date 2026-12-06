@@ -5,7 +5,8 @@
  *  2. 流年四化、大限四化是否落入應事宮（吉事看祿權科、凶事看忌，變動事件祿忌皆算） +2 / +1.5
  *     化忌落在應事宮對宮（沖）且為凶事 +1
  *  3. 流年流曜：凶事見流羊陀入應事宮 +1；婚戀見流鸞喜入命／夫妻 +1.5；遷移類見流馬入命／遷移 +1
- * 事件得分上限 10，命盤一致度 = 各事件得分平均（%）。流年天干四化對所有候選相同，差異來自宮位排列與大限起訖不同。
+ * 事件得分上限 10（引動分）。命盤一致度改由 eventScore.hourFit 計算：引動分與事件當時運勢方向各占一半，定盤頁與驗證報告共用。
+ * （舊版：一致度 = 各事件引動分平均。）流年天干四化對所有候選相同，差異來自宮位排列與大限起訖不同。
  */
 import type { ZChart } from './ziwei';
 import { buildZiwei, horoscope, starLocator, opposite, palaceIndexFrom, palaceNameFrom } from './ziwei';
@@ -13,6 +14,7 @@ import { SIHUA, HUA, SHICHEN } from './consts';
 import type { Gender, LifeEvent, EventCategory } from './input';
 import { timeIndexToClock } from './input';
 import { buildBazi } from './bazi';
+import { hourFit, toRectEvent } from './eventScore';
 
 export const EVENT_RULES: Record<EventCategory, { palaces: string[]; valence: 'good' | 'bad' | 'change' }> = {
   婚姻: { palaces: ['夫妻'], valence: 'good' }, 戀愛: { palaces: ['夫妻'], valence: 'good' }, 離婚: { palaces: ['夫妻'], valence: 'bad' },
@@ -25,7 +27,7 @@ export const EVENT_RULES: Record<EventCategory, { palaces: string[]; valence: 'g
 export const EVENT_CATEGORIES = Object.keys(EVENT_RULES) as EventCategory[];
 
 export interface EventEval { eventId: string; score: number; notes: string[]; yearly: string; decadal: string; }
-export interface Candidate { timeIndex: number; label: string; ming: string; mingStars: string; fiveElements: string; hourPillar: string; events: EventEval[]; consistency: number; }
+export interface Candidate { timeIndex: number; label: string; ming: string; mingStars: string; fiveElements: string; hourPillar: string; events: (EventEval & { fortune: number; fit: number })[]; consistency: number; }
 
 export function evaluateEvent(c: ZChart, ev: LifeEvent): EventEval {
   const rule = EVENT_RULES[ev.category] ?? EVENT_RULES['其他'];
@@ -64,8 +66,10 @@ export function rectify(solarStr: string, baseTimeIndex: number, gender: Gender,
     const c = buildZiwei(solarStr, t, gender);
     const [hh, mm] = timeIndexToClock(t);
     const bz = buildBazi(y, m, d, hh, mm, gender);
-    const evs = events.map((e) => evaluateEvent(c, e));
-    const consistency = evs.length ? Math.round((evs.reduce((a, b) => a + b.score, 0) / evs.length) * 10) : 0;
+    // 與驗證腳本共用同一套一致度（見 eventScore.ts）
+    const hf = hourFit(c, bz, events.map(toRectEvent));
+    const evs = hf.events.map((x) => ({ ...x.eval, fortune: Math.round(x.s.combined), fit: x.fit }));
+    const consistency = evs.length ? hf.consistency : 0;
     const mp = c.palaces[c.soulIndex];
     out.push({ timeIndex: t, label: `${SHICHEN[t].replace('早子', '子')}時${k === 0 ? '（目前）' : k > 0 ? `（+${k}）` : `（${k}）`}`, ming: mp.stem + mp.branch, mingStars: mp.major.map((s) => s.name).join('') || '無主星', fiveElements: c.fiveElements, hourPillar: bz.pillars[3].gz, events: evs, consistency });
   }

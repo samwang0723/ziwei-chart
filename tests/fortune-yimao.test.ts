@@ -21,7 +21,7 @@ describe('壬水未月旺衰與喜忌層級', () => {
     expect(blob).toMatch(/臨官/);
     expect(blob).toMatch(/半合水|半會水/);
     expect(bz.strength.verdict).toBe('身弱');
-    expect(bz.strength.ratio).toBeGreaterThan(0.3);
+    expect(bz.strength.ratio).toBeGreaterThan(0.2);
     expect(bz.strength.ratio).toBeLessThan(0.4);
     expect(bz.yongshen.favorable).toEqual(expect.arrayContaining(['金', '水']));
     expect(bz.yongshen.unfavorable).toContain('木');
@@ -36,7 +36,9 @@ describe('壬水未月旺衰與喜忌層級', () => {
     expect(strong.dayMaster).toBe('甲');
     expect(strong.monthBranch).toBe('寅');
     expect(strong.strength.deLing).toBe(true);
-    expect(['身強', '中和偏強']).toContain(strong.strength.verdict);
+    // 甲木得寅令，但兩丙一午洩氣、寅午半合火：新版判在中和帶，不能判成身弱
+    expect(strong.strength.verdict).not.toBe('身弱');
+    expect(strong.strength.ratio).toBeGreaterThan(0.42);
     expect(bz.strength.verdict).toBe('身弱');
     expect(bz.strength.deLing).toBe(false);
   });

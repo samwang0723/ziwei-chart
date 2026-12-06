@@ -291,21 +291,39 @@ export function buildBazi(y: number, m: number, d: number, h: number, mi: number
   };
 }
 
-/** 日主強弱：天干各 1、地支藏干按本中餘氣 0.6/0.3/0.1（只有一藏干者 1.0），月支加倍（得令）。 */
+/**
+ * 日主強弱（明確分項，月令為先）：
+ *  得令 L：月支藏干（本氣/中氣/餘氣 0.6/0.3/0.1，兩藏干 0.7/0.3，單藏干 1）中印、比劫所占比例。
+ *  得地 D：日支 0.4、年支 0.3、時支 0.3，各支藏干中印、比劫所占比例的加權和（通根）。
+ *  得勢 S：年干、月干、時干中印、比劫的比例。
+ *  生扶比例 = 0.45·L + 0.30·D + 0.25·S。時柱最多只影響約 0.17，避免差一個時辰就翻盤。
+ *  判定：≥ 0.58 身強；0.50–0.58 中和偏強；0.42–0.50 中和偏弱；< 0.42 身弱。中和帶內喜忌只取方向、不滿扣。
+ */
+export const STRENGTH_W = { ling: 0.45, di: 0.3, shi: 0.25 } as const;
+export const STRENGTH_BAND = { strong: 0.58, mid: 0.5, weak: 0.42 } as const;
+const hiddenW = (n: number) => (n === 1 ? [1] : n === 2 ? [0.7, 0.3] : [0.6, 0.3, 0.1]);
+export function isWeakStrength(s: Pick<Strength, 'ratio'>) { return s.ratio < STRENGTH_BAND.mid; }
+export function inNeutralBand(s: Pick<Strength, 'ratio'>) { return s.ratio >= STRENGTH_BAND.weak && s.ratio < STRENGTH_BAND.strong; }
 export function calcStrength(pillars: Pillar[], dm: string): Strength {
   const detail: Strength['detail'] = [];
   pillars.forEach((p, i) => { if (i !== 2) detail.push({ el: STEM_ELEMENT[p.gan], weight: 1, group: groupOfElement(dm, STEM_ELEMENT[p.gan]) }); });
   pillars.forEach((p, i) => {
-    const ws = p.hidden.length === 1 ? [1] : p.hidden.length === 2 ? [0.7, 0.3] : [0.6, 0.3, 0.1];
+    const ws = hiddenW(p.hidden.length);
     const mult = i === 1 ? 2 : 1;
     p.hidden.forEach((s, k) => detail.push({ el: STEM_ELEMENT[s], weight: ws[k] * mult, group: groupOfElement(dm, STEM_ELEMENT[s]) }));
   });
   const total = detail.reduce((a, b) => a + b.weight, 0);
-  const support = detail.filter((x) => x.group === '比劫' || x.group === '印').reduce((a, b) => a + b.weight, 0);
-  const ratio = support / total;
+  const sup = (g: string) => g === '比劫' || g === '印';
+  const branchShare = (p: Pillar) => { const ws = hiddenW(p.hidden.length); return p.hidden.reduce((a, s, k) => a + (sup(groupOfElement(dm, STEM_ELEMENT[s])) ? ws[k] : 0), 0); };
+  const L = branchShare(pillars[1]);
+  const D = 0.4 * branchShare(pillars[2]) + 0.3 * branchShare(pillars[0]) + 0.3 * branchShare(pillars[3]);
+  const S = [pillars[0], pillars[1], pillars[3]].filter((p) => sup(groupOfElement(dm, STEM_ELEMENT[p.gan]))).length / 3;
+  const ratio = STRENGTH_W.ling * L + STRENGTH_W.di * D + STRENGTH_W.shi * S;
+  const support = detail.filter((x) => sup(x.group)).reduce((a, b) => a + b.weight, 0);
   const mg = groupOfElement(dm, BRANCH_ELEMENT[pillars[1].zhi]);
   const deLing = mg === '比劫' || mg === '印';
-  const verdict: Strength['verdict'] = ratio >= 0.55 ? '身強' : ratio >= 0.47 ? '中和偏強' : ratio >= 0.4 ? '中和偏弱' : '身弱';
+  const B = STRENGTH_BAND;
+  const verdict: Strength['verdict'] = ratio >= B.strong ? '身強' : ratio >= B.mid ? '中和偏強' : ratio >= B.weak ? '中和偏弱' : '身弱';
   const zhis = pillars.map((p) => p.zhi);
   const has = (z: string) => zhis.includes(z);
   const combos: string[] = [];
@@ -319,7 +337,8 @@ export function calcStrength(pillars: Pillar[], dm: string): Strength {
   const reasons = [
     `月令${pillars[1].zhi}屬${BRANCH_ELEMENT[pillars[1].zhi]}，對日主${dm}${STEM_ELEMENT[dm]}而言是「${mg}」，${deLing ? '得令' : '失令'}。`,
     `日支${pillars[2].zhi}為${changsheng(dm, pillars[2].zhi)}，年支${pillars[0].zhi}為${changsheng(dm, pillars[0].zhi)}${combos.length ? `；另見${combos.join('、')}` : ''}。`,
-    `全局生扶（印、比劫）力量約 ${support.toFixed(1)}，剋洩耗（官殺、食傷、財）約 ${(total - support).toFixed(1)}，生扶比例 ${(ratio * 100).toFixed(0)}%。`,
+    `得令 ${(L * 100).toFixed(0)}%（月令占 45%）、得地 ${(D * 100).toFixed(0)}%（日支、年支、時支通根，占 30%）、得勢 ${(S * 100).toFixed(0)}%（年月時干，占 25%），生扶比例 ${(ratio * 100).toFixed(0)}%。`,
+    `判定界線：58% 以上身強、42% 以下身弱，中間為中和${ratio >= B.weak && ratio < B.strong ? '；落在中和帶內，喜忌只取方向，不按滿分扣加' : ''}。`,
   ];
   return { score: support - (total - support), ratio, verdict, deLing, detail, reasons };
 }
@@ -359,7 +378,7 @@ export function calcYongshen(s: Strength, dm: string, pillars: Pillar[], lunarMo
   s.detail.forEach((d) => (by[d.group] += d.weight));
   const reasons: string[] = [];
   let useGroup: string; let fav: string[];
-  const weak = s.ratio < 0.47;
+  const weak = isWeakStrength(s);
   if (weak) {
     const heavy = ['官殺', '財', '食傷'].sort((a, b) => by[b] - by[a])[0];
     if (heavy === '官殺') { useGroup = '印'; fav = ['印', '比劫']; reasons.push(`日主偏弱，剋身的官殺最重（${by['官殺'].toFixed(1)}），取印星化官殺之力、轉而生身（殺印相生／官印相生），比劫為輔。`); }
@@ -375,7 +394,12 @@ export function calcYongshen(s: Strength, dm: string, pillars: Pillar[], lunarMo
   const unfav = all.filter((g) => !fav.includes(g));
   const favorable = fav.map((g) => elementOfGroup(dm, g));
   const unfavorable = unfav.map((g) => elementOfGroup(dm, g));
-  const { grades, tiaohou } = buildYongGrades(dm, favorable, unfavorable, lunarMonth);
+  const built = buildYongGrades(dm, favorable, unfavorable, lunarMonth);
+  const tiaohou = built.tiaohou;
+  // 中和帶：強弱只差一點，扶抑方向保留，但喜用降為次喜、忌降為輕忌，避免一個時辰之差讓喜忌整個顛倒
+  const neutral = inNeutralBand(s);
+  const grades = neutral ? built.grades.map((g) => (g.grade === '喜用' ? { ...g, grade: '次喜' as const, note: [g.note, '中和帶'].filter(Boolean).join('，') } : g.grade === '忌' ? { ...g, grade: '輕忌' as const, note: [g.note, '中和帶'].filter(Boolean).join('，') } : g)) : built.grades;
+  if (neutral) reasons.push('日主落在中和帶（生扶比例 42%–58%），扶抑喜忌只取方向：喜用降為次喜、忌降為輕忌。');
   reasons.push(`五行換算：扶抑喜 ${fav.map((g) => `${g}（${elementOfGroup(dm, g)}）`).join('、')}；忌 ${unfav.map((g) => `${g}（${elementOfGroup(dm, g)}）`).join('、')}。`);
   if (tiaohou.length) {
     reasons.push(`調候用神為${tiaohou.join('、')}。喜忌改採層級（喜用／次喜／閒／輕忌／忌）：${formatYongshenGrades(grades)}。調候所取的天干不按純忌滿扣。`);

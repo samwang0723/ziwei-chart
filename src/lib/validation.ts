@@ -208,3 +208,105 @@ export function pooledBazi(vs: FigureValidation[], nPerm = 1000, seed = 7): { n:
   }
   return { n: all.length, hit, pPerm: geP / nPerm, pRandom: geR / nPerm, nullPermMean: mean(ph), nullRandomMean: mean(rh) };
 }
+
+// ---------------------------------------------------------------------------
+// 事件層級驗證（修正後）：每件事用實際日期打分（年＋月＋日，依精度），定盤一致度與定盤頁共用 eventScore 的同一套函式。
+import { levelScores, combineLevels, eventFit, type LevelScores, type Triple, type Precision } from './eventScore';
+import { evaluateEvent as evalEv } from './rectify';
+const { Solar: S2 } = L as any;
+
+export interface EventValidation {
+  f: PublicFigure; n: number;
+  /** 依一致度排序的時辰 */
+  ranking: number[]; fits: number[]; best: number; second: number; gap: number; pBest: number;
+  trueHour: number | null; trueRank: number | null;
+  /** 各時辰的命中率（綜合／紫微／八字） */
+  hitAt: { combined: number; ziwei: number; bazi: number }[];
+  /** 真實（或預設）時辰的綜合分命中率與打亂基準 */
+  atHour: number; atHourHit: number; atHourPerm: number; atHourP: number;
+  bazi: { hit: number; perm: number; random: number; pPerm: number; pRandom: number; rows: { id: string; title: string; date: string; polarity: string; cat: CatKey; avg: number; hit: boolean }[] };
+  rowsAtHour: { id: string; title: string; date: string; polarity: string; cat: CatKey; s: Triple; fit: number }[];
+}
+
+function randomDates(y0: number, y1: number, k: number, r: () => number): string[] {
+  const a = S2.fromYmd(y0, 1, 1), days = S2.fromYmd(y1, 12, 31).subtract(a);
+  return Array.from({ length: k }, () => { const x = a.next(Math.floor(r() * days)); return `${x.getYear()}-${x.getMonth()}-${x.getDay()}`; });
+}
+
+export function validateEvents(f: PublicFigure, opts: { nPerm?: number; nRandom?: number; seed?: number; hour?: number } = {}): EventValidation {
+  const nPerm = opts.nPerm ?? 1000, nR = opts.nRandom ?? 36;
+  const r = rng(opts.seed ?? 20261206);
+  const evs = f.events, n = evs.length;
+  const cats = evs.map((e) => DOMAIN_CAT[e.domain]);
+  const dates = evs.map((e) => e.date.split('-').map(Number).join('-'));
+  const precs = evs.map((e) => e.precision as Precision);
+  const pol = evs.map((e) => e.polarity);
+  const charts = Array.from({ length: 12 }, (_, t) => chartsFor(f, t));
+  // lv[t][j]：第 t 時辰、第 j 個事件日期的各層分數（五類）
+  const lv: LevelScores[][][] = charts.map((h) => dates.map((d, j) => levelScores(h.zw, h.bz, d, precs[j])));
+  // act[t][i][j]：事件 i（類別）放在日期 j 時的引動分
+  const act = charts.map((h) => evs.map((e, i) => dates.map((d) => evalEv(h.zw, { id: e.id, date: d, category: e.appCategory }).score)));
+  const sc = (t: number, i: number, j: number) => combineLevels(lv[t][j], cats[i]);
+  const fitOf = (t: number, perm: number[]) => mean(evs.map((_, i) => eventFit(pol[i], sc(t, i, perm[i]).combined, act[t][i][perm[i]])));
+  const id = evs.map((_, i) => i);
+  const fits = charts.map((_, t) => fitOf(t, id));
+  const ranking = [...fits.keys()].sort((a, b) => fits[b] - fits[a]);
+  const best = ranking[0], second = ranking[1];
+  const hitAt = charts.map((_, t) => {
+    const h = (k: keyof Triple) => mean(evs.map((e, i) => (isHit(e, sc(t, i, i)[k]) ? 1 : 0)));
+    return { combined: h('combined'), ziwei: h('ziwei'), bazi: h('bazi') };
+  });
+  const atHour = opts.hour ?? f.publicHour ?? f.hourIndex;
+  const atHourHit = hitAt[atHour].combined;
+  // 八字側（12 時辰平均）
+  const bAvg = (i: number, j: number) => mean(charts.map((_, t) => sc(t, i, j).bazi));
+  const bRows = evs.map((e, i) => { const avg = bAvg(i, i); return { id: e.id, title: e.title, date: e.date, polarity: e.polarity, cat: cats[i], avg: +avg.toFixed(1), hit: isHit(e, avg) }; });
+  const bHit = mean(bRows.map((x) => (x.hit ? 1 : 0)));
+  // 隨機日期基準
+  const birthY = f.birth.year;
+  const endY = Math.min(2026, Math.max(...evs.map((e) => Number(e.date.slice(0, 4)))));
+  const rd = randomDates(birthY + 1, endY, nR, r);
+  const rlv = charts.map((h) => rd.map((d) => levelScores(h.zw, h.bz, d, 'day')));
+  let geBest = 0, geAt = 0, geBP = 0, geBR = 0; const permAt: number[] = [], permB: number[] = [], randB: number[] = [];
+  for (let k = 0; k < nPerm; k++) {
+    const p = shuffle(id, r);
+    const fs = charts.map((_, t) => fitOf(t, p)).sort((a, b) => b - a);
+    if (fs[0] >= fits[best]) geBest++;
+    const ha = mean(evs.map((e, i) => (isHit(e, sc(atHour, i, p[i]).combined) ? 1 : 0))); permAt.push(ha); if (ha >= atHourHit) geAt++;
+    const hb = mean(evs.map((e, i) => (isHit(e, bAvg(i, p[i])) ? 1 : 0))); permB.push(hb); if (hb >= bHit) geBP++;
+    const hr = mean(evs.map((e, i) => { const j = Math.floor(r() * nR); return isHit(e, mean(charts.map((_, t) => combineLevels(rlv[t][j], cats[i]).bazi))) ? 1 : 0; })); randB.push(hr); if (hr >= bHit) geBR++;
+  }
+  const th = f.publicHour;
+  return {
+    f, n, ranking, fits, best, second, gap: fits[best] - fits[second], pBest: geBest / nPerm,
+    trueHour: th, trueRank: th != null ? ranking.indexOf(th) + 1 : null,
+    hitAt, atHour, atHourHit, atHourPerm: mean(permAt), atHourP: geAt / nPerm,
+    bazi: { hit: bHit, perm: mean(permB), random: mean(randB), pPerm: geBP / nPerm, pRandom: geBR / nPerm, rows: bRows },
+    rowsAtHour: evs.map((e, i) => ({ id: e.id, title: e.title, date: e.date, polarity: e.polarity, cat: cats[i], s: sc(atHour, i, i), fit: eventFit(pol[i], sc(atHour, i, i).combined, act[atHour][i][i]) })),
+  };
+}
+
+/** 合併多人：命中率與置換檢定（每人各自打亂日期） */
+export function pooledEvents(vs: EventValidation[], key: 'bazi' | 'atHour', nPerm = 1000, seed = 7) {
+  // 用每人的打亂分佈近似：以常態近似合併（各人 perm 平均與實際命中數）
+  const obs = vs.reduce((a, v) => a + (key === 'bazi' ? v.bazi.hit : v.atHourHit) * v.n, 0);
+  const exp = vs.reduce((a, v) => a + (key === 'bazi' ? v.bazi.perm : v.atHourPerm) * v.n, 0);
+  const N = vs.reduce((a, v) => a + v.n, 0);
+  // 置換 p 值：Fisher 合併各人的單尾 p
+  const ps = vs.map((v) => Math.max(1 / nPerm, key === 'bazi' ? v.bazi.pPerm : v.atHourP));
+  const chi = -2 * ps.reduce((a, p) => a + Math.log(p), 0);
+  return { n: N, hit: obs / N, perm: exp / N, pFisher: chiSqSurvival(chi, 2 * ps.length), seed };
+}
+function chiSqSurvival(x: number, k: number): number {
+  // k 為偶數時的封閉解
+  let sum = 0, term = 1; const h = x / 2;
+  for (let i = 0; i < k / 2; i++) { if (i > 0) term *= h / i; sum += term; }
+  return Math.min(1, Math.exp(-h) * sum);
+}
+
+/** 測試組真實時辰名次的合併檢定：若定盤沒有鑑別力，名次是 1–12 均勻分布 */
+export function trueRankTest(ranks: number[], nSim = 20000, seed = 11): { meanRank: number; p: number; top3: number } {
+  const r = rng(seed); const obs = mean(ranks);
+  let ge = 0; for (let k = 0; k < nSim; k++) { const m = mean(ranks.map(() => 1 + Math.floor(r() * 12))); if (m <= obs) ge++; }
+  return { meanRank: obs, p: ge / nSim, top3: ranks.filter((x) => x <= 3).length };
+}

@@ -1,11 +1,12 @@
 /**
  * 內建「範例：公眾人物」命盤（唯讀）。生日、出生地、性別與大事件全部來自公開資料，每一筆附來源。
- * 三位的出生時辰都沒有公開，hourIndex 是依事件推定的結果（見 docs/validation-public-figures.md），
- * 不是公開資料；畫面上一律標「時辰未公開，依事件推定」。
+ * 三位的出生時辰都沒有公開。黃仁勳、賴清德的 hourIndex 是依事件推定（見 docs/validation-public-figures.md），
+ * 沈伯洋改用本人自述「命宮七殺、35 歲後破軍」唯一相符的寅時；畫面上標明推定依據，可切換 12 個時辰。
  * 這些命盤不寫進使用者的 localStorage 命盤清單。
  */
 import type { EventCategory, Gender, LifeEvent, Profile } from './input';
 import type { CatKey } from './fortune';
+import { HOLDOUT_FIGURES } from './holdoutFigures';
 
 export type EventDomain = '工作' | '財運' | '愛情婚姻' | '健康' | '家庭' | '名聲官非';
 export type Polarity = 'good' | 'bad';
@@ -41,6 +42,8 @@ export interface PublicFigure {
   clock?: [number, number];
   /** 依事件推定的時辰序號（0 子 … 11 亥），由驗證腳本算出後填入 */
   hourIndex: number;
+  /** 預設時辰的依據：events 依事件推定（預設）、clue 依本人線索、public 公開來源 */
+  hourBasis?: 'events' | 'clue' | 'public';
   /** 本人公開提過、可用來對照的命盤線索（不是時辰） */
   clues?: { text: string; source: string }[];
   notes?: string[];
@@ -68,7 +71,7 @@ export const PUBLIC_FIGURES: PublicFigure[] = [
   {
     id: 'pf-huang', name: '黃仁勳', role: 'NVIDIA 共同創辦人、執行長', gender: '男',
     birth: { year: 1963, month: 2, day: 17, place: '臺灣臺北' }, birthSources: [W_JH],
-    publicHour: null, hourIndex: 10,
+    publicHour: null, hourIndex: 9,
     notes: ['維基百科寫「Born February 17, 1963, Taipei」；部分中文資料寫生於臺南，英文維基寫幼年才搬到臺南，此處採臺北。'],
     events: [
       { id: 'jh-1973', date: '1973-07-01', precision: 'year', domain: '家庭', polarity: 'bad', appCategory: '出國', title: '9 歲被送往美國，誤入肯塔基州教養學校，常遭霸凌', sources: [W_JH] },
@@ -91,7 +94,7 @@ export const PUBLIC_FIGURES: PublicFigure[] = [
   {
     id: 'pf-shen', name: '沈伯洋', role: '立法委員、犯罪學者', gender: '男',
     birth: { year: 1982, month: 6, day: 7, place: '臺灣臺北市' }, birthSources: [W_SHEN],
-    publicHour: null, hourIndex: 9,
+    publicHour: null, hourIndex: 2, hourBasis: 'clue',
     clues: [{ text: '2019 年受訪時自述：「我命宮是七殺，三十五歲以後是破軍。」（沒有說出生時辰）。本站 12 個時辰中只有寅時是命宮七殺、身宮破軍，與這句話相符。', source: MIRROR_SHEN }],
     events: [
       { id: 'sh-1988', date: '1988-07-01', precision: 'year', domain: '家庭', polarity: 'bad', appCategory: '其他', title: '6 歲時父母離婚', sources: [W_SHEN] },
@@ -114,7 +117,7 @@ export const PUBLIC_FIGURES: PublicFigure[] = [
   {
     id: 'pf-lai', name: '賴清德', role: '中華民國總統', gender: '男',
     birth: { year: 1959, month: 10, day: 6, place: '臺灣臺北縣萬里鄉（今新北市萬里區）' }, birthSources: [W_LAI],
-    publicHour: null, hourIndex: 6,
+    publicHour: null, hourIndex: 10,
     notes: ['網路上有丑時、寅時、申時、辰時等推測，皆無本人或官方公開出處，這裡不採用。'],
     events: [
       { id: 'lai-1960', date: '1960-01-08', precision: 'day', domain: '家庭', polarity: 'bad', appCategory: '親人過世', title: '出生 95 天時，父親在礦坑一氧化碳中毒過世', sources: [W_LAI] },
@@ -139,13 +142,13 @@ export const PUBLIC_FIGURES: PublicFigure[] = [
 export const isPublicFigureId = (id: string) => id.startsWith('pf-');
 
 export function figureById(id: string): PublicFigure | undefined {
-  return PUBLIC_FIGURES.find((f) => f.id === id);
+  return PUBLIC_FIGURES.find((f) => f.id === id) ?? HOLDOUT_FIGURES.find((f) => f.id === id);
 }
 
 /** 轉成命盤用的 Profile（唯讀，不存 localStorage）。hour 可覆寫推定時辰。 */
 export function figureProfile(f: PublicFigure, hourIndex = f.hourIndex): Profile {
-  const clock = hourIndex === 0 ? [0, 30] : [hourIndex * 2, 0];
-  const events: LifeEvent[] = f.events.map((e) => ({ id: e.id, date: e.date.split('-').map(Number).join('-'), category: e.appCategory, note: e.precision === 'year' ? `${e.title}（只知年份，日期以 7 月 1 日代入）` : e.precision === 'month' ? `${e.title}（只知月份，以 15 日代入）` : e.title }));
+  const clock = f.clock && hourIndex === f.publicHour ? f.clock : hourIndex === 0 ? [0, 30] : [hourIndex * 2, 0];
+  const events: LifeEvent[] = f.events.map((e) => ({ id: e.id, date: e.date.split('-').map(Number).join('-'), category: e.appCategory, precision: e.precision, polarity: e.polarity, cat: DOMAIN_CAT[e.domain] as LifeEvent['cat'], note: e.precision === 'year' ? `${e.title}（只知年份，日期以 7 月 1 日代入）` : e.precision === 'month' ? `${e.title}（只知月份，以 15 日代入）` : e.title }));
   return {
     id: f.id, name: `範例：${f.name}`, gender: f.gender, calendar: 'solar',
     year: f.birth.year, month: f.birth.month, day: f.birth.day, hour: clock[0], minute: clock[1],

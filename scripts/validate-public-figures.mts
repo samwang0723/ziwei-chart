@@ -1,130 +1,121 @@
 /**
- * 產生 docs/validation-public-figures.md 與 src/kb/validationSummary.json。
- * 執行：npx tsx scripts/validate-public-figures.mts
- * 只量測、不調參；亂數種子固定，可重現。
+ * 由 docs/validation-runs/before.json 與 after.json 產生 docs/validation-public-figures.md 與 src/kb/validationSummary.json。
+ * 先跑：npx tsx scripts/validate-before.mts（只能在修改前的版本跑）、npx tsx scripts/validate-after.mts
+ * 再跑：npx tsx scripts/validate-public-figures.mts
  */
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { PUBLIC_FIGURES } from '../src/lib/publicFigures';
-import { validateFigure, pooledBazi, HOURS, type FigureValidation } from '../src/lib/validation';
-
-const N = 1000;
-const vs = PUBLIC_FIGURES.map((f) => validateFigure(f, { nPerm: N }));
-const pooled = pooledBazi(vs, N);
-const pct = (x: number) => `${Math.round(x * 100)}%`;
-const f1 = (x: number) => (x >= 0 ? '+' : '') + x.toFixed(1);
-const pol = (p: string) => (p === 'good' ? '好' : '壞');
-const verdict = (v: FigureValidation) => (v.pGap < 0.05 && v.pBest < 0.05 ? '明顯勝出' : v.pBest < 0.1 ? '略有傾向' : '分不出來（平）');
-
+import { HOLDOUT_FIGURES } from '../src/lib/holdoutFigures';
+import { trueRankTest } from '../src/lib/validation';
+const B = JSON.parse(readFileSync('docs/validation-runs/before.json', 'utf8'));
+const A = JSON.parse(readFileSync('docs/validation-runs/after.json', 'utf8'));
+const pct = (x: number | null) => (x == null ? '—' : `${Math.round(x * 100)}%`);
+const p2 = (x: number) => x.toFixed(2);
+const fisher = (ps: number[]) => { const chi = -2 * ps.reduce((a, p) => a + Math.log(Math.max(p, 0.001)), 0); let s = 0, t = 1; const h = chi / 2; for (let i = 0; i < ps.length; i++) { if (i) t *= h / i; s += t; } return Math.min(1, Math.exp(-h) * s); };
+const allF = [...PUBLIC_FIGURES, ...HOLDOUT_FIGURES];
+const fig = (id: string) => allF.find((f) => f.id === id)!;
+const beforeRanks = B.holdout.map((x: any) => x.trueRank as number);
+const beforeRankRect = B.holdout.map((x: any) => x.trueRankRectPage as number);
+const afterRanks = A.holdout.map((x: any) => x.trueRank as number);
+const trB = trueRankTest(beforeRanks), trBR = trueRankTest(beforeRankRect), trA = trueRankTest(afterRanks);
+const nH = A.holdout.reduce((a: number, x: any) => a + x.n, 0);
+const sumHit = (arr: any[], k: string) => arr.reduce((a, x) => a + x[k] * x.n, 0) / arr.reduce((a, x) => a + x.n, 0);
+const bHoldTrueComb = sumHit(B.holdout, 'trueCombinedHit');
 const L: string[] = [];
-L.push('# 算法驗證：公眾人物大事件');
-L.push('');
-L.push(`> 由 \`scripts/validate-public-figures.mts\` 產生，打亂次數 ${N}，亂數種子固定。這一輪只量測，沒有為了這些事件去調整算法。`);
-L.push('');
-L.push('## 結論');
-L.push('');
-L.push('- **時辰定盤沒有鑑別力。** 三位都有一個分數最高的時辰，但把事件年份打亂後，最高時辰也常常拿到一樣高的分數。p 值在 0.2–0.5 之間，代表這只是 12 選 1 的運氣，不能當作定盤結果。');
-L.push(`- **八字側命中率沒有贏過隨機。** 三人合計 ${pooled.n} 件事，命中 ${pct(pooled.hit)}；打亂年份的基準是 ${pct(pooled.nullPermMean)}，隨機年份的基準是 ${pct(pooled.nullRandomMean)}（p≈${pooled.pPerm.toFixed(2)}／${pooled.pRandom.toFixed(2)}）。`);
-L.push('- **沈伯洋自述的命盤線索，和事件定盤指向不同時辰。** 他 2019 年說「命宮是七殺，三十五歲以後是破軍」；12 個時辰裡只有寅時是命宮七殺、身宮破軍。事件定盤卻把寅時排在最後一名。');
-L.push('- 網站上顯示的時辰是事件定盤的最高分時辰，並標明「依事件推定」。依上面的結果，它不比其他時辰可信，使用者可以自己切換。');
-L.push('');
-L.push('## 方法');
-L.push('');
-L.push('- 每件事依日期換算成農曆年（與運勢頁「年運」相同；1–2 月初的事件可能落在前一年，例如 2024-01-13 屬癸卯年），再查該年對應類別的分數：工作→工作、財運→財運、愛情婚姻→愛情、健康→健康、家庭與名聲官非→總運。');
-L.push('- 好事分數高於 50、壞事分數低於 50，算命中。「有號差」是好事取（分數−50）、壞事取（50−分數）後的平均，越大越吻合。');
-L.push('- **(a) 時辰定盤：** 12 個時辰各排一張盤，用綜合分的有號差排名。再把事件年份在事件之間打亂 1000 次，每次都重新取 12 個時辰中的最高分，算出「最高分這麼高」的機率 p(最佳) 與「領先第二名這麼多」的機率 p(差距)。另外也列出站內「定盤」頁原本的四化／宮位計分（0–10 分）排名，作為第二種方法。');
-L.push('- **(b) 八字側：** 八字的年月日柱不受時辰影響，但本站的旺衰與喜忌會參考時柱，所以取 12 個時辰八字分的平均。基準一是把事件年份在事件之間打亂，基準二是從出生後到 2026 年隨機抽年份，各 1000 次。p 是基準命中率大於等於實際命中率的比例。');
-L.push('- 月層級：有月份或日期的事件，另外用推定時辰查該農曆月的分數，只當參考。');
-L.push('');
-L.push('## 總表');
-L.push('');
-L.push('| 人物 | 事件數 | 推定時辰（第二名） | 有號差領先 | z | p(最佳) | p(差距) | 判定 | 定盤頁方法第一名 | 八字命中 | 打亂基準 | 隨機基準 | p(打亂／隨機) |');
-L.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
-for (const v of vs) {
-  L.push(`| ${v.f.name} | ${v.f.events.length} | ${HOURS[v.best]}時（${HOURS[v.second]}時） | ${v.gap.toFixed(2)} | ${v.z.toFixed(2)} | ${v.pBest.toFixed(2)} | ${v.pGap.toFixed(2)} | ${verdict(v)} | ${HOURS[v.rectRanking[0]]}時 | ${pct(v.bazi.avgHit)} | ${pct(v.bazi.nullPermMean)} | ${pct(v.bazi.nullRandomMean)} | ${v.bazi.pPerm.toFixed(2)}／${v.bazi.pRandom.toFixed(2)} |`);
+const P = (s = '') => L.push(s);
+P('# 算法驗證：公眾人物大事件（第二版：修正前後＋測試組）');
+P();
+P(`> 由 \`scripts/validate-public-figures.mts\` 從 \`docs/validation-runs/\` 的 before.json、after.json 產生。打亂次數 ${A.nPerm}，亂數種子固定。第一版報告見 git 歷史（commit fbe0c99）。`);
+P();
+P('## 結論');
+P();
+P(`- **修正後仍是隨機水準。** 原本 3 人的八字命中率 ${pct(A.pooled.originalBazi.hit)}（打亂基準 ${pct(A.pooled.originalBazi.perm)}），測試組 8 人 ${nH} 件事 ${pct(A.pooled.holdoutBazi.hit)}（基準 ${pct(A.pooled.holdoutBazi.perm)}）。用測試組的真實時辰算綜合分，命中 ${pct(A.pooled.holdoutAtTrueHour.hit)}，基準 ${pct(A.pooled.holdoutAtTrueHour.perm)}。沒有一項贏過基準。`);
+P(`- **時辰定盤找不回真實時辰。** 測試組 8 人的真實時辰在 12 個時辰中平均排第 ${trA.meanRank.toFixed(1)} 名（亂猜的期望是 6.5 名），只有 ${trA.top3} 人進前三（p≈${p2(trA.p)}）。修正前是平均第 ${trB.meanRank.toFixed(1)} 名（p≈${p2(trB.p)}），定盤頁舊計分是第 ${trBR.meanRank.toFixed(1)} 名。`);
+P('- **修正改善了邏輯，但沒有改善準度。** 事件改用實際日期（流年＋流月＋流日、立春換年）之後，同一年內的事件會拿到不同分數，但方向大多沒對上：李小龍 1965 年 2 月長子出生 47 分、一週後父親過世 55 分，剛好相反；川普 2024 年 11 月勝選 48 分，比 5 月被判重罪（58）還低。身強身弱跨時辰的翻轉變少（12 張盤相鄰時辰的強弱方向翻轉，11 人合計由 18 次降為 12 次），定盤頁和驗證也共用一套計分。這些都是本來就該有的正確性，但命中率沒有因此超過隨機。');
+P('- 這一輪沒有為了這些人調整任何權重；測試組名單在修改算法之前就定稿並提交（commit ffde4b3），修改前的結果也先寫檔提交（before.json），修改完成後才打開來比較。');
+P();
+P('## 這一輪的四項修正');
+P();
+P('1. **事件看實際日期，不只看年。** 只知年份的事件看流年；知道月份加流月；知道日期再加流日，各層等權平均。紫微用該日所在的農曆年、農曆月；八字用該日的節氣年柱（立春換年）、月柱（交節換月）與當時的大運（`src/lib/eventScore.ts`、`fortune()` 的 `anchorDate`）。');
+P('2. **身強身弱分項明確、加中和帶。** 生扶比例＝得令（月支藏干）45%＋得地（日支 0.4、年支 0.3、時支 0.3 的通根）30%＋得勢（年月時干）25%。58% 以上身強、42% 以下身弱，中間是中和帶；中和帶內扶抑方向保留，但喜用降為次喜、忌降為輕忌，不再因一個時辰之差讓喜忌整個顛倒。Sam 的盤（癸亥 己未 壬子 甲辰）生扶比例 28%，仍是身弱，金水喜用、木輕忌（調候用甲）不變。');
+P('3. **定盤頁與驗證共用 `hourFit()`。** 每件事的吻合度＝一半看「引動」（應事宮是否被流年、大限、小限點到或四化入宮，原定盤頁規則），一半看「方向」（事件當時的運勢分，好事高、壞事低）。只知是變動的事件只看引動。');
+P('4. **沈伯洋預設寅時。** 依他本人說的「命宮七殺、35 歲後破軍」，12 個時辰只有寅時相符；仍可切換 12 個時辰。');
+P();
+P('## 方法');
+P();
+P('- 命中：好事分數高於 50、壞事低於 50。類別：工作→工作、財運→財運、愛情婚姻→愛情、健康→健康、家庭與名聲官非→總運。');
+P('- **八字命中率**取 12 個時辰八字分的平均（年月日柱與時辰無關，但旺衰會參考時柱）。基準一：把事件日期在同一人的事件之間打亂；基準二：從出生到最後一件事之間隨機抽日期。p 是基準命中率大於等於實際的比例。');
+P('- **時辰定盤**：12 個時辰各算一致度並排名；打亂事件日期重算，得到「最高分這麼高」的機率 p(最佳)。測試組另看真實時辰的名次；若定盤沒有鑑別力，名次會在 1–12 之間均勻分布。');
+P('- 修正前（BEFORE）沿用第一版方法：事件所在農曆年的年分數；定盤用綜合分的有號差，另列定盤頁舊計分（四化／宮位 0–10 分）。合併 p 值用 Fisher 法合併各人的打亂 p 值。');
+P('- 外國出生者用出生地標準時間（扣掉夏令時間），本站不做真太陽時換算。歐巴馬、賈伯斯換成真太陽時會從戌時落到酉時，報告以鐘錶時間的戌時為真實時辰。');
+P();
+P('## 原本 3 人（時辰未公開）');
+P();
+P('| 人物 | 事件 | 修正前：推定時辰 p(最佳) | 修正後：推定時辰 p(最佳) | 八字命中 前→後 | 打亂基準 前→後 | p(打亂) 前→後 |');
+P('|---|---|---|---|---|---|---|');
+B.original.forEach((b: any, i: number) => { const a = A.original[i]; P(`| ${a.name} | ${a.n} | ${b.best} ${p2(b.pBest)} | ${a.best} ${p2(a.pBest)} | ${pct(b.baziHit)}→${pct(a.baziHit)} | ${pct(b.baziPerm)}→${pct(a.baziPerm)} | ${p2(b.baziPPerm)}→${p2(a.baziPPerm)} |`); });
+P(`| 合計 | ${A.pooled.originalBazi.n} | | | ${pct(B.pooledOriginal.hit)}→${pct(A.pooled.originalBazi.hit)} | ${pct(B.pooledOriginal.nullPermMean)}→${pct(A.pooled.originalBazi.perm)} | ${p2(fisher(B.original.map((x: any) => x.baziPPerm)))}→${p2(A.pooled.originalBazi.pFisher)}（Fisher） |`);
+P();
+P('網站預設時辰：黃仁勳、賴清德改用修正後定盤的第一名（' + A.original[0].best + '時、' + A.original[2].best + '時），沈伯洋用本人線索的寅時。三位的 p(最佳) 都不顯著，預設時辰只是起點。');
+P();
+P('## 測試組 8 人（時辰有來源）');
+P();
+P('| 人物 | 事件 | 真實時辰 | 真實時辰名次 前→後（定盤頁舊計分） | 修正後第一名 | 綜合命中＠真實時辰 前→後 | 打亂基準 | p | 八字命中 前→後 | 八字基準 | p |');
+P('|---|---|---|---|---|---|---|---|---|---|---|');
+B.holdout.forEach((b: any, i: number) => { const a = A.holdout[i]; P(`| ${a.name} | ${a.n} | ${a.trueHour} | ${b.trueRank}→${a.trueRank}（${b.trueRankRectPage}） | ${a.best} | ${pct(b.trueCombinedHit)}→${pct(a.atHourHit)} | ${pct(a.atHourPerm)} | ${p2(a.atHourP)} | ${pct(b.baziHit)}→${pct(a.baziHit)} | ${pct(a.baziPerm)} | ${p2(a.baziPPerm)} |`); });
+P(`| 合計 | ${nH} | | 平均 ${trB.meanRank.toFixed(1)}→${trA.meanRank.toFixed(1)}（${trBR.meanRank.toFixed(1)}） | | ${pct(bHoldTrueComb)}→${pct(A.pooled.holdoutAtTrueHour.hit)} | ${pct(A.pooled.holdoutAtTrueHour.perm)} | ${p2(A.pooled.holdoutAtTrueHour.pFisher)} | ${pct(B.pooledHoldout.hit)}→${pct(A.pooled.holdoutBazi.hit)} | ${pct(A.pooled.holdoutBazi.perm)} | ${p2(A.pooled.holdoutBazi.pFisher)} |`);
+P();
+P(`真實時辰名次的合併檢定（名次越小越好，亂猜期望 6.5）：修正前 p≈${p2(trB.p)}、定盤頁舊計分 p≈${p2(trBR.p)}、修正後 p≈${p2(trA.p)}。`);
+P();
+P('### 拆解：修正後引擎＋舊的年層級方法');
+P();
+P('為了分開「引擎修正（旺衰）」和「方法修正（事件改看日期、新一致度）」的效果，也用修正後的引擎跑一次舊方法：');
+P();
+P('| 人物 | 年層級推定時辰 p(最佳) | 年層級八字命中 | p(打亂) | 真實時辰名次 |');
+P('|---|---|---|---|---|');
+[...A.original, ...A.holdout].forEach((a: any) => P(`| ${a.name} | ${a.yearMethod.best} ${p2(a.yearMethod.pBest)} | ${pct(a.yearMethod.baziHit)} | ${p2(a.yearMethod.baziPPerm)} | ${a.yearMethod.trueRank ?? '—'} |`));
+P(`| 測試組合計 | | ${pct(A.pooled.yearMethodHoldoutBazi.hit)}（基準 ${pct(A.pooled.yearMethodHoldoutBazi.nullPermMean)}） | ${p2(A.pooled.yearMethodHoldoutBazi.pPerm)} | |`);
+P();
+P('## 測試組名單與時辰來源');
+P();
+for (const f of HOLDOUT_FIGURES) {
+  P(`- **${f.name}**（${f.birth.year}-${f.birth.month}-${f.birth.day}，${f.birth.place}）：${f.hourNote} 來源：${(f.hourSources ?? []).map((u, i) => `[${i + 1}](${u})`).join('、')}`);
 }
-L.push(`| 合計 | ${pooled.n} | | | | | | | | ${pct(pooled.hit)} | ${pct(pooled.nullPermMean)} | ${pct(pooled.nullRandomMean)} | ${pooled.pPerm.toFixed(2)}／${pooled.pRandom.toFixed(2)} |`);
-L.push('');
-
-for (const v of vs) {
-  const f = v.f;
-  L.push(`## ${f.name}（${f.role}）`);
-  L.push('');
-  L.push(`- 出生：${f.birth.year}-${String(f.birth.month).padStart(2, '0')}-${String(f.birth.day).padStart(2, '0')}（國曆），${f.birth.place}，${f.gender}。來源：${f.birthSources.map((u) => `<${u}>`).join('、')}`);
-  L.push('- 出生時辰：沒有公開資料。');
-  for (const n of f.notes ?? []) L.push(`- 備註：${n}`);
-  for (const c of f.clues ?? []) L.push(`- 本人線索：${c.text} 來源：<${c.source}>`);
-  if (v.clueHours) L.push(`- 符合「命宮七殺、35 歲後破軍」的時辰：${v.clueHours.length ? v.clueHours.map((t) => HOURS[t] + '時').join('、') : '無'}；事件定盤中排名第 ${v.clueHours.length ? v.ranking.indexOf(v.clueHours[0]) + 1 : '-'} 名。`);
-  L.push('');
-  L.push('### 12 個時辰');
-  L.push('');
-  L.push('| 時辰 | 命宮 | 主星 | 綜合有號差 | 綜合命中 | 紫微命中 | 八字命中 | 定盤頁平均分 |');
-  L.push('| --- | --- | --- | --- | --- | --- | --- | --- |');
-  for (const t of v.ranking) {
-    const h = v.hours[t];
-    L.push(`| ${h.label}${t === v.best ? ' ★' : ''} | ${h.ming} | ${h.mingStars} | ${f1(h.margin.combined)} | ${pct(h.hit.combined)} | ${pct(h.hit.ziwei)} | ${pct(h.hit.bazi)} | ${h.rectify.toFixed(2)} |`);
+P();
+P('## 每件事的分數（修正後；測試組用真實時辰，原 3 人用表頭標示的時辰）');
+P();
+for (const a of [...A.original, ...A.holdout]) {
+  const f = fig(a.id);
+  P(`### ${a.name}（${a.atHour}時）`);
+  P();
+  P('| 日期 | 事件 | 好壞 | 類別 | 綜合 | 紫微 | 八字 | 吻合度 | 來源 |');
+  P('|---|---|---|---|---|---|---|---|---|');
+  for (const r of a.rows) {
+    const e = f.events.find((x) => x.id === r.id)!;
+    const d = e.precision === 'year' ? e.date.slice(0, 4) : e.precision === 'month' ? e.date.slice(0, 7) : e.date;
+    const ok = (r.polarity === 'good') === (r.s.combined > 50);
+    P(`| ${d} | ${r.title} | ${r.polarity === 'good' ? '好' : '壞'} | ${r.cat} | ${r.s.combined}${ok ? ' ✓' : ''} | ${r.s.ziwei} | ${r.s.bazi} | ${r.fit >= 0 ? '+' : ''}${r.fit} | ${e.sources.map((u, i) => `[${i + 1}](${u})`).join(' ')} |`);
   }
-  L.push('');
-  L.push(`### 事件（推定時辰 ${HOURS[v.best]}時的分數；八字欄為 12 時辰平均）`);
-  L.push('');
-  L.push('| 日期 | 農曆年 | 類別 | 好壞 | 事件 | 綜合 | 紫微 | 八字（範圍） | 八字命中 | 來源 |');
-  L.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
-  const hb = v.hours[v.best];
-  hb.rows.forEach((x, i) => {
-    const b = v.bazi.rows[i];
-    const d = x.e.precision === 'year' ? x.e.date.slice(0, 4) : x.e.precision === 'month' ? x.e.date.slice(0, 7) : x.e.date;
-    L.push(`| ${d} | ${x.year} | ${x.e.domain}→${x.cat} | ${pol(x.e.polarity)} | ${x.e.title} | ${x.s.combined}${(x.e.polarity === 'good') === (x.s.combined > 50) ? ' ✓' : ' ✗'} | ${x.s.ziwei} | ${b.avg}（${b.min}–${b.max}） | ${b.hit ? '✓' : '✗'} | ${x.e.sources.map((u, k) => `[${k + 1}](${u})`).join(' ')} |`);
-  });
-  L.push('');
-  L.push(`月層級（${v.bestMonth?.n} 件有月份的事件）：綜合命中 ${pct(v.bestMonth?.hit ?? 0)}。`);
-  L.push('');
+  P();
 }
-
-L.push('## 值得注意的命中與落空');
-L.push('');
-L.push('（由上表整理，數字可在表中核對。）');
-L.push('');
-const byId = (pid: string, eid: string) => { const v = vs.find((x) => x.f.id === pid)!; const i = v.f.events.findIndex((e) => e.id === eid); return { v, x: v.hours[v.best].rows[i], b: v.bazi.rows[i] }; };
-const say = (pid: string, eid: string, label: string, extra = '') => { const { x, b } = byId(pid, eid); return `${label}：綜合 ${x.s.combined}、紫微 ${x.s.ziwei}、八字 ${b.avg}${extra}`; };
-L.push('**命中**');
-L.push('');
-L.push(`- ${say('pf-huang', 'jh-2008', '黃仁勳 2008 GPU 瑕疵提列損失（財運）', '，三邊都判低。')}`);
-L.push(`- ${say('pf-huang', 'jh-2007', '黃仁勳 CUDA 發表（2007-02-16，仍屬丙戌年，工作）', '，八字給到接近滿分。')}`);
-L.push(`- ${say('pf-lai', 'lai-2010', '賴清德 2010 當選臺南市長（工作）')}；${say('pf-lai', 'lai-2014', '2014 連任')}。`);
-L.push(`- ${say('pf-lai', 'lai-1960', '賴清德 1960-01 父親過世（總運）', '。紫微判很低，八字反而判高，靠紫微才算命中。')}`);
-L.push('');
-L.push('**落空**');
-L.push('');
-L.push(`- 黃仁勳 AI 熱潮三年（財運）：${['jh-2023', 'jh-2024', 'jh-2025'].map((id) => { const { x, b } = byId('pf-huang', id); return `${x.year} 年綜合 ${x.s.combined}（紫微 ${x.s.ziwei}、八字 ${b.avg}）`; }).join('；')}。市值破兆的 2023 年綜合分反而低於 50，紫微財帛只有 ${byId('pf-huang', 'jh-2023').x.s.ziwei}。`);
-L.push(`- ${say('pf-lai', 'lai-2024', '賴清德當選總統（2024-01-13，屬癸卯年，工作）', '。三邊都低，是明顯落空。')}`);
-L.push(`- ${say('pf-lai', 'lai-2018', '賴清德 2018 九合一慘敗、請辭閣揆（工作）', '，紫微判很高（八字低於 50，算命中）。')}`);
-L.push(`- ${say('pf-shen', 'sh-2024b', '沈伯洋 2024 國會衝突腦震盪（健康）', '。八字健康分在 12 個時辰都將近 90。')}`);
-L.push(`- 沈伯洋 2024–2025 被制裁、收恐嚇信、遭立案偵查（總運）：八字 ${byId('pf-shen', 'sh-2024c').b.avg}、${byId('pf-shen', 'sh-2025a').b.avg}，都在 50 以上。`);
-L.push(`- ${say('pf-huang', 'jh-2022', '黃仁勳 2022 SEC 罰款（總運）')}。`);
-L.push('');
-L.push('## 待查的可能問題（這一輪沒有修）');
-L.push('');
-L.push('- **沈伯洋的八字側是反向的。** 15 件命中 3 件，比隨機還低（p≈0.99）。2024–2025 年制裁、恐嚇、立案偵查都落在八字總運 56–90 分。引擎把他判為中和偏弱到身弱（依時辰），喜土金，庚戌大運（2022–2031）因此整段加分。外部兩個網站對他的身強身弱也互相矛盾。午月辛金的旺衰與調候判斷值得檢查，但要用更多命例，不能只為這 15 件事改。');
-L.push('- **1–2 月初的事件算在前一個農曆年。** 這跟紫微流年與八字立春換年的定義一致，不是程式錯誤，但會讓選舉這類一月的事件落在前一年的分數上（賴清德 2024-01-13 當選總統 → 癸卯年工作分 34）。是否改用事件月份所屬的流月，或讓「年運」以立春切換，值得討論。');
-L.push('- **同一年的好壞事件無法用年分數區分。** 例如黃仁勳 2026 年 11 月辭職又復職、賴清德 2019 年初選落敗與年底選上副總統（同屬己亥年）。這是年層級驗證的先天限制。');
-L.push('- **站內定盤頁的計分和年分數方法，排出的第一名都不同。** 兩種方法各說各話，本身就是鑑別力不足的訊號。');
-L.push('');
-L.push('## 限制');
-L.push('');
-L.push('- 每人只有 15 件事，而且是公開報導挑得出來的大事，政治人物偏向選舉勝敗，有選擇偏差。');
-L.push('- 「好／壞」由本站依常識判定，例如被制裁對政治聲望未必全是壞事。');
-L.push('- 生日以維基百科為準；若戶籍登記與實際生日不同，所有結論都會受影響。');
-
+P('## 限制');
+P();
+P('- 每人只有 11–15 件事，好壞二分也很粗；即使算法真的有一點效果，這個樣本量也很難測出小幅差異。');
+P('- 事件挑的是公開資料裡的大事，政治人物、企業家的「好事」偏多，類別也集中在工作、名聲。');
+P('- 外國出生者沒有做真太陽時與時區換算；節氣交接時刻以東八區計算。');
+P('- 毛澤東的時辰出自族譜轉錄，可信度低於出生證明；孫中山出生日期另有十月十六日一說（國父年譜採初六）。');
+P('- 「方向」吻合度與「引動」各半是事先定下的，沒有測試別的比例，避免在同一批資料上挑最好看的。');
 writeFileSync('docs/validation-public-figures.md', L.join('\n') + '\n');
-const summary = {
-  generated: new Date().toISOString().slice(0, 10), nPerm: N,
-  people: vs.map((v) => ({
-    id: v.f.id, name: v.f.name, events: v.f.events.length,
-    best: HOURS[v.best], second: HOURS[v.second], gap: +v.gap.toFixed(2), z: +v.z.toFixed(2), pBest: v.pBest, pGap: v.pGap,
-    rectBest: HOURS[v.rectRanking[0]], bestCombinedHit: +v.hours[v.best].hit.combined.toFixed(2),
-    baziHit: +v.bazi.avgHit.toFixed(2), baziPerm: +v.bazi.nullPermMean.toFixed(2), baziRandom: +v.bazi.nullRandomMean.toFixed(2), pPerm: v.bazi.pPerm, pRandom: v.bazi.pRandom,
-    clueHours: v.clueHours?.map((t) => HOURS[t]), clueRank: v.clueHours?.length ? v.ranking.indexOf(v.clueHours[0]) + 1 : undefined,
-  })),
-  pooled: { n: pooled.n, hit: +pooled.hit.toFixed(2), perm: +pooled.nullPermMean.toFixed(2), random: +pooled.nullRandomMean.toFixed(2), pPerm: pooled.pPerm, pRandom: pooled.pRandom },
+const sum = {
+  generated: '2026-12-06', nPerm: A.nPerm,
+  original: A.original.map((a: any, i: number) => ({ id: a.id, name: a.name, n: a.n, bestBefore: B.original[i].best, best: a.best, pBest: a.pBest, baziBefore: B.original[i].baziHit, bazi: a.baziHit, baziPerm: a.baziPerm })),
+  holdout: A.holdout.map((a: any, i: number) => ({ id: a.id, name: a.name, n: a.n, trueHour: a.trueHour, rankBefore: B.holdout[i].trueRank, rank: a.trueRank, combBefore: B.holdout[i].trueCombinedHit, comb: a.atHourHit, combPerm: a.atHourPerm })),
+  pooled: {
+    originalBazi: { hitBefore: B.pooledOriginal.hit, hit: A.pooled.originalBazi.hit, perm: A.pooled.originalBazi.perm, p: A.pooled.originalBazi.pFisher },
+    holdoutBazi: { hitBefore: B.pooledHoldout.hit, hit: A.pooled.holdoutBazi.hit, perm: A.pooled.holdoutBazi.perm, p: A.pooled.holdoutBazi.pFisher, n: nH },
+    holdoutComb: { hitBefore: bHoldTrueComb, hit: A.pooled.holdoutAtTrueHour.hit, perm: A.pooled.holdoutAtTrueHour.perm, p: A.pooled.holdoutAtTrueHour.pFisher },
+    trueRank: { before: trB.meanRank, after: trA.meanRank, pBefore: trB.p, pAfter: trA.p, top3: trA.top3 },
+  },
 };
-writeFileSync('src/kb/validationSummary.json', JSON.stringify(summary, null, 2) + '\n');
-console.log(JSON.stringify(summary, null, 2));
+writeFileSync('src/kb/validationSummary.json', JSON.stringify(sum, null, 2) + '\n');
+console.log('ok');

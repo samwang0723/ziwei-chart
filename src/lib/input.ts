@@ -3,7 +3,15 @@ const { Solar, Lunar } = L as any;
 
 export type Gender = '男' | '女';
 export type EventCategory = '婚姻' | '戀愛' | '離婚' | '生子' | '搬家' | '購屋' | '升遷' | '創業' | '離職' | '考試' | '生病' | '手術' | '親人過世' | '意外' | '官司' | '財務進帳' | '財務破耗' | '出國' | '其他';
-export interface LifeEvent { id: string; date: string; category: EventCategory; note?: string; }
+export interface LifeEvent {
+  id: string; date: string; category: EventCategory; note?: string;
+  /** 日期精度：只知年份或月份時，只用到那一層運限 */
+  precision?: 'day' | 'month' | 'year';
+  /** 好事／壞事；未填則依類別（婚姻好、生病壞、搬家等為變動） */
+  polarity?: 'good' | 'bad';
+  /** 評分類別（總運、工作、財運、愛情、健康）；未填則依事件類別對應 */
+  cat?: '總運' | '工作' | '財運' | '愛情' | '健康';
+}
 export interface Profile {
   id: string;
   name: string;
@@ -45,7 +53,7 @@ export function normalizeBirth(p: Pick<Profile, 'calendar' | 'year' | 'month' | 
     y = s.getYear(); m = s.getMonth(); d = s.getDay();
   }
   const dt = new Date(y, m - 1, d);
-  if (!(y >= 1900 && y <= 2100) || dt.getMonth() !== m - 1 || dt.getDate() !== d) throw new Error('invalid date');
+  if (!(y >= 1800 && y <= 2100) || dt.getMonth() !== m - 1 || dt.getDate() !== d) throw new Error('invalid date');
   if (p.calendar === 'lunar') {
     const back = Solar.fromYmd(y, m, d).getLunar();
     if (back.getDay() !== p.day || Math.abs(back.getMonth()) !== p.month) throw new Error('invalid lunar date');

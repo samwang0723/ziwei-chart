@@ -22,7 +22,7 @@ export function analyzeBazi(b: BaZi, focus?: { dayunGz?: string; yearGz?: string
   out.push({ title: '月令與格局', paras: gj });
   // 強弱
   out.push({ title: '日主強弱', paras: [
-    { label: b.strength.verdict, tone: 'info', text: b.strength.reasons.join('\n') + '\n（演算法：天干每字 1 分；地支藏干依本氣、中氣、餘氣 0.6/0.3/0.1 計，單藏干者 1；月支加倍以反映得令。）', cites: ditianMisc('衰旺', '通神論·衰旺') },
+    { label: b.strength.verdict, tone: 'info', text: b.strength.reasons.join('\n') + '\n（演算法：得令〔月支藏干〕45%、得地〔日支 0.4、年支 0.3、時支 0.3 的通根〕30%、得勢〔年月時干〕25%；藏干依本氣、中氣、餘氣 0.6/0.3/0.1 計，單藏干者 1。58% 以上身強、42% 以下身弱，中間為中和。）', cites: ditianMisc('衰旺', '通神論·衰旺') },
   ] });
   // 用神
   const ys: Para[] = [{ label: `取用：${b.yongshen.useGroup}`, tone: 'info', text: b.yongshen.reasons.join('\n') }];

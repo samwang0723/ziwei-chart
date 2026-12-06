@@ -35,9 +35,9 @@ export function RectifyView({ p, update, readOnly = false }: { p: Profile; updat
         <div class="cand-h"><b>{c.label}</b><span class="score">{c.consistency}%</span></div>
         <div class="cand-meta">命宮{c.ming}（{c.mingStars}）・{c.fiveElements}・時柱{c.hourPillar}</div>
         <div class="meter"><div style={{ width: `${c.consistency}%` }} /></div>
-        {c.events.map((ev) => { const e = p.events.find((x) => x.id === ev.eventId)!; return <div key={ev.eventId} class="cand-ev"><div><b>{e.date.slice(0, 4)} {e.category}</b> <span class="evs">{ev.score}/10</span></div><div class="small">流年{ev.yearly}；大限{ev.decadal}</div><div class="small">{ev.notes.join('；') || '應事宮未被運限引動'}</div></div>; })}
+        {c.events.map((ev) => { const e = p.events.find((x) => x.id === ev.eventId)!; return <div key={ev.eventId} class="cand-ev"><div><b>{e.date.slice(0, 4)} {e.category}</b> <span class="evs">引動 {ev.score}/10・運勢 {ev.fortune}</span></div><div class="small">流年{ev.yearly}；大限{ev.decadal}</div><div class="small">{ev.notes.join('；') || '應事宮未被運限引動'}</div></div>; })}
       </div>)}</div>
-      <p class="note">計分方式：事件年份的流年命宮、大限命宮、小限是否落在「應事宮」（例：婚姻→夫妻宮、生病→疾厄宮），以及流年／大限四化、流羊陀、流鸞喜、流馬是否引動應事宮。一致度最高者以框線標示，但仍建議搭配個性、外貌與六親狀況綜合判斷。</p>
+      <p class="note">計分方式（與驗證報告同一套）：每件事各看兩半。一半是「引動」：事件那年的流年命宮、大限命宮、小限是否落在應事宮（例：婚姻→夫妻宮、生病→疾厄宮），流年／大限四化、流羊陀、流鸞喜、流馬是否引動應事宮。另一半是「方向」：用事件的實際日期算當時的運勢分（只知年份看流年，知道月份加流月，知道日期再加流日；八字以立春換年、交節換月），好事分數高、壞事分數低才算吻合。搬家、創業這類只算變動的事件只看引動。一致度最高者以框線標示。實測這套方法分辨時辰的能力有限（見說明頁「算法驗證」），仍建議搭配個性、外貌與六親狀況綜合判斷。</p>
     </div>}
   </div>;
 }

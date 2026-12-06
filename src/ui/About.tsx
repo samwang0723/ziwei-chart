@@ -3,6 +3,7 @@ import { JI_MODEL_DOC } from '../kb/sihuaJi';
 import { GLOSSARY } from '../kb/plainText';
 import VS from '../kb/validationSummary.json';
 import { VALIDATION_DOC } from './PublicFigurePanel';
+const pc = (x: number) => `${Math.round(x * 100)}%`;
 export function About() {
   return <div class="about card">
     <h3>關於本站</h3>
@@ -28,17 +29,20 @@ export function About() {
       <li>個人資料裡的職業、婚姻狀態與有沒有子女都是選填，只影響白話用詞（例如上班族談主管考核、創業談現金流；已婚談夫妻相處，不再寫找對象；有子女談親子，沒有則偏向晚輩或學生），不會改評分。不填就維持中性寫法。</li>
     </ol>
     <h4 id="validation">算法驗證</h4>
-    <p>用三位公眾人物（黃仁勳、沈伯洋、賴清德）的公開生日和各 15 件有日期、有來源的大事，檢查事件那一年的類別分數方向對不對：好事高於 50、壞事低於 50 算命中。三位的出生時辰都沒有公開，所以 12 個時辰都排過，再用打亂年份 {VS.nPerm} 次的方式，看結果是不是只靠運氣。這一輪只量測，沒有為了這些事件調整算法。三張盤可以從上方命盤選單的「範例：公眾人物」打開。</p>
-    <table class="valid-table"><thead><tr><th>人物</th><th>推定時辰</th><th>p(最佳)</th><th>八字命中</th><th>隨機基準</th></tr></thead>
-      <tbody>{VS.people.map((x) => <tr key={x.id}><td>{x.name}</td><td>{x.best}時</td><td>{x.pBest.toFixed(2)}</td><td>{Math.round(x.baziHit * 100)}%</td><td>{Math.round(x.baziRandom * 100)}%</td></tr>)}
-        <tr><td>合計 {VS.pooled.n} 件</td><td></td><td></td><td>{Math.round(VS.pooled.hit * 100)}%</td><td>{Math.round(VS.pooled.random * 100)}%</td></tr></tbody></table>
+    <p>用公眾人物的公開生日和有日期、有來源的大事，檢查事件當時的類別分數方向對不對：好事高於 50、壞事低於 50 算命中。分兩組：原本 3 位（黃仁勳、沈伯洋、賴清德，時辰未公開），以及 8 位出生時辰有可靠來源的測試組（孫中山、蔣中正、毛澤東、李小龍、歐巴馬、川普、賈伯斯、查爾斯三世）。測試組在修改算法前就定稿，修改時沒有看它的結果，也沒有為了任何人調權重。兩組都可以從命盤選單的「範例」打開。</p>
+    <table class="valid-table"><thead><tr><th>項目</th><th>修正前</th><th>修正後</th><th>隨機基準</th></tr></thead>
+      <tbody>
+        <tr><td>原 3 人八字命中（{VS.original.reduce((a, x) => a + x.n, 0)} 件）</td><td>{pc(VS.pooled.originalBazi.hitBefore)}</td><td>{pc(VS.pooled.originalBazi.hit)}</td><td>{pc(VS.pooled.originalBazi.perm)}</td></tr>
+        <tr><td>測試組八字命中（{VS.pooled.holdoutBazi.n} 件）</td><td>{pc(VS.pooled.holdoutBazi.hitBefore)}</td><td>{pc(VS.pooled.holdoutBazi.hit)}</td><td>{pc(VS.pooled.holdoutBazi.perm)}</td></tr>
+        <tr><td>測試組綜合分命中（真實時辰）</td><td>{pc(VS.pooled.holdoutComb.hitBefore)}</td><td>{pc(VS.pooled.holdoutComb.hit)}</td><td>{pc(VS.pooled.holdoutComb.perm)}</td></tr>
+        <tr><td>真實時辰平均名次（12 選 1，亂猜 6.5）</td><td>{VS.pooled.trueRank.before.toFixed(1)}</td><td>{VS.pooled.trueRank.after.toFixed(1)}</td><td>6.5</td></tr>
+      </tbody></table>
     <ul>
-      <li><b>時辰定盤分不出來。</b>每個人都有一個最高分的時辰，但打亂事件年份後，最高分時辰也常拿到一樣高的分數（p 約 0.2–0.5），所以推定時辰只能當參考。</li>
-      <li><b>八字側沒有贏過隨機。</b>三人合計命中 {Math.round(VS.pooled.hit * 100)}%，隨機年份基準是 {Math.round(VS.pooled.random * 100)}%。</li>
-      <li><b>沈伯洋自述「命宮是七殺，三十五歲以後是破軍」</b>，12 個時辰中只有寅時符合；事件定盤卻把寅時排在最後。</li>
-      <li>命中與落空的細節、待查的可能問題（例如一月的選舉算在前一個農曆年、沈伯洋的八字側方向相反）都寫在報告裡。</li>
+      <li><b>結論：仍是隨機水準。</b>修正前後都沒有贏過把事件日期打亂的基準；事件定盤也找不回測試組的真實時辰（8 人只有 {VS.pooled.trueRank.top3} 人排進前三）。</li>
+      <li><b>這一輪修了四件邏輯問題：</b>事件改用實際日期打分（流年＋流月＋流日，八字立春換年、交節換月）；身強身弱改成得令 45%、得地 30%、得勢 25%，並在 42%–58% 設中和帶；定盤頁與驗證共用同一套一致度；沈伯洋預設寅時（本人說過「命宮七殺、35 歲後破軍」）。這些讓計算更合理，但沒有讓命中率變高。</li>
+      <li>所以運勢分數與定盤結果請當作參考與自我觀察的起點，不要當成預測。</li>
     </ul>
-    <p><a href={VALIDATION_DOC} target="_blank" rel="noopener">完整驗證報告（含每件事的分數與來源）</a></p>
+    <p><a href={VALIDATION_DOC} target="_blank" rel="noopener">完整驗證報告（修正前後、每件事的分數與來源）</a></p>
     <h4>八字命宮流派</h4>
     <p>八字頁與「細盤」可切換命宮算法，選擇會記在本機。預設為多數軟體使用的<b>節氣月</b>（立春寅、小暑未……），範例盤 1983-07-23 08:30 得<b>戊午</b>。另一選項依《三命通會》《五行精紀》《命理探源》，以<b>中氣／太陽過宮</b>定月（大寒後正月寅、夏至後六月未、大暑後七月申）：同一命造上午尚未交大暑，中氣月仍是未，命宮同樣是戊午；當日 18:04 交大暑之後，中氣命宮改為丁巳，而節氣月要到立秋才換，此時仍是戊午。身宮、胎元、胎息始終依節氣月，範例為甲子、庚戌、丁丑。萬象有序顯示丁巳，公開資料看不到它的算法；若把「大暑當天」整日都算已過中氣，午後的丁巳可以出現，但這不是有出處的第三套公式，本站不另做選項。</p>
     <h4>同一命盤、不同觀點</h4>

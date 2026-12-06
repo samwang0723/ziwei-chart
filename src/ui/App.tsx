@@ -7,6 +7,7 @@ import { buildBazi } from '../lib/bazi';
 import { loadProfiles, saveProfiles, loadCurrent, saveCurrent, exportJSON, importJSON, DEMO } from './store';
 import { PUBLIC_FIGURES, figureById, figureProfile, isPublicFigureId } from '../lib/publicFigures';
 import { PublicFigurePanel } from './PublicFigurePanel';
+import { HOLDOUT_FIGURES } from '../lib/holdoutFigures';
 import type { Sel, Layers } from './ChartView';
 import { ProfileForm } from './ProfileForm';
 import { lifeOf } from '../lib/life';
@@ -80,6 +81,7 @@ const update = (np: Profile) => { if (isPublicFigureId(np.id)) return; setProfil
       <select class="psel" value={p.id} onChange={(e: any) => setCur(e.target.value)}>
         <optgroup label="我的命盤">{profiles.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>
         <optgroup label="範例：公眾人物">{PUBLIC_FIGURES.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</optgroup>
+        <optgroup label="範例：測試組（時辰有來源）">{HOLDOUT_FIGURES.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</optgroup>
       </select>
       {!fig && <IconBtn label="編輯命盤" onClick={() => setEditing(p)}><IconEdit /></IconBtn>}
       <IconBtn label="新增命盤" onClick={() => setEditing('new')}><IconPlus /></IconBtn>
