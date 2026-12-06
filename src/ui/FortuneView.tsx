@@ -51,6 +51,16 @@ function DateStrip({ base, setBase }: { base: string; setBase: (s: string) => vo
   </div>;
 }
 
+/** 吉凶雙軸：吉量（機會、成就）與凶量（壓力、耗損）分開看；兩者都高時標「高承重／高波動」 */
+function LoadCard({ r, unit }: { r: FortuneResult; unit: string }) {
+  const l = r.load; if (!l) return null;
+  const lv = (v: number, q: number) => (Number.isFinite(q) && v >= q ? '偏強' : '一般');
+  return <div class={`loadcard${l.kind ? ` k-${l.kind === '高承重' ? 'bear' : 'wave'}` : ''}`}>
+    <div class="ld-h">{l.kind && <span class="ld-badge">{l.kind}</span>}<span class="ld-axes">吉凶雙軸：吉（機會、成就）<b>{lv(l.g, l.gq)}</b>・凶（壓力、耗損）<b>{lv(l.x, l.xq)}</b></span></div>
+    {l.kind && <p class="ld-t">{unit}{l.text!.replace(/^高承重：|^高波動：/, '屬於' + l.kind + '：')}</p>}
+  </div>;
+}
+
 function ScoreBits({ r }: { r: CatResult }) {
   return <span class="cc-scores">
     <span class="cc-r">{r.rating}・{r.score}</span>
@@ -209,6 +219,7 @@ function YearPanel({ c, bz, date, onEnter, onJumpMonth, life }: { c: ZChart; bz:
     </div>
     <div class="fhead"><h3>{y}年（農曆 {r.range}）</h3><span>{r.zwLabel}　{r.bzLabel}</span></div>
     <div class="donuts nine">{cats.map((x) => <div class="donut-wrap" key={x.key}><Donut value={x.score} label={x.key} sub={x.rating} size={68} /></div>)}</div>
+    <LoadCard r={r} unit="這一年" />
     <button class="enter" onClick={() => onEnter({ year: y })}>進入流年盤 <IconChevronRight size={16} /></button>
     <p class="dom">{dominantText(r)}</p>
     <ScorePeriodSection
@@ -268,8 +279,9 @@ function DecadePanel({ c, bz, onEnter, onJumpYear, life }: { c: ZChart; bz: BaZi
     </>}
     <div class="fhead"><h3>{r.title}</h3><span>{r.zwLabel}</span><span>{r.bzLabel}</span></div>
     <Donuts r={r} />
+    <LoadCard r={r} unit="這段期間" />
     {mode !== 'dayun' && <button class="enter" onClick={() => onEnter({ decade: dalims[di].index })}>進入大限盤 <IconChevronRight size={16} /></button>}
-    <div class="catcard"><div class="cc-h"><span class="cc-t">這段總結</span></div><p class="cc-s">{dominantText(r)}分數由 {span.y0}–{span.y1} 的大限結構（六成）與各年平均（四成）合成：{r.cats.map((x) => `${x.key}${x.rating} ${x.score}`).join('、')}。{r.bestYear && r.worstYear && r.bestYear.year !== r.worstYear.year ? `這段期間較旺的是 ${r.bestYear.year} 年（總運 ${r.bestYear.score}），較弱的是 ${r.worstYear.year} 年（總運 ${r.worstYear.score}）。` : ''}</p></div>
+    <div class="catcard"><div class="cc-h"><span class="cc-t">這段總結</span></div><p class="cc-s">{dominantText(r)}分數由 {span.y0}–{span.y1} 的大限結構與各年平均（各占一半）合成：{r.cats.map((x) => `${x.key}${x.rating} ${x.score}`).join('、')}。{r.bestYear && r.worstYear && r.bestYear.year !== r.worstYear.year ? `這段期間較旺的是 ${r.bestYear.year} 年（總運 ${r.bestYear.score}），較弱的是 ${r.worstYear.year} 年（總運 ${r.worstYear.score}）。` : ''}</p></div>
     {r.yearResults && r.years && r.yearResults.length > 0 && <ScorePeriodSection
       uid={`dec-${span.y0}-${span.y1}`}
       unit="year"

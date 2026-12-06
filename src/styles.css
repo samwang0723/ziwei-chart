@@ -423,3 +423,11 @@ header.top .icon-btn:hover,header.top .icon-btn:focus-visible{background:rgba(25
 
 .mdoc-hide{display:none}
 @media print{.mdoc-years{display:block!important}.mdoc section{break-inside:auto}}
+
+.loadcard{margin:10px 0;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px}
+.loadcard .ld-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.loadcard .ld-axes{color:var(--mute)}.loadcard .ld-axes b{color:#333;font-weight:600;margin:0 2px}
+.ld-badge{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:13px;color:#fff;background:#b7791f}
+.loadcard.k-bear{border-color:#e7c27d;background:#fffaf0}.loadcard.k-wave .ld-badge{background:#9b2c2c}.loadcard.k-wave{border-color:#e9b4b4;background:#fff7f7}
+.loadcard .ld-t{margin:6px 0 0;line-height:1.7}
+.mdoc-load{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:12px;color:#fff;background:#b7791f;vertical-align:middle}.mdoc-load.wave{background:#9b2c2c}
+.mdoc-dech .mdoc-load{margin-left:4px;color:#fff;font-size:12px}

@@ -14,7 +14,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { normalizeBirth } from '../src/lib/input';
 import { buildZiwei } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
-import { fortune, fortuneSpan, ziweiDecades, TOTAL_DRAG, TOTAL_X_CATS } from '../src/lib/fortune';
+import { fortune, fortuneSpan, ziweiDecades, TOTAL_DRAG, TOTAL_X_CATS, dragTerm } from '../src/lib/fortune';
+import { SR } from '../src/lib/stackRoute';
 import { syntheticBirths, ALL_CATS } from './audit-scoring-lib';
 
 export const SEED = 20261207, N = Number(process.env.N || 480);
@@ -39,7 +40,7 @@ if (process.env.MERGE) {
     const sdPre = stats[`${lv}|總運pre|ziwei`][1];
     const adj = rs.map((r) => {
       let minS = 0;
-      for (const c of TOTAL_X_CATS) { const [m, s] = stats[`${lv}|${c}|ziwei`]; minS = Math.min(minS, (r.v[c] - m) / s); }
+      for (const c of TOTAL_X_CATS) { const [m, s] = stats[`${lv}|${c}|ziwei`]; minS = Math.min(minS, dragTerm(c, (r.v[c] - m) / s, r.v[`${c}#p`], r.v[`${c}#n`])); }
       const a = r.v['總運'] + TOTAL_DRAG * sdPre * minS;
       r.v['總運adj'] = a;
       return a;
@@ -60,11 +61,20 @@ if (process.env.MERGE) {
   for (let k = 30; k <= 300; k += 2) { const d = displays(k / 100); const err = (q(d, 0.1) - 25) ** 2 + (q(d, 0.9) - 80) ** 2; if (err < best.err) best = { k: k / 100, err }; }
   const d = displays(best.k);
   console.log('kappa', best.k, 'P5/10/25/50/75/90/95', [0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95].map((p) => q(d, p).toFixed(1)).join(' '));
-  writeFileSync('src/kb/scoreScale.json', JSON.stringify({ version: 6, seed: SEED, charts: N, generator: 'scripts/gen-score-scale.mts', samples: counts, kappa: best.k, stats }));
+  // 吉凶雙軸門檻：各層級吉量、凶量的第 70 百分位（stackRoute.json axes.quantile）
+  const load: Record<string, { g: number; x: number }> = {};
+  for (const lv of LEVELS) {
+    const rs = recs.filter((r) => r.lv === lv);
+    const g = rs.map((r) => r.v._G).sort((a, b) => a - b), x = rs.map((r) => r.v._X).sort((a, b) => a - b);
+    load[lv] = { g: +q(g, SR.axes.quantile).toFixed(3), x: +q(x, SR.axes.quantile).toFixed(3) };
+    const both = rs.filter((r) => r.v._G >= load[lv].g && r.v._X >= load[lv].x).length;
+    console.log('load', lv, load[lv], 'both-high share', (both / rs.length).toFixed(3));
+  }
+  writeFileSync('src/kb/scoreScale.json', JSON.stringify({ version: 7, seed: SEED, charts: N, generator: 'scripts/gen-score-scale.mts', samples: counts, kappa: best.k, stats, load }));
 } else {
   const births = syntheticBirths(N, SEED);
   const out: Rec[] = [];
-  const put = (lv: string, r: any) => { const v: Rec['v'] = {}; for (const c of r.cats) v[c.key] = +c.ziwei.raw.toFixed(3); out.push({ lv, v }); };
+  const put = (lv: string, r: any) => { const v: Rec['v'] = {}; for (const c of r.cats) { v[c.key] = +c.ziwei.raw.toFixed(3); v[`${c.key}#p`] = +c.ziwei.pos.toFixed(3); v[`${c.key}#n`] = +c.ziwei.neg.toFixed(3); } v._G = r.load?.g ?? 0; v._X = r.load?.x ?? 0; out.push({ lv, v }); };
   const t0 = Date.now();
   births.forEach((B, idx) => {
     if (idx % SHARDS !== SHARD) return;

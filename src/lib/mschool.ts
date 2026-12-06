@@ -15,7 +15,7 @@ import { fortune, ziweiDecades, palaceBaseItems, MAIN_CATS, type CatKey } from '
 import { laiyinIndex, stemFly } from './feixing';
 
 export interface MDocYear { year: number; age: number; text: string; key?: boolean; score: number; }
-export interface MDocDecade { no: number; gz: string; range: string; title: string; summary: string; score: number; years: MDocYear[]; }
+export interface MDocDecade { no: number; gz: string; range: string; title: string; summary: string; score: number; years: MDocYear[]; /** 高承重／高波動 */ load?: string; }
 export interface MDocTurn { range: string; dalim: string; nature: string; stars: number; text: string; }
 export interface MDoc {
   lead: string[];
@@ -271,7 +271,8 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
       if (yJi.at === fm || yJi.at === opposite(fm)) parts.push(pick(['忌沖到太歲，節奏容易被打亂', '流年忌直接碰到命宮，心情起伏較大'], seed));
       const bad = tot < 50 || key;
       const tip = advice(key ? nat(yJi.at) : tot < 50 ? (worst ? catPalace(worst.key) : nat(yJi.at)) : nat(yLu.at), st, bad, seed);
-      const tone = key && tot >= 55 ? pick(['大方向順，但有一件事要穩住', '整體不差，重點在守住一處'], seed) : tot >= 70 ? pick(['順勢之年', '可以放手去做的一年'], seed) : tot <= 35 ? pick(['宜守之年', '凡事放慢的一年'], seed) : '';
+      const ld = r.load?.kind;
+      const tone = ld && !key ? (ld === '高承重' ? pick(['高承重之年（收穫大、擔子也重）', '責任與回報都加重的一年'], seed) : pick(['高波動之年', '起伏大、要穩住節奏的一年'], seed)) : key && tot >= 55 ? pick(['大方向順，但有一件事要穩住', '整體不差，重點在守住一處'], seed) : tot >= 70 ? pick(['順勢之年', '可以放手去做的一年'], seed) : tot <= 35 ? pick(['宜守之年', '凡事放慢的一年'], seed) : '';
       years.push({ year: y, age, score: tot, key, same: sameAsDec, text: `${tone ? tone + '：' : ''}${parts.join('；')}。${tip}。` });
     }
     // 本限最重要年份：疊忌年中分數最低的一年
@@ -279,11 +280,12 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
     // 優先：流年天干與大限宮干相同（四化整組重疊，雙忌最重）；其次疊忌年中分數最低者
     if (keys.length) { const m = keys.slice().sort((a, b) => Number(b.same) - Number(a.same) || a.score - b.score)[0]; m.text = `本限最重要年份！${m.text}`; }
     for (const x of years) { x.key = !!keys.length && x.text.startsWith('本限最重要年份'); delete (x as any).same; }
-    const dr = fortune(c, bz, 'decade', { decadeIndex: d.index }, ['總運']).cats[0].score;
+    const dres = fortune(c, bz, 'decade', { decadeIndex: d.index }, ['總運']);
+    const dr = dres.cats[0].score; const dLoad = dres.load?.kind;
     const st0 = stageOf(Math.round((d.ages[0] + d.ages[1]) / 2));
     const theme = { kid: '打基礎、養習慣', school: '求學打底', teen: '升學與青春期', college: '求學與探索方向', young: '職場起步與成家', mid: '事業衝刺與累積', senior: '收成與傳承', old: '頤養天年' }[st0];
-    const sum = `大限四化：${dFly.map((x) => `${x.star}${x.hua}`).join('、')}。限命在原局${dp.name}（${starTxt(dp)}），${dLu.star}祿入${P[dLu.at].name}、${dJi.star}忌入${P[dJi.at].name}${dJi.at === c.soulIndex ? '（忌入本命）' : dJi.at === opposite(c.soulIndex) ? '（忌沖本命）' : ''}。這十年重點在${theme}，${topic(P[dLu.at].name, st0)}是助力，${topic(P[dJi.at].name, st0)}是功課。`;
-    decades.push({ no: di + 1, gz: d.gz, range: `${d.startYear}–${d.endYear}（${d.ages[0]}–${d.ages[1]}歲）`, title: `第${NUM[di]}大限：${d.gz}`, summary: sum, score: dr, years });
+    const sum = `大限四化：${dFly.map((x) => `${x.star}${x.hua}`).join('、')}。限命在原局${dp.name}（${starTxt(dp)}），${dLu.star}祿入${P[dLu.at].name}、${dJi.star}忌入${P[dJi.at].name}${dJi.at === c.soulIndex ? '（忌入本命）' : dJi.at === opposite(c.soulIndex) ? '（忌沖本命）' : ''}。這十年重點在${theme}，${topic(P[dLu.at].name, st0)}是助力，${topic(P[dJi.at].name, st0)}是功課。${dp.stem === c.yearStem ? '大限宮干與生年天干相同，四化整組疊上生年四化（雙祿、雙權、雙科、雙忌），吉與凶都放大。' : ''}${[d.index === c.bodyIndex ? '身宮' : '', d.index === li ? '來因宮' : ''].filter(Boolean).length ? `大限命宮同時是${[d.index === c.bodyIndex ? '身宮' : '', d.index === li ? '來因宮' : ''].filter(Boolean).join('與')}，這十年的主題份量更重。` : ''}${dLoad === '高承重' ? '整體屬「高承重」：機會與成就大，壓力與耗損也大，不是衰運，是擔子重、收穫也大的十年。' : dLoad === '高波動' ? '整體屬「高波動」：吉凶都強、壓力略多，先守住健康、現金流與關係。' : ''}`;
+    decades.push({ no: di + 1, gz: d.gz, range: `${d.startYear}–${d.endYear}（${d.ages[0]}–${d.ages[1]}歲）`, title: `第${NUM[di]}大限：${d.gz}`, summary: sum, score: dr, years, load: dLoad });
     const spread = Math.max(...scores) - Math.min(...scores);
     const first = scores.slice(0, 5).reduce((a, b) => a + b, 0) / 5, second = scores.slice(5).reduce((a, b) => a + b, 0) / Math.max(1, scores.length - 5);
     const nature = dr >= 65 ? (spread >= 40 ? '吉中帶波折' : '順遂期') : dr >= 55 ? (second > first + 8 ? '先難後易' : '穩中有進') : dr >= 45 ? (second > first + 8 ? '先難後易' : first > second + 8 ? '先易後難' : '起伏平穩') : dr >= 35 ? '吉凶參半、宜守' : '宜守之期';
@@ -331,7 +333,7 @@ export function mdocText(doc: MDoc): string {
   L.push('', '三、關鍵人生轉折點');
   for (const x of doc.turns) L.push(`・${x.range}｜${x.dalim}｜${x.nature}｜${'★'.repeat(x.stars)}${'☆'.repeat(5 - x.stars)}｜${x.text}`);
   L.push('', '四、前八大限逐年');
-  for (const d of doc.decades) { L.push(`${d.title}（${d.range}）`, d.summary); for (const y of d.years) L.push(`・${y.year}（${y.age}歲）：${y.text}`); }
+  for (const d of doc.decades) { L.push(`${d.title}（${d.range}）${d.load ? `［${d.load}］` : ''}`, d.summary); for (const y of d.years) L.push(`・${y.year}（${y.age}歲）：${y.text}`); }
   L.push('', `給你的一句話：${doc.closing}`, doc.disclaimer);
   return L.join('\n');
 }

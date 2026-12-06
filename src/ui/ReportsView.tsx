@@ -97,7 +97,7 @@ function MDocView({ doc }: { doc: MDoc }) {
     </section>
     <section class="mdoc-sec"><h3>四、前八大限逐年</h3>
       {doc.decades.map((d) => <div key={d.no} class="mdoc-dec">
-        <button class="mdoc-dech" onClick={() => setOpenDec(openDec === d.no ? null : d.no)}><b>{d.title}</b><span>{d.range}</span>{openDec === d.no ? <IconChevronLeft size={14} /> : <IconChevronRight size={14} />}</button>
+        <button class="mdoc-dech" onClick={() => setOpenDec(openDec === d.no ? null : d.no)}><b>{d.title}</b>{d.load && <span class={`mdoc-load${d.load === '高波動' ? ' wave' : ''}`}>{d.load}</span>}<span>{d.range}</span>{openDec === d.no ? <IconChevronLeft size={14} /> : <IconChevronRight size={14} />}</button>
         <p class="mdoc-decs">{d.summary}</p>
         {<ul class={openDec === d.no || openDec === -1 ? 'mdoc-years' : 'mdoc-years mdoc-hide'}>{d.years.map((y) => <li key={y.year} class={y.key ? 'key' : ''}><b>{y.year}（{y.age}歲）</b>：{y.text}</li>)}</ul>}
       </div>)}

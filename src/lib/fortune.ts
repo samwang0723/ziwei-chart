@@ -10,12 +10,14 @@
  *  主星 10×廟旺係數、六吉 +5、祿存 +8、六煞 −8×減免、夾宮加減、空宮借對宮 ×0.75；火貪格 +12；命宮格局。
  *  另加飛星、欽天、河洛技法（自化、宮干飛化、來因宮、祿隨忌走、疊宮），每宮合計 ±10 點內（見 feixing.ts）；不用忌轉忌。
  *
- * 十年：六成大限結構 + 四成各年平均（原始分），再用「十年」層級的 μ、σ 換算；十年檢視的畫面與切法不變。
+ *  十年：大限結構與各年平均各半（原始分），再用「十年」層級的 μ、σ 換算；十年檢視的畫面與切法不變。
  * 總運：命宮題材為主，再計入別類最差一項的拖累（只扣不加）。
  */
 
 import type { ZChart } from './ziwei';
 import { natalFeixing, movingFeixing, dieGongFactors } from './feixing';
+import { SR, stackMult, STACK_TAG, routeFactors, themeFactors, luJieFactors, loadLabel, fullStack, huaPoints, type LoadInfo } from './stackRoute';
+const themeSum = (c: ZChart, idx: number, layers: { stem: string; weight: number; name: string }[]) => huaPoints(c, layers).filter((x) => x.at === idx).reduce((a, x) => a + x.value, 0);
 import { horoscope, starLocator, opposite, sanfang, palaceIndexFrom } from './ziwei';
 import { SIHUA, HUA, LUCKY, SHA, STEM_ELEMENT, BRANCH_ELEMENT, BRANCHES } from './consts';
 import type { BaZi } from './bazi';
@@ -67,6 +69,7 @@ export interface FortuneResult {
   zwLabel?: string; bzLabel?: string; segments?: { span: PeriodSeg; cats: CatResult[] }[]; years?: number[];
   yearScores?: YearScore[]; bestYear?: YearScore; worstYear?: YearScore;
   /** 十年範圍內各年的完整結果，供曲線圖與重點關注使用 */ yearResults?: FortuneResult[];
+  /** 吉凶雙軸（當期被引動的吉量、凶量，總運＋五類合計）與「高承重／高波動」標籤 */ load?: LoadInfo;
 }
 /** anchorDate：以實際日期定運限。紫微取該日所在的農曆年／農曆月，八字取該日的節氣年柱（立春換年）與月柱（交節換月）、該日所在大運。 */
 export type FortuneOpt = { /** 十年：只算大限／大運本身的結構因子，不展開各年 */ structural?: boolean; anchorDate?: string; date?: string; year?: number; lunarMonth?: number; decadeIndex?: number; startYear?: number; endYear?: number; weight?: number; life?: LifeContext };
@@ -95,7 +98,15 @@ export type CalSide = 'ziwei';
  * μ、σ 來自固定種子的合成命盤（src/kb/scoreScale.json），與任何人的事件無關。
  * κ 由 gen-score-scale.mts 依「合成樣本顯示分 P10≈25、P90≈80」選定，全站同一個倍率。
  */
-export const SCORE_SCALE = SCALE as unknown as { version: number; kappa: number; stats: Record<string, [number, number]> };
+export const SCORE_SCALE = SCALE as unknown as { version: number; kappa: number; stats: Record<string, [number, number]>; load?: Record<string, { g: number; x: number }> };
+/** 吉凶雙軸：總運＋工作、財運、愛情、健康、家庭的吉量、凶量合計，門檻是合成樣本同層級的第 70 百分位 */
+export const LOAD_CATS: CatKey[] = ['總運', ...TOTAL_X_CATS_LIST()];
+function TOTAL_X_CATS_LIST(): CatKey[] { return ['工作', '財運', '愛情', '健康', '家庭']; }
+export function loadOf(list: CatResult[], kind: ScopeKind): LoadInfo {
+  const xs = list.filter((x) => LOAD_CATS.includes(x.key));
+  const g = xs.reduce((a, x) => a + x.pos, 0), n = xs.reduce((a, x) => a + x.neg, 0);
+  return loadLabel(g, n, SCORE_SCALE.load?.[kind]);
+}
 const FALLBACK: [number, number] = [0, 40];
 const statOf = (kind: ScopeKind, cat: CatKey | '總運pre'): [number, number] => SCORE_SCALE.stats[`${kind}|${cat}|ziwei`] ?? FALLBACK;
 const KAPPA = () => SCORE_SCALE.kappa || 1;
@@ -347,19 +358,16 @@ export function palaceBaseItems(c: ZChart, i: number): BaseItem[] {
 
 function palaceFactors(c: ZChart, natalIdx: number, palName: string, cat: CatKey, layers: Layer[], pn: string, flowMing: number = c.soulIndex): Factor[] {
   const f: Factor[] = []; const loc = starLocator(c); const p = c.palaces[natalIdx];
-  // 疊祿：同一顆星在多個層級（含生年）都化祿
-  const luCount: Record<string, number> = {};
-  const addLu = (stem: string) => { const s = SIHUA[stem]?.[0]; if (s) luCount[s] = (luCount[s] || 0) + 1; };
-  layers.forEach((L) => addLu(L.stem)); if (!layers.some((L) => L.name === '生年')) addLu(c.yearStem);
+  // 疊化：同一顆星在多個層級（含生年）化同一種四化，祿 ×1.8、權 ×1.5、科 ×1.4（見 stackRoute.ts）
   const layerStart = f.length;
   for (const L of layers) {
     SIHUA[L.stem].forEach((star, k) => {
       const hua = HUA[k], at = loc[star]; if (at == null) return;
       if (hua === '忌') return; // 化忌依情況另算（見 ji.ts）
-      const stack = hua === '祿' && luCount[star] >= 2 ? 1.8 : 1;
-      const tag = stack > 1 ? '（疊祿）' : '';
+      const stack = stackMult(c, layers, star, hua);
+      const tag = stack > 1 ? `（${STACK_TAG[hua]}）` : '';
       const base = huaW(hua) * L.weight * stack;
-      if (at === natalIdx) f.push({ label: `${L.name}${star}化${hua}入${palName}${tag}`, value: base, why: `${L.name}天干${L.stem}使${star}化${hua}，正落${palName}（原局${p.name}位）。${stack > 1 ? '同一顆星在多個層級都化祿，稱疊祿，加成 ×1.8。' : ''}`, cites: Math.abs(base) >= 1.5 && HUA_CITE[hua] ? [HUA_CITE[hua]] : undefined, side: '紫微' });
+      if (at === natalIdx) f.push({ label: `${L.name}${star}化${hua}入${palName}${tag}`, value: base, why: `${L.name}天干${L.stem}使${star}化${hua}，正落${palName}（原局${p.name}位）。${stack > 1 ? `同一顆星在多個層級都化${hua}，稱${STACK_TAG[hua]}，加成 ×${stack}。` : ''}`, cites: Math.abs(base) >= 1.5 && HUA_CITE[hua] ? [HUA_CITE[hua]] : undefined, side: '紫微' });
       else if (at === opposite(natalIdx) && hua === '祿') f.push({ label: `${L.name}${star}化祿照${palName}${tag}`, value: 1 * L.weight * stack, why: `${star}化祿落在${palName}的對宮，從對宮照入，有外來助力。`, side: '紫微' });
       else if (sanfang(natalIdx).slice(1, 3).includes(at)) f.push({ label: `${L.name}${star}化${hua}會${palName}${tag}`, value: base * 0.4, why: `${star}化${hua}落在${palName}的三合宮，間接影響。`, side: '紫微' });
     });
@@ -443,10 +451,20 @@ function assembleCat(key: CatKey, zwF: Factor[], summary: string, kind: ScopeKin
 
 /** 總運混入別類的重凶：總運原始分 += TOTAL_DRAG × σ(總運) × min(0, 工作、財運、愛情、健康、家庭中最低的標準分)；吉不外溢。 */
 export const TOTAL_DRAG = 0.4;
-export function blendTotalRaw(rawT: number, otherRaws: { cat: CatKey; raw: number }[], kind: ScopeKind): number {
+/**
+ * 單一類別對總運的拖累（標準分，≤ 0）：z × 類別權重（健康、家庭 0.6，愛情 0.8，工作、財運 1；落在疾厄、六親的忌只以較小份量影響總運）
+ * × 吉凶平衡係數 max(0.5, 凶量／(吉量＋凶量))（同一類吉也一樣強時，凶不再全額拖累）。
+ */
+export function dragTerm(cat: CatKey, z: number, p = 0, n = 0): number {
+  if (z >= 0) return 0;
+  const w = SR.drag.weights[cat] ?? 1;
+  const bal = p + n > 0 ? Math.max(SR.drag.balanceFloor, n / (p + n)) : 1;
+  return z * w * bal;
+}
+export function blendTotalRaw(rawT: number, otherRaws: { cat: CatKey; raw: number; pos?: number; neg?: number }[], kind: ScopeKind): number {
   const sd = statOf(kind, '總運pre')[1];
   let minS = 0;
-  for (const o of otherRaws) { const [m, s] = statOf(kind, o.cat); minS = Math.min(minS, (o.raw - m) / s); }
+  for (const o of otherRaws) { const [m, s] = statOf(kind, o.cat); minS = Math.min(minS, dragTerm(o.cat, (o.raw - m) / s, o.pos, o.neg)); }
   return rawT + TOTAL_DRAG * sd * minS;
 }
 function applyTotalBlend(cats: CatResult[], kind: ScopeKind, life?: LifeContext) {
@@ -454,14 +472,14 @@ function applyTotalBlend(cats: CatResult[], kind: ScopeKind, life?: LifeContext)
   const parts = CORE_CATS.map((k) => cats.find((c) => c.key === k)).filter((x): x is CatResult => !!x);
   if (!t || parts.length < 4) return;
   const others = cats.filter((c) => TOTAL_X_CATS.includes(c.key));
-  const aZ = blendTotalRaw(t.ziwei.raw ?? 0, others.map((o) => ({ cat: o.key, raw: o.ziwei.raw ?? 0 })), kind);
+  const aZ = blendTotalRaw(t.ziwei.raw ?? 0, others.map((o) => ({ cat: o.key, raw: o.ziwei.raw ?? 0, pos: o.ziwei.pos, neg: o.ziwei.neg })), kind);
   const fin = zwDisplay(aZ, kind, '總運');
   const pos = TOTAL_PALACE_W * t.ziwei.pos + (1 - TOTAL_PALACE_W) * Math.max(...others.map((p) => p.ziwei.pos));
   const neg = TOTAL_PALACE_W * t.ziwei.neg + (1 - TOTAL_PALACE_W) * Math.max(...others.map((p) => p.ziwei.neg));
   t.ziwei = { ...t.ziwei, score: fin.score, rawAdj: +aZ.toFixed(3), net: +(pos - neg).toFixed(2) };
   t.score = fin.score;
   t.rating = ratingOf(fin.score);
-  t.blendNote = `總運以命宮題材為主，再把工作、財運、愛情、健康、家庭中最差的一類的拖累計入一部分（只扣不加，別處的重凶不會被命宮的吉抵掉）。`;
+  t.blendNote = `總運以命宮題材為主，再把工作、財運、愛情、健康、家庭中最差的一類的拖累計入一部分（只扣不加）；健康、家庭的拖累 ×0.6、愛情 ×0.8，同一類吉凶並見時拖累最多減半。`;
   t.plain = plainFromFactors(t.factors, '總運', { rating: t.rating, life });
   const el = energyLabel(t.pos, t.neg, t.score, t.factors);
   t.label = el.label; t.tone = el.tone; t.energyWhy = el.why;
@@ -511,8 +529,8 @@ function yearTag(ys: number[], n: number): string {
   return ys.length >= n ? `（每年）` : `（${ys.length} 年有）`;
 }
 
-/** 十年：大限／大運本身的結構占 60%，十年內各年的吉、凶指數平均占 40%（吉、凶各自平均，不互抵）。 */
-export const SPAN_STRUCT_W = 0.6;
+/** 十年：大限本身的結構占 50%，十年內各年平均占 50%（T-15 由 6:4 改為 5:5：各年已帶入大限四化，結構再給六成會重複計入）。 */
+export const SPAN_STRUCT_W = SR.decade.structW;
 type StructPart = { cat: CatResult; n: number };
 function avgCat(key: CatKey, list: CatResult[], yrs?: number[], life?: LifeContext, structs: StructPart[] = []): CatResult {
   const n = list.length || 1;
@@ -554,7 +572,7 @@ function avgCat(key: CatKey, list: CatResult[], yrs?: number[], life?: LifeConte
     return { ...f, label: f.label + yearTag(ys, n), years: ys, plain: f.plain?.replace(/^(〔[^〕]*〕)今年/, `$1${tw}`) };
   });
   const allFactors = [...structF.slice(0, 8), ...factors];
-  const summary = `這段期間共 ${n} 年。分數六成看大限本身（四化入宮、底盤與格局），四成看各年的吉凶。主要影響：${allFactors.slice(0, 3).map((x) => x.label).join('、') || '各年流年起伏'}。`;
+  const summary = `這段期間共 ${n} 年。分數一半看大限本身（四化入宮、底盤與格局），一半看各年的吉凶。主要影響：${allFactors.slice(0, 3).map((x) => x.label).join('、') || '各年流年起伏'}。`;
   const ziwei: SideScore = { score: zwS, pos: zp, neg: zn, factors: allFactors, raw: +rZ.toFixed(3) };
   const sp = sN ? structs.reduce((a, s) => a + s.cat.pos * s.n, 0) / sN : pos;
   const sn = sN ? structs.reduce((a, s) => a + s.cat.neg * s.n, 0) / sN : neg;
@@ -591,7 +609,9 @@ export function fortuneSpan(c: ZChart, bz: BaZi, startYear: number, endYear: num
     if (t && note) t.blendNote = note;
     return cats.map((k) => list.find((x) => x.key === k)!);
   };
-  const out = finish(keys.map((k) => avgCat(k, yearly.map((r) => r.cats.find((x) => x.key === k)!), years, life, structsFor(k, years))));
+  const fullList = keys.map((k) => avgCat(k, yearly.map((r) => r.cats.find((x) => x.key === k)!), years, life, structsFor(k, years)));
+  const out = finish(fullList);
+  const load = loadOf(fullList, 'decade');
   const mid = yearly[Math.floor(yearly.length / 2)] ?? yearly[0];
   const segs = attachSegments ? intersectedPeriods(c, bz).filter((s) => s.endYear >= startYear && s.startYear <= endYear) : [];
   const segments = segs.length > 1 ? segs.map((span) => {
@@ -615,7 +635,7 @@ export function fortuneSpan(c: ZChart, bz: BaZi, startYear: number, endYear: num
     mingIndex: mid?.mingIndex ?? (dl?.index ?? 0), stem: mid?.stem ?? '', branch: mid?.branch ?? '',
     gz: segs.length === 1 ? segs[0].dalim.gz : (dy.length === 1 ? dy[0].gz : `${startYear}–${endYear}`),
     dominant: mid?.dominant ?? [], cats: out, horoDate: mid?.horoDate ?? `${startYear}-7-1`,
-    weight: 1, zwLabel, bzLabel, segments, years, yearScores, bestYear, worstYear, yearResults: yearly,
+    weight: 1, zwLabel, bzLabel, segments, years, yearScores, bestYear, worstYear, yearResults: yearly, load,
   };
 }
 
@@ -644,8 +664,31 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
   const mingIdx = sc.index;
   const want = cats;
   const compute = neededCats(cats);
+  // T-15：十年主題、祿解忌、流命加權（見 stackRoute.ts）
+  const extra: Partial<Record<CatKey, Factor[]>> = {};
+  const addX = (k: string, f: Factor) => { (extra[k as CatKey] ??= []).push({ side: '紫微', ...f }); };
+  const jiCats = (jiAt: number) => compute.filter((k) => k !== '總運' && CAT_PALACES[k].some(([pn]) => palaceIndexFrom(mingIdx, pn) === jiAt));
+  if (kind === 'decade') {
+    for (const x of themeFactors(c, mingIdx, layers)) addX(x.cat, x.f);
+    for (const x of luJieFactors(c, sc.stem, null, '大限', '生年')) { addX('總運', x.f); for (const k of jiCats(x.jiAt)) addX(k, x.f); }
+  }
+  if (kind === 'year') {
+    const items = palaceBaseItems(c, mingIdx); const s = items.reduce((a, b) => a + b.value, 0);
+    const mp0 = c.palaces[mingIdx]; const nm = (mp0.major.length ? mp0.major : c.palaces[opposite(mingIdx)].major).map((x) => x.name).join('') || '空宮';
+    const v = Math.max(-SR.year.mingBaseCap, Math.min(SR.year.mingBaseCap, s * SR.year.mingBaseW));
+    if (Math.abs(v) >= 0.5) addX('總運', { label: `〔流命星曜〕流年命宮坐${nm}（原局${mp0.name}）`, value: +v.toFixed(2), why: `流年命宮所坐的星曜決定這一年的基調（例如紫府坐流命），底盤 ${s.toFixed(1)} 點再加 ×${SR.year.mingBaseW}，上限 ±${SR.year.mingBaseCap}。算法：T-15 一般規則。` });
+    if (mingIdx === h.decadal.index) {
+      const dl = [{ stem: h.decadal.stem, weight: 1, name: '大限' }, { stem: c.yearStem, weight: 0.5, name: '生年' }];
+      const S = themeSum(c, mingIdx, dl);
+      const ov = Math.max(-SR.year.overlapCap, Math.min(SR.year.overlapCap, S * SR.year.overlapW));
+      addX('總運', { label: '〔流命疊大命〕流年命宮與大限命宮同宮', value: +ov.toFixed(2), why: `流年命宮走到大限命宮，十年的主題在這一年被直接引動；大限命宮內的四化（合計 ${S.toFixed(1)} 點）再計 ×${SR.year.overlapW}，上限 ±${SR.year.overlapCap}。算法：T-15 一般規則。` });
+    }
+    for (const x of luJieFactors(c, sc.stem, h.decadal.stem, '流年', '大限')) { addX('總運', x.f); for (const k of jiCats(x.jiAt)) addX(k, x.f); }
+  }
   const all: CatResult[] = compute.map((key) => {
     const zwF: Factor[] = [];
+    zwF.push(...routeFactors(c, key, layers, (pn) => palaceIndexFrom(mingIdx, pn)) as Factor[]);
+    zwF.push(...(extra[key] ?? []));
     for (const [pn, pw] of CAT_PALACES[key]) {
       const ni = palaceIndexFrom(mingIdx, pn);
       zwF.push(...palaceFactors(c, ni, `${SCOPE_NAME[kind][0]}${pn}`, key, layers, pn, mingIdx).map((x) => ({ ...x, value: x.value * pw })));
@@ -663,10 +706,11 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
     return assembleCat(key, zwF, summary, kind, opt.life);
   });
   applyTotalBlend(all, kind, opt.life);
+  const load = loadOf(all, kind);
   const out = want.map((k) => all.find((x) => x.key === k)!);
   const mp = c.palaces[mingIdx];
   const zwName = SCOPE_NAME[kind];
-  return { kind, title, range, mingIndex: mingIdx, stem: sc.stem, branch: sc.branch, gz: sc.stem + sc.branch, dominant: (mp.major.length ? mp.major : c.palaces[opposite(mingIdx)].major).map((s) => s.name), cats: out, horoDate: date, weight: 1, zwLabel: `紫微${zwName} ${sc.stem}${sc.branch}` };
+  return { kind, title, range, mingIndex: mingIdx, stem: sc.stem, branch: sc.branch, gz: sc.stem + sc.branch, dominant: (mp.major.length ? mp.major : c.palaces[opposite(mingIdx)].major).map((s) => s.name), cats: out, horoDate: date, weight: 1, zwLabel: `紫微${zwName} ${sc.stem}${sc.branch}`, load };
 }
 
 export function dominantText(r: FortuneResult) {
