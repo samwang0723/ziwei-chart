@@ -143,8 +143,10 @@ function WeekPanel({ c, bz, date, weight, detail, life }: { c: ZChart; bz: BaZi;
   return <div class="fpanel">
     <div class="fhead"><h3>本周能量（{days[0].md}-{days[6].md}）</h3></div>
     <div class="subtabs">{SUB.map((s) => <button key={s.k} class={s.k === sub ? 'on' : ''} onClick={() => setSub(s.k)}>{s.t}</button>)}</div>
-    <div class="blegend top"><ModeCap detail={detail} /><span><i class="t-pos" />正能量</span><span><i class="t-neg" />負能量</span><span><i class="t-mix" />正負能量</span></div>
-    <EnergyBars today={ymd(new Date())} items={res.map((r, i) => ({ key: days[i].date, md: days[i].md, wd: days[i].wd, cat: r.cats[ci] }))} />
+    <div class="energy-box">
+      <div class="blegend above"><ModeCap detail={detail} /><span><i class="t-pos" />正能量</span><span><i class="t-neg" />負能量</span><span><i class="t-mix" />正負能量</span></div>
+      <EnergyBars today={ymd(new Date())} items={res.map((r, i) => ({ key: days[i].date, md: days[i].md, wd: days[i].wd, cat: r.cats[ci] }))} />
+    </div>
     {SUB.map((s, k) => { const best = res.reduce((a, r, i) => (r.cats[k].score > res[a].cats[k].score ? i : a), 0); const worst = res.reduce((a, r, i) => (r.cats[k].score < res[a].cats[k].score ? i : a), 0); return <div key={s.k}>
       <CatCard r={res[best].cats[k]} title={`${s.k === '總運' ? '總運' : s.t} 週${days[best].wd}最強`} detail={detail} />
       {s.k === sub && <p class="note">最弱：週{days[worst].wd}（{res[worst].cats[k].rating}・{res[worst].cats[k].score}，紫微 {res[worst].cats[k].ziwei.score}・八字 {res[worst].cats[k].bazi.score}）</p>}
@@ -169,8 +171,10 @@ function MonthPanel({ c, bz, date, onEnter, weight, detail, life }: { c: ZChart;
     <ModeCap detail={detail} />
     <Donuts r={r} />
     <div class="subtabs">{SUB.map((s) => <button key={s.k} class={s.k === sub ? 'on' : ''} onClick={() => setSub(s.k)}>{s.t}</button>)}</div>
-    <MonthEnergyChart caption={detailCaption(detail)} today={ymd(new Date())} items={dayRes.map((fr, i) => ({ date: days[i].date, md: days[i].md, wd: days[i].wd, lunar: days[i].lunar, cat: viewCat(fr.cats[ci], detail) }))} />
-    <div class="blegend"><span><i class="t-pos" />正能量</span><span><i class="t-neg" />負能量</span><span><i class="t-mix" />正負能量</span></div>
+    <div class="energy-box">
+      <div class="blegend above"><ModeCap detail={detail} /><span><i class="t-pos" />正能量</span><span><i class="t-neg" />負能量</span><span><i class="t-mix" />正負能量</span></div>
+      <MonthEnergyChart today={ymd(new Date())} items={dayRes.map((fr, i) => ({ date: days[i].date, md: days[i].md, wd: days[i].wd, lunar: days[i].lunar, cat: viewCat(fr.cats[ci], detail) }))} />
+    </div>
     <button class="enter" onClick={() => onEnter({ year: ly, month: lm })}>進入流月盤 <IconChevronRight size={16} /></button>
     <p class="dom">本月{dominantText(r)}</p>
     {r.cats.map((x) => <CatCard key={x.key} r={x} detail={detail} />)}

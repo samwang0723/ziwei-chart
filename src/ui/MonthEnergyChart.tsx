@@ -2,7 +2,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { energyRatio, type CatResult } from '../lib/fortune';
 import { splinePath } from '../lib/spline';
 
-const W = 360, H = 216, ML = 28, MR = 10, MT = 22, MB = 28;
+const W = 360, H = 210, ML = 34, MR = 34, MT = 22, MB = 28;
 const PW = W - ML - MR, PH = H - MT - MB;
 const TONE_COL = { pos: '#e0533d', neg: '#2a9d8f', mix: '#e6a700' } as const;
 

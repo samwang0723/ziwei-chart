@@ -5,7 +5,7 @@ import type { CatTrend, MonthPoint } from '../lib/trend';
 import { TREND_DISCLAIMER } from '../lib/trend';
 import { splinePath } from '../lib/spline';
 
-const W = 360, H = 232, ML = 36, MR = 16, MT = 16, MB = 38;
+const W = 360, H = 216, ML = 36, MR = 36, MT = 16, MB = 36;
 const PW = W - ML - MR, PH = H - MT - MB;
 const xOf = (i: number) => ML + (PW * i) / 11;
 const yOf = (v: number) => MT + PH * (1 - Math.max(0, Math.min(12, v)) / 12);
