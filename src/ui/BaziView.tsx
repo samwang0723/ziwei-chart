@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { BaZi, MingGongMethod } from '../lib/bazi';
 import { tenGod, tenGodOfBranch, liunianList, jieqiMonths, liuriList, mingGongOf, xunkongOf, xingyunOf, zizuoOf, HIDDEN } from '../lib/bazi';
-import { STEM_ELEMENT, BRANCH_ELEMENT } from '../lib/consts';
+import { STEM_ELEMENT, BRANCH_ELEMENT, ELEMENT_CLASS } from '../lib/consts';
 import { analyzeBazi } from '../lib/analysis/bazi';
 import { analyzeBaziSchools } from '../lib/schools/bazi';
 import { natalCols, extraCols, ganZhiNotes } from '../lib/fine';
@@ -10,7 +10,6 @@ import { SchoolView } from './SchoolView';
 import { Sections } from './common';
 import { IconChevronDown, IconChevronUp } from './icons';
 
-const EC: Record<string, string> = { 木: 'e-wood', 火: 'e-fire', 土: 'e-earth', 金: 'e-metal', 水: 'e-water' };
 const short = (g: string) => ({ 比肩: '比', 劫財: '劫', 食神: '食', 傷官: '傷', 偏財: '才', 正財: '財', 七殺: '殺', 正官: '官', 偏印: '梟', 正印: '印', 日主: '主' } as any)[g] || g;
 
 export function MingGongSwitch({ value, onChange }: { value: MingGongMethod; onChange: (m: MingGongMethod) => void }) {
@@ -50,8 +49,8 @@ function SimpleBazi({ bz, nowYear, method }: { bz: BaZi; nowYear: number; method
   const GZ = ({ gz, label, sub }: { gz: string; label?: string; sub?: string }) => <div class="gz">
     {label && <div class="gz-l">{label}</div>}
     <div class="gz-god">{short(tenGod(dm, gz[0]))}</div>
-    <div class={`gz-c ${EC[STEM_ELEMENT[gz[0]]]}`}>{gz[0]}</div>
-    <div class={`gz-c ${EC[BRANCH_ELEMENT[gz[1]]]}`}>{gz[1]}</div>
+    <div class={`gz-c ${ELEMENT_CLASS[STEM_ELEMENT[gz[0]]]}`}>{gz[0]}</div>
+    <div class={`gz-c ${ELEMENT_CLASS[BRANCH_ELEMENT[gz[1]]]}`}>{gz[1]}</div>
     <div class="gz-god">{short(tenGodOfBranch(dm, gz[1]))}</div>
     {sub && <div class="gz-s">{sub}</div>}
   </div>;
@@ -62,9 +61,9 @@ function SimpleBazi({ bz, nowYear, method }: { bz: BaZi; nowYear: number; method
         <thead><tr><th></th>{bz.pillars.map((p) => <th key={p.label}>{p.label}</th>)}</tr></thead>
         <tbody>
           <tr><td class="rh">十神</td>{bz.pillars.map((p) => <td key={p.label}>{p.ganGod}</td>)}</tr>
-          <tr class="big"><td class="rh">天干</td>{bz.pillars.map((p) => <td key={p.label} class={EC[STEM_ELEMENT[p.gan]]}>{p.gan}</td>)}</tr>
-          <tr class="big"><td class="rh">地支</td>{bz.pillars.map((p) => <td key={p.label} class={EC[BRANCH_ELEMENT[p.zhi]]}>{p.zhi}</td>)}</tr>
-          <tr><td class="rh">藏干</td>{bz.pillars.map((p) => <td key={p.label}><div class="hid">{HIDDEN[p.zhi].map((s, i) => <div key={i}><span class={EC[STEM_ELEMENT[s]]}>{s}</span>{short(p.zhiGods[i])}</div>)}</div></td>)}</tr>
+          <tr class="big"><td class="rh">天干</td>{bz.pillars.map((p) => <td key={p.label} class={ELEMENT_CLASS[STEM_ELEMENT[p.gan]]}>{p.gan}</td>)}</tr>
+          <tr class="big"><td class="rh">地支</td>{bz.pillars.map((p) => <td key={p.label} class={ELEMENT_CLASS[BRANCH_ELEMENT[p.zhi]]}>{p.zhi}</td>)}</tr>
+          <tr><td class="rh">藏干</td>{bz.pillars.map((p) => <td key={p.label}><div class="hid">{HIDDEN[p.zhi].map((s, i) => <div key={i}><span class={ELEMENT_CLASS[STEM_ELEMENT[s]]}>{s}</span>{short(p.zhiGods[i])}</div>)}</div></td>)}</tr>
           <tr><td class="rh">納音</td>{bz.pillars.map((p) => <td key={p.label}>{p.nayin}</td>)}</tr>
           <tr><td class="rh">地勢</td>{bz.pillars.map((p) => <td key={p.label}>{p.dishi}</td>)}</tr>
           <tr><td class="rh">自坐</td>{bz.pillars.map((p) => <td key={p.label}>{zizuoOf(p.gan, p.zhi)}</td>)}</tr>
@@ -174,9 +173,9 @@ function FineChart({ bz, nowYear, method }: { bz: BaZi; nowYear: number; method:
           <tbody>
             {row('歲／年', (c) => c.age ? `${c.age}歲` : c.year ? `${c.year}` : (c.label.endsWith('柱') ? '' : ''))}
             {row('主星', (c) => c.ganGod)}
-            {row('天干', (c) => <span class={EC[STEM_ELEMENT[c.gan]]}>{c.gan}</span>, 'big')}
-            {row('地支', (c) => <span class={EC[BRANCH_ELEMENT[c.zhi]]}>{c.zhi}</span>, 'big')}
-            {row('藏干', (c) => <div class="hid">{c.hidden.map((s, i) => <div key={i}><span class={EC[STEM_ELEMENT[s]]}>{s}</span>{short(c.hiddenGods[i])}</div>)}</div>)}
+            {row('天干', (c) => <span class={ELEMENT_CLASS[STEM_ELEMENT[c.gan]]}>{c.gan}</span>, 'big')}
+            {row('地支', (c) => <span class={ELEMENT_CLASS[BRANCH_ELEMENT[c.zhi]]}>{c.zhi}</span>, 'big')}
+            {row('藏干', (c) => <div class="hid">{c.hidden.map((s, i) => <div key={i}><span class={ELEMENT_CLASS[STEM_ELEMENT[s]]}>{s}</span>{short(c.hiddenGods[i])}</div>)}</div>)}
             {row('星運', (c) => c.xingyun)}
             {row('自坐', (c) => c.zizuo)}
             {row('空亡', (c) => c.xunkong)}

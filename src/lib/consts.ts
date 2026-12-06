@@ -28,3 +28,13 @@ export const SHA = ['擎羊', '陀羅', '火星', '鈴星', '地空', '地劫'];
 export const STEM_ELEMENT: Record<string, string> = { 甲: '木', 乙: '木', 丙: '火', 丁: '火', 戊: '土', 己: '土', 庚: '金', 辛: '金', 壬: '水', 癸: '水' };
 export const BRANCH_ELEMENT: Record<string, string> = { 子: '水', 丑: '土', 寅: '木', 卯: '木', 辰: '土', 巳: '火', 午: '火', 未: '土', 申: '金', 酉: '金', 戌: '土', 亥: '水' };
 export const LUNAR_MONTH_CN = ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '臘月'];
+export const ELEMENT_CLASS: Record<string, string> = { 木: 'e-wood', 火: 'e-fire', 土: 'e-earth', 金: 'e-metal', 水: 'e-water' };
+/** 天干或地支對應的五行；無法辨識時回傳空字串。 */
+export function elementOfChar(ch: string): string {
+  return STEM_ELEMENT[ch] ?? BRANCH_ELEMENT[ch] ?? '';
+}
+/** 給天干、地支用的五行色 class（e-wood / e-fire / e-earth / e-metal / e-water）。 */
+export function elementClass(ch: string): string {
+  const el = elementOfChar(ch);
+  return el ? ELEMENT_CLASS[el] : '';
+}

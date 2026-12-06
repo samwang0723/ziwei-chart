@@ -19,6 +19,7 @@ export interface ZChart {
 export const branchOfIndex = (i: number) => BRANCHES[(i + 2) % 12];
 export const indexOfBranch = (b: string) => (BRANCHES.indexOf(b as any) + 10) % 12;
 export const opposite = (i: number) => (i + 6) % 12;
+/** 三方四正：本宮、兩個三合宮（±4）、對宮。回傳 [本宮, 三合, 三合, 對宮]。 */
 export const sanfang = (i: number) => [i, (i + 4) % 12, (i + 8) % 12, (i + 6) % 12];
 /** 以某宮為「命宮」時，名為 name 的宮位所在 index */
 export const palaceIndexFrom = (mingIndex: number, name: string) => { const k = PALACE_ORDER.indexOf(name as any); return (mingIndex - k + 24) % 12; };

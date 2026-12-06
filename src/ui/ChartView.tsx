@@ -1,7 +1,7 @@
-import { useMemo } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ZChart, Horo, ZPalace } from '../lib/ziwei';
 import { sanfang, opposite, starLocator } from '../lib/ziwei';
-import { SIHUA, HUA, LUNAR_MONTH_CN } from '../lib/consts';
+import { SIHUA, HUA, LUNAR_MONTH_CN, ELEMENT_CLASS, elementClass } from '../lib/consts';
 import type { BaZi } from '../lib/bazi';
 import type { LifeEvent } from '../lib/input';
 import { flowStarsByPalace, FLOW_LAYER_NAME } from '../lib/flow';
@@ -18,6 +18,37 @@ function HuaBadge({ h, kind }: { h: string; kind: 'birth' | 'self' | 'd' | 'y' |
   return <span class={`hua hua-${h} k-${kind}`} title={{ birth: '生年', self: '自化', d: '大限', y: '流年', m: '流月', r: '流日' }[kind] + '化' + h}>{pre}{h}</span>;
 }
 
+
+function SanfangOverlay({ boardRef, focus, deps }: { boardRef: { current: HTMLDivElement | null }; focus: number; deps: unknown }) {
+  const [geo, setGeo] = useState<{ w: number; h: number; lines: [number, number, number, number][] } | null>(null);
+  useLayoutEffect(() => {
+    const board = boardRef.current;
+    if (!board) return;
+    const measure = () => {
+      const br = board.getBoundingClientRect();
+      if (!br.width || !br.height) return;
+      const pts = sanfang(focus).map((i) => {
+        const el = board.querySelector(`[data-pi="${i}"]`);
+        if (!(el instanceof HTMLElement)) return null;
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width / 2 - br.left - board.clientLeft, y: r.top + r.height / 2 - br.top - board.clientTop };
+      });
+      if (pts.some((p) => !p)) return;
+      const [self, he1, he2, opp] = pts as { x: number; y: number }[];
+      setGeo({ w: board.clientWidth, h: board.clientHeight, lines: [[self.x, self.y, opp.x, opp.y], [he1.x, he1.y, he2.x, he2.y]] });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(board);
+    board.querySelectorAll('.cell').forEach((el) => ro.observe(el));
+    return () => ro.disconnect();
+  }, [focus, deps, boardRef]);
+  if (!geo) return null;
+  return <svg class="sf-lines" width={geo.w} height={geo.h} viewBox={`0 0 ${geo.w} ${geo.h}`} preserveAspectRatio="none" aria-hidden="true">
+    {geo.lines.map((d, i) => <line key={i} x1={d[0]} y1={d[1]} x2={d[2]} y2={d[3]} />)}
+  </svg>;
+}
+
 export function ChartView({ c, bz, horo, sel, layers, selected, onSelect, name }: { c: ZChart; bz: BaZi; horo: Horo | null; sel: Sel; layers: Layers; selected: number | null; onSelect: (i: number) => void; name: string }) {
   const loc = useMemo(() => starLocator(c), [c]);
   const over = useMemo(() => {
@@ -31,10 +62,12 @@ export function ChartView({ c, bz, horo, sel, layers, selected, onSelect, name }
     return m;
   }, [horo, layers, sel, loc]);
   const flows = useMemo(() => flowStarsByPalace(horo, { decadal: layers.decadal, yearly: layers.yearly && !!sel.year, monthly: layers.monthly && !!sel.year && !!sel.month, daily: layers.monthly && !!sel.year && !!sel.month && !!sel.day }), [horo, layers, sel]);
-  const sf = selected != null ? sanfang(selected) : [];
+  const focus = selected ?? c.soulIndex;
+  const sf = sanfang(focus);
+  const boardRef = useRef<HTMLDivElement>(null);
   const cells = c.palaces.map((p) => {
     const [r, col] = POS[p.branch];
-    const cls = ['cell', selected === p.index ? 'sel' : '', sf.includes(p.index) && selected !== p.index ? (p.index === opposite(selected!) ? 'opp' : 'sf') : '', p.isSoul ? 'ming' : ''].join(' ');
+    const cls = ['cell', focus === p.index ? 'sel' : '', sf.includes(p.index) && focus !== p.index ? (p.index === opposite(focus) ? 'opp' : 'sf') : '', p.isSoul ? 'ming' : ''].join(' ');
     const flow = flows[p.index] || [];
     const starCol = (s: any, major: boolean) => <div class={`star ${major ? 'major' : s.type === 'tough' ? 'sha' : 'minor'}`} key={s.name}>
       <span class="sn">{s.name}</span>
@@ -43,7 +76,7 @@ export function ChartView({ c, bz, horo, sel, layers, selected, onSelect, name }
       {s.selfHua?.map((h: string) => <HuaBadge key={h} h={h} kind="self" />)}
       {(over[p.index]?.[s.name] || []).map((o, i) => <HuaBadge key={i} h={o.h} kind={o.k} />)}
     </div>;
-    return <div class={cls} style={{ gridRow: r, gridColumn: col }} onClick={() => onSelect(p.index)} key={p.index}>
+    return <div class={cls} data-pi={p.index} style={{ gridRow: r, gridColumn: col }} onClick={() => onSelect(p.index)} key={p.index}>
       <div class="stars">{p.major.map((s) => starCol(s, true))}{p.minor.map((s) => starCol(s, false))}</div>
       <div class="adj">{p.adj.slice(0, 6).map((s) => <span key={s.name}>{s.name}</span>)}</div>
       {flow.length > 0 && <div class="flow" aria-label="流曜">{flow.map((s) => <span key={s.layer + s.name} class={`fs fs-${s.layer}${s.bad ? ' fbad' : ''}`} title={`${FLOW_LAYER_NAME[s.layer]}・${s.name}`}>{s.name}</span>)}</div>}
@@ -59,14 +92,16 @@ export function ChartView({ c, bz, horo, sel, layers, selected, onSelect, name }
     </div>;
   });
   const ming = c.palaces[c.soulIndex];
-  return <div class="board">
+  return <div class="board" ref={boardRef}>
     {cells}
+    <SanfangOverlay boardRef={boardRef} focus={focus} deps={`${!!horo}-${layers.decadal}-${layers.yearly}-${layers.monthly}-${sel.year}-${sel.month}-${sel.day}`} />
     <div class="center" style={{ gridRow: '2 / span 2', gridColumn: '2 / span 2' }}>
       <div class="c-name">{name || '命主'}</div>
       <div class="c-line">{c.gender}・{bz.pillars[0].gan && (['甲', '丙', '戊', '庚', '壬'].includes(bz.pillars[0].gan) ? '陽' : '陰')}{c.gender}・{c.zodiac}</div>
       <div class="c-line">國曆 {c.solarDate} {String(bz.solar.h).padStart(2, '0')}:{String(bz.solar.mi).padStart(2, '0')}</div>
       <div class="c-line">農曆 {c.lunarDate} {c.time}</div>
-      <div class="c-bazi">{bz.pillars.map((p) => <span key={p.label}><b>{p.gan}</b><b>{p.zhi}</b></span>)}</div>
+      <div class="c-bazi">{bz.pillars.map((p) => <span key={p.label}><b class={elementClass(p.gan)}>{p.gan}</b><b class={elementClass(p.zhi)}>{p.zhi}</b></span>)}</div>
+      <div class="c-el" aria-label="五行顏色">{(['木', '火', '土', '金', '水'] as const).map((el) => <span key={el} class={ELEMENT_CLASS[el]}>{el}</span>)}</div>
       <div class="c-line">{c.fiveElements}・命主{c.soulStar}・身主{c.bodyStar}</div>
       <div class="c-line">命宮{ming.stem}{ming.branch}・身宮{c.palaces[c.bodyIndex].branch}</div>
       {horo && <div class="c-scope">
