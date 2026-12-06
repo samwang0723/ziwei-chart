@@ -106,7 +106,7 @@ main{padding:8px}.loading{padding:40px 16px;text-align:center;color:var(--mute)}
 .energy-box{padding:2px 16px 8px;background:var(--card)}
 .bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;margin:0}.health-note{margin:2px 12px 8px;color:#6a4a2a;line-height:1.5}.life-fields select{width:100%}
 .bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end}.bar small{font-size:12px;color:#6a574b;margin-top:6px}.bar small.is-today{color:var(--pos);font-weight:700}
-.bwrap{width:24px;height:188px;flex:none;display:flex;align-items:flex-end;background:transparent;border-bottom:1px solid #c9b8a6}.bfill{width:100%;border-radius:8px 8px 0 0}
+.bwrap{width:24px;height:112px;flex:none;display:flex;align-items:flex-end;background:transparent;border-bottom:1px solid #c9b8a6}.bfill{width:100%;min-height:8px;border-radius:8px 8px 0 0}
 .bfill.t-pos{background:linear-gradient(#f47b62,var(--pos))}.bfill.t-neg{background:linear-gradient(#5cc0b5,var(--neg))}.bfill.t-mix{background:linear-gradient(#f5c84b,var(--mix))}
 .blabel{font-size:12px;padding:0;margin-bottom:6px;white-space:nowrap;color:#3a2a22;background:none;border-radius:0}
 .blegend{display:flex;gap:12px;justify-content:center;font-size:11px;color:var(--mute);background:none;padding:0}.blegend.above{justify-content:flex-end;margin:0 0 6px;align-items:center}.mode-cap{font-size:12px;color:var(--acc);font-weight:700;margin-right:auto}
