@@ -3,7 +3,7 @@ import { normalizeBirth } from '../src/lib/input';
 import { buildZiwei } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
 import {
-  fortune, fortuneSpan, ziweiDecades, scoreFromFactors, calibrateNet, finalizePair, FACTOR_CAP,
+  fortune, fortuneSpan, ziweiDecades, scoreFromFactors, calibrateNet, finalizePair, FACTOR_CAP, softenStack, STACK_CAP,
 } from '../src/lib/fortune';
 
 const nb = normalizeBirth({ calendar: 'solar', year: 1983, month: 7, day: 23, hour: 8, minute: 30 });
@@ -42,5 +42,29 @@ describe('評分離散：不再擠在 50–60', () => {
     const midBazi = calibrateNet(-1, 'year', '總運', 'bazi');
     const fin = finalizePair(z.score, midBazi, 0.5);
     expect(fin.score).toBeGreaterThanOrEqual(15);
+  });
+});
+
+describe('同向因子遞減與極端分', () => {
+  it('單一因子維持原值，兩筆以上同向遞減', () => {
+    expect(softenStack([3.5])).toBeCloseTo(3.5, 5);
+    expect(softenStack([-3.5])).toBeCloseTo(3.5, 5);
+    expect(softenStack([1.2, 1.2])).toBeLessThan(2.4);
+    expect(softenStack([1.2, 1.2])).toBeGreaterThan(1.2);
+    expect(softenStack([1, 1, 1, 1])).toBeLessThan(4);
+    expect(softenStack([1, 1, 1, 1])).toBeLessThan(STACK_CAP + 1e-9);
+  });
+  it('多筆中等忌神不會把八字工作年分壓到個位數（參考命盤 2026 丙午）', () => {
+    const r = fortune(zw, bz, 'year', { year: 2026 }, ['工作', '健康', '總運']);
+    for (const c of r.cats) {
+      expect(c.bazi.score, c.key).toBeGreaterThanOrEqual(15);
+      expect(c.score, c.key).toBeGreaterThanOrEqual(15);
+    }
+  });
+  it('finalizePair 不把單側再拉伸，只拉綜合分', () => {
+    const fin = finalizePair(25, 25, 0.55);
+    expect(fin.ziwei).toBe(25);
+    expect(fin.bazi).toBe(25);
+    expect(fin.score).toBeLessThan(25); // 低於 55 的綜合分再往下拉一點
   });
 });

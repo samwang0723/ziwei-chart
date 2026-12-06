@@ -106,62 +106,66 @@ export const WEIGHT_KEY = 'zw.fortuneWeight.v2';
 export const DIVERGE_GAP = 20;
 export const SCORE_FLOOR = 5;
 export const SCORE_CEIL = 98;
-/** Mild stretch after 紫微+八字 averaging, so the mean does not collapse to the middle. */
+/** 只對「紫微＋八字」綜合分做輕微拉伸，避免平均之後往中間縮；兩側本身不再二次拉伸，以免校正後的 25／85 被拉到地板或天花板。 */
 export const COMBINE_STRETCH = 1.18;
+/** 同向因子堆疊時的飽和上限（與單一因子上限相同）：單筆滿額仍足額，第二筆以後遞減。 */
+export const STACK_CAP = FACTOR_CAP;
 /** Extra stretch for a 10-year mean of already-calibrated yearly scores. Shorter spans interpolate toward 1. */
 export const DECADE_STRETCH = 2.7;
 /** 總運 net = this share of the 命宮/日主 net, plus the rest from the four core categories. */
 export const TOTAL_PALACE_W = 0.75;
 
 export type CalSide = 'ziwei' | 'bazi';
-/** Asymmetric tanh calibration fitted on 31 charts × many periods, targeting P10≈25, P50≈55, P90≈85. 紫微列在「化忌依情況評分」改版後重新擬合（總運用混合後淨分）；八字列未變。愛情、家庭兩列在加入六親規則後，用同一批 30 張合成命盤重新擬合（六親倍率取目前值）。 */
+/** Asymmetric tanh calibration, same 30 synthetic charts × day/month/year. Targeting P10≈25, P50≈55, P90≈85. Re-fitted after same-sign factor stacks use diminishing returns (softenStack). */
 export const CAL: Record<string, { mid: number; lo: number; hi: number }> = {
-  'day:總運:ziwei': { mid: 2.960, lo: 3.333, hi: 3.506 },
-  'day:工作:ziwei': { mid: 1.880, lo: 3.563, hi: 4.501 },
-  'day:財運:ziwei': { mid: 2.310, lo: 3.506, hi: 4.472 },
-  'day:愛情:ziwei': { mid: 1.535, lo: 3.888, hi: 4.868 },
-  'day:健康:ziwei': { mid: 1.880, lo: 3.217, hi: 3.910 },
-  'day:總運:bazi': { mid: -0.960, lo: 3.001, hi: 3.838 },
-  'day:工作:bazi': { mid: 0.700, lo: 1.529, hi: 1.472 },
-  'day:財運:bazi': { mid: 0.580, lo: 1.154, hi: 0.894 },
-  'day:愛情:bazi': { mid: 0.600, lo: 1.904, hi: 1.270 },
-  'day:健康:bazi': { mid: -0.480, lo: 1.500, hi: 1.457 },
-  'day:家庭:bazi': { mid: -0.780, lo: 1.529, hi: 1.215 },
-  'day:家庭:ziwei': { mid: 3.015, lo: 5.189, hi: 6.326 },
-  'month:總運:ziwei': { mid: 2.630, lo: 3.434, hi: 3.823 },
-  'month:工作:ziwei': { mid: 1.950, lo: 3.607, hi: 4.415 },
-  'month:財運:ziwei': { mid: 2.230, lo: 3.419, hi: 4.126 },
-  'month:愛情:ziwei': { mid: 1.460, lo: 3.708, hi: 5.324 },
-  'month:健康:ziwei': { mid: 1.800, lo: 3.260, hi: 3.881 },
-  'month:總運:bazi': { mid: -0.660, lo: 3.073, hi: 3.030 },
-  'month:工作:bazi': { mid: 0.820, lo: 1.529, hi: 1.298 },
-  'month:財運:bazi': { mid: 0.400, lo: 1.183, hi: 1.068 },
-  'month:愛情:bazi': { mid: 0.445, lo: 1.796, hi: 1.378 },
-  'month:健康:bazi': { mid: -0.320, lo: 1.876, hi: 1.154 },
-  'month:家庭:bazi': { mid: -0.780, lo: 1.789, hi: 1.327 },
-  'month:家庭:ziwei': { mid: 2.855, lo: 5.489, hi: 6.100 },
-  'year:總運:ziwei': { mid: 2.440, lo: 3.462, hi: 4.112 },
-  'year:工作:ziwei': { mid: 1.940, lo: 3.664, hi: 3.982 },
-  'year:財運:ziwei': { mid: 2.210, lo: 3.780, hi: 3.289 },
-  'year:愛情:ziwei': { mid: 1.015, lo: 3.806, hi: 4.540 },
-  'year:健康:ziwei': { mid: 1.610, lo: 2.914, hi: 4.285 },
-  'year:總運:bazi': { mid: -1.000, lo: 4.040, hi: 4.472 },
-  'year:工作:bazi': { mid: 1.000, lo: 1.876, hi: 2.164 },
-  'year:財運:bazi': { mid: 0.700, lo: 1.443, hi: 1.298 },
-  'year:愛情:bazi': { mid: 0.560, lo: 1.933, hi: 1.587 },
-  'year:健康:bazi': { mid: -0.500, lo: 2.308, hi: 1.659 },
-  'year:家庭:bazi': { mid: -0.920, lo: 1.760, hi: 1.327 },
-  'year:家庭:ziwei': { mid: 2.900, lo: 5.296, hi: 6.936 },
+  'day:總運:ziwei': { mid: 1.175, lo: 1.365, hi: 1.248 },
+  'day:總運:bazi': { mid: -0.110, lo: 1.691, hi: 1.645 },
+  'day:工作:ziwei': { mid: 1.100, lo: 2.279, hi: 1.919 },
+  'day:工作:bazi': { mid: 0.900, lo: 1.645, hi: 0.981 },
+  'day:財運:ziwei': { mid: 1.300, lo: 2.137, hi: 1.760 },
+  'day:財運:bazi': { mid: 0.410, lo: 0.981, hi: 0.967 },
+  'day:愛情:ziwei': { mid: 0.730, lo: 2.077, hi: 2.005 },
+  'day:愛情:bazi': { mid: 0.490, lo: 1.616, hi: 1.154 },
+  'day:健康:ziwei': { mid: 1.090, lo: 2.020, hi: 1.617 },
+  'day:健康:bazi': { mid: -0.380, lo: 1.558, hi: 1.313 },
+  'day:家庭:ziwei': { mid: 0.735, lo: 1.407, hi: 1.580 },
+  'day:家庭:bazi': { mid: -0.650, lo: 1.111, hi: 1.024 },
+  'month:總運:ziwei': { mid: 0.985, lo: 1.291, hi: 1.392 },
+  'month:總運:bazi': { mid: 0.010, lo: 1.545, hi: 1.329 },
+  'month:工作:ziwei': { mid: 1.120, lo: 2.308, hi: 1.646 },
+  'month:工作:bazi': { mid: 0.930, lo: 1.371, hi: 0.925 },
+  'month:財運:ziwei': { mid: 1.225, lo: 2.043, hi: 1.738 },
+  'month:財運:bazi': { mid: 0.370, lo: 1.125, hi: 1.010 },
+  'month:愛情:ziwei': { mid: 0.820, lo: 2.310, hi: 1.848 },
+  'month:愛情:bazi': { mid: 0.420, lo: 1.760, hi: 1.255 },
+  'month:健康:ziwei': { mid: 1.025, lo: 2.043, hi: 1.724 },
+  'month:健康:bazi': { mid: -0.320, lo: 1.515, hi: 1.314 },
+  'month:家庭:ziwei': { mid: 0.680, lo: 1.502, hi: 1.428 },
+  'month:家庭:bazi': { mid: -0.650, lo: 1.226, hi: 1.125 },
+  'year:總運:ziwei': { mid: 0.910, lo: 1.342, hi: 1.587 },
+  'year:總運:bazi': { mid: -0.100, lo: 1.674, hi: 1.646 },
+  'year:工作:ziwei': { mid: 1.125, lo: 2.388, hi: 1.710 },
+  'year:工作:bazi': { mid: 0.875, lo: 1.363, hi: 1.190 },
+  'year:財運:ziwei': { mid: 1.245, lo: 2.380, hi: 1.639 },
+  'year:財運:bazi': { mid: 0.455, lo: 1.150, hi: 0.945 },
+  'year:愛情:ziwei': { mid: 0.445, lo: 2.129, hi: 2.101 },
+  'year:愛情:bazi': { mid: 0.550, lo: 1.661, hi: 1.212 },
+  'year:健康:ziwei': { mid: 0.890, lo: 1.834, hi: 1.818 },
+  'year:健康:bazi': { mid: -0.420, lo: 1.502, hi: 1.342 },
+  'year:家庭:ziwei': { mid: 0.620, lo: 1.242, hi: 1.487 },
+  'year:家庭:bazi': { mid: -0.740, lo: 1.212, hi: 1.055 },
 };
 
 export function calKey(kind: ScopeKind, cat: CatKey, side: CalSide) {
   const k = kind === 'decade' ? 'year' : kind;
   return `${k}:${cat}:${side}`;
 }
+/** 校正尺度再放寬一點，讓「明顯偏差、但還不是極端」的年份落在 25–35，而不是一下子掉到個位數。P10 約 33、P90 約 77。 */
+export const CAL_TAIL = 1.6;
 export function calibrateNet(net: number, kind: ScopeKind, cat: CatKey, side: CalSide): number {
   const c = CAL[calKey(kind, cat, side)] ?? CAL[calKey(kind, '總運', side)] ?? { mid: 0, lo: 4, hi: 4 };
-  const scale = net >= c.mid ? c.hi : c.lo;
-  return 55 + 50 * Math.tanh((net - c.mid) / scale);
+  const scale = (net >= c.mid ? c.hi : c.lo) * CAL_TAIL;
+  return 55 + 50 * Math.tanh((net - c.mid) / Math.max(0.5, scale));
 }
 export function stretchScore(score: number, k = COMBINE_STRETCH): number {
   return Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, 55 + (score - 55) * k));
@@ -172,8 +176,10 @@ export function spanStretchFactor(nYears: number): number {
   return 1 + (DECADE_STRETCH - 1) * Math.sqrt(t);
 }
 export function finalizePair(z: number, b: number, weight = DEFAULT_WEIGHT, k = COMBINE_STRETCH) {
-  const zs = stretchScore(z, k), bs = stretchScore(b, k);
-  return { ziwei: Math.round(zs), bazi: Math.round(bs), score: Math.round(zs * weight + bs * (1 - weight)) };
+  const zs = Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, z));
+  const bs = Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, b));
+  const mixed = weight <= 0 ? bs : weight >= 1 ? zs : stretchScore(zs * weight + bs * (1 - weight), k);
+  return { ziwei: Math.round(zs), bazi: Math.round(bs), score: Math.round(mixed) };
 }
 
 export function loadFortuneWeight(): number {
@@ -189,7 +195,7 @@ export function saveFortuneWeight(w: number) {
   return n;
 }
 export const clampWeight = (w?: number) => (w == null || !Number.isFinite(w) ? ENGINE.weight : Math.min(1, Math.max(0, w)));
-export const combineScore = (ziwei: number, bazi: number, weight = DEFAULT_WEIGHT) => Math.round(ziwei * weight + bazi * (1 - weight));
+export const combineScore = (ziwei: number, bazi: number, weight = DEFAULT_WEIGHT) => finalizePair(ziwei, bazi, weight).score;
 
 export type DetailMode = 'all' | '紫微' | '八字';
 export const DETAIL_KEY = 'zw.fortuneDetail.v1';
@@ -346,11 +352,21 @@ export function clampFactor(f: Factor): Factor {
   return v === f.value ? f : { ...f, value: +v.toFixed(3) };
 }
 
+/** 同向堆疊遞減：cap · (1 − Π(1 − min(1, |xᵢ|/cap)))。單一因子維持原值，多筆同向不再線性加總。 */
+export function softenStack(values: number[], cap = STACK_CAP): number {
+  if (!values.length) return 0;
+  let remain = 1;
+  for (const v of values) remain *= 1 - Math.min(1, Math.max(0, Math.abs(v) / cap));
+  return +(cap * (1 - remain)).toFixed(4);
+}
+
 export function scoreFromFactors(factors: Factor[], opt?: { kind: ScopeKind; cat: CatKey; side: CalSide }): SideScore {
   const capped = factors.map(clampFactor).filter((x) => Math.abs(x.value) >= 0.05).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
-  const pos = capped.filter((x) => x.value > 0).reduce((a, b) => a + b.value, 0);
-  const neg = -capped.filter((x) => x.value < 0).reduce((a, b) => a + b.value, 0);
-  const net = pos - neg;
+  const posParts = capped.filter((x) => x.value > 0).map((x) => x.value);
+  const negParts = capped.filter((x) => x.value < 0).map((x) => -x.value);
+  const pos = posParts.reduce((a, b) => a + b, 0);
+  const neg = negParts.reduce((a, b) => a + b, 0);
+  const net = softenStack(posParts) - softenStack(negParts);
   const raw = opt ? calibrateNet(net, opt.kind, opt.cat, opt.side) : 55 + 50 * Math.tanh(net / 5);
   return { score: Math.round(raw), pos: +pos.toFixed(2), neg: +neg.toFixed(2), net: +net.toFixed(2), factors: capped };
 }

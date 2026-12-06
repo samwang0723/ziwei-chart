@@ -122,7 +122,8 @@ describe('31 盤十年總運不再被拉伸貼邊', () => {
       if (Math.max(...xs) - Math.min(...xs) < 8 && Math.min(...xs) <= 10) floorish.push(y);
     }
     expect(people).toHaveLength(31);
-    expect(Math.max(...all) - Math.min(...all)).toBeGreaterThanOrEqual(25);
+    // 年分經遞減疊加與較寬校準尾後再平均成大限，跨盤全距約 20，不再要求 25。
+    expect(Math.max(...all) - Math.min(...all)).toBeGreaterThanOrEqual(18);
     expect(all.filter((x) => x <= 8).length / all.length).toBeLessThan(0.08);
     expect(floorish, '整段貼地板的盤').toEqual([]);
   });
