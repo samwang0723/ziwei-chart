@@ -1,0 +1,34 @@
+import type { PublicFigure } from '../lib/publicFigures';
+import { SHICHEN_RANGE } from '../lib/consts';
+
+const HOURS = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+export const VALIDATION_DOC = 'https://github.com/samwang0723/ziwei-chart/blob/main/docs/validation-public-figures.md';
+const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+
+export function PublicFigurePanel({ f, hour, setHour }: { f: PublicFigure; hour: number; setHour: (t: number) => void }) {
+  const b = f.birth;
+  const inferred = hour === f.hourIndex;
+  return <div class="card pfp">
+    <div class="pfp-h"><b>範例：{f.name}</b><span class="small">{f.role}・唯讀</span></div>
+    <p class="pfp-birth">{b.year}-{String(b.month).padStart(2, '0')}-{String(b.day).padStart(2, '0')}（國曆）・{b.place}・{f.gender}　{f.birthSources.map((u) => <a key={u} href={u} target="_blank" rel="noopener">{host(u)}</a>)}</p>
+    <div class="pfp-hour">
+      <span class="pfp-tag">時辰未公開，依事件推定：{HOURS[f.hourIndex]}時</span>
+      <label>目前顯示
+        <select value={hour} onChange={(e: any) => setHour(+e.target.value)} aria-label="切換時辰">
+          {HOURS.map((h, t) => <option key={t} value={t}>{h}時（{SHICHEN_RANGE[t === 0 ? 0 : t].replace('~', '–')}）{t === f.hourIndex ? '・推定' : ''}</option>)}
+        </select>
+      </label>
+      {!inferred && <button class="linklike" onClick={() => setHour(f.hourIndex)}>回到推定時辰</button>}
+    </div>
+    {f.clues?.map((c) => <p key={c.source} class="note">本人線索：{c.text} <a href={c.source} target="_blank" rel="noopener">來源</a></p>)}
+    <p class="note">事件定盤的鑑別力很低，推定時辰不比其他時辰可信，可自行切換比較。<a href={VALIDATION_DOC} target="_blank" rel="noopener">完整驗證報告</a></p>
+    <details class="pfp-ev"><summary>大事件與來源（{f.events.length} 件）</summary>
+      <ul>{f.events.map((e) => <li key={e.id}>
+        <span class="evd">{e.precision === 'year' ? e.date.slice(0, 4) : e.precision === 'month' ? e.date.slice(0, 7) : e.date}</span>
+        <span class={`evc v-${e.polarity === 'good' ? 'good' : 'bad'}`}>{e.domain}</span>
+        <span class="evn">{e.title} {e.sources.map((u, i) => <a key={u} href={u} target="_blank" rel="noopener">[{i + 1}]</a>)}</span>
+      </li>)}</ul>
+      {f.notes?.map((n) => <p key={n} class="note">{n}</p>)}
+    </details>
+  </div>;
+}

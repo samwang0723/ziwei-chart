@@ -321,3 +321,12 @@ header.top .icon-btn:hover,header.top .icon-btn:focus-visible{background:rgba(25
 .carousel button.dim{border-color:var(--acc);background:#f3e7d8}
 .carousel.segs button{align-items:flex-start;text-align:left}
 .model-sub{margin:6px 0 6px 1.1em;font-size:13px;line-height:1.7;color:#5a4636}.model-sub li{margin:3px 0}
+.pfp .pfp-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.pfp .pfp-birth{font-size:13px;margin:2px 0 6px;color:#4a3a32}.pfp .pfp-birth a{margin-left:6px;font-size:12px}
+.pfp .pfp-hour{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;margin:4px 0}
+.pfp .pfp-tag{background:#faf5ee;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--acc);font-weight:700}
+.pfp .pfp-hour select{margin-left:4px}.pfp .linklike{background:none;border:0;color:var(--acc);text-decoration:underline;padding:0;font:inherit;cursor:pointer}
+.pfp .pfp-ev summary{cursor:pointer;font-size:13px;margin-top:4px}.pfp .pfp-ev ul{list-style:none;padding:0;margin:6px 0}
+.pfp .pfp-ev li{display:flex;gap:6px;align-items:baseline;font-size:12.5px;line-height:1.55;padding:3px 0;border-bottom:1px dashed var(--line)}
+.pfp .pfp-ev .evd{flex:none;color:var(--mute);min-width:74px}.pfp .pfp-ev .evc{flex:none}.pfp .pfp-ev .evn a{margin-left:2px;font-size:11px}
+.about .valid-table{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0}.about .valid-table th,.about .valid-table td{border-bottom:1px solid var(--line);padding:4px 3px;text-align:left}

@@ -1,0 +1,52 @@
+import { chromium } from '@playwright/test';
+const BASE = process.env.BASE || 'http://localhost:4173/ziwei-chart/';
+const OUT = process.env.OUT || '/workspace/ziwei-chart-shots';
+const P = process.env.PREFIX || '40';
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'zh-TW', timezoneId: 'Asia/Taipei' });
+const pg = await ctx.newPage();
+const errs = []; pg.on('pageerror', (e) => errs.push(String(e))); pg.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+await pg.goto(BASE, { waitUntil: 'networkidle' });
+await pg.waitForSelector('.tabs');
+await pg.evaluate(async () => { await document.fonts.ready; });
+const before = await pg.evaluate(() => localStorage.getItem('zw.profiles.v1'));
+const opts = await pg.evaluate(() => [...document.querySelectorAll('.psel optgroup')].map((g) => g.label + ': ' + [...g.querySelectorAll('option')].map((o) => o.textContent).join('、')));
+console.log('optgroups', opts);
+await pg.selectOption('.psel', 'pf-huang');
+await pg.waitForSelector('.pfp');
+await pg.waitForTimeout(300);
+await pg.locator('.pfp details summary').click();
+await pg.waitForTimeout(200);
+await pg.screenshot({ path: `${OUT}/${P}-profile-picker.png`, fullPage: false });
+await pg.locator('.pfp details summary').click();
+// 定盤 view with event markers
+await pg.locator('.tabs button', { hasText: '定盤' }).first().click();
+await pg.waitForTimeout(600);
+await pg.locator('h4', { hasText: '公開大事件' }).scrollIntoViewIfNeeded();
+await pg.evaluate(() => window.scrollBy(0, -120));
+await pg.waitForTimeout(200);
+await pg.screenshot({ path: `${OUT}/${P}-rectify-huang.png` });
+// 紫微 chart with markers for 賴清德
+await pg.selectOption('.psel', 'pf-lai');
+await pg.locator('.tabs button', { hasText: '紫微' }).first().click().catch(() => {});
+await pg.waitForTimeout(600);
+await pg.screenshot({ path: `${OUT}/${P}-chart-events.png`, fullPage: true });
+// switch hour on 沈伯洋 to 寅
+await pg.selectOption('.psel', 'pf-shen');
+await pg.waitForTimeout(300);
+await pg.selectOption('.pfp select', '2');
+await pg.waitForTimeout(400);
+console.log('shen tag', await pg.locator('.pfp .pfp-hour').textContent());
+const edit = await pg.locator('button[aria-label="編輯命盤"]').count();
+console.log('edit btn on pf', edit);
+const after = await pg.evaluate(() => localStorage.getItem('zw.profiles.v1'));
+console.log('localStorage profiles unchanged', before === after, (after || '').includes('pf-'));
+// About
+await pg.locator('.tabs button', { hasText: '說明' }).first().click();
+await pg.waitForSelector('#validation');
+await pg.locator('#validation').scrollIntoViewIfNeeded();
+await pg.evaluate(() => window.scrollBy(0, -110));
+await pg.waitForTimeout(300);
+await pg.screenshot({ path: `${OUT}/${P}-validation.png` });
+console.log('errors', errs);
+await b.close();

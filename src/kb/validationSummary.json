@@ -1,0 +1,72 @@
+{
+  "generated": "2026-12-06",
+  "nPerm": 1000,
+  "people": [
+    {
+      "id": "pf-huang",
+      "name": "黃仁勳",
+      "events": 15,
+      "best": "戌",
+      "second": "酉",
+      "gap": 1.6,
+      "z": 2.01,
+      "pBest": 0.203,
+      "pGap": 0.229,
+      "rectBest": "酉",
+      "bestCombinedHit": 0.73,
+      "baziHit": 0.53,
+      "baziPerm": 0.43,
+      "baziRandom": 0.44,
+      "pPerm": 0.274,
+      "pRandom": 0.303
+    },
+    {
+      "id": "pf-shen",
+      "name": "沈伯洋",
+      "events": 15,
+      "best": "酉",
+      "second": "亥",
+      "gap": 0.27,
+      "z": 1.66,
+      "pBest": 0.492,
+      "pGap": 0.857,
+      "rectBest": "戌",
+      "bestCombinedHit": 0.53,
+      "baziHit": 0.2,
+      "baziPerm": 0.35,
+      "baziRandom": 0.4,
+      "pPerm": 0.995,
+      "pRandom": 0.989,
+      "clueHours": [
+        "寅"
+      ],
+      "clueRank": 12
+    },
+    {
+      "id": "pf-lai",
+      "name": "賴清德",
+      "events": 15,
+      "best": "午",
+      "second": "寅",
+      "gap": 1.13,
+      "z": 2.1,
+      "pBest": 0.354,
+      "pGap": 0.537,
+      "rectBest": "戌",
+      "bestCombinedHit": 0.73,
+      "baziHit": 0.47,
+      "baziPerm": 0.53,
+      "baziRandom": 0.49,
+      "pPerm": 0.84,
+      "pRandom": 0.66
+    }
+  ],
+  "pooled": {
+    "n": 45,
+    "hit": 0.4,
+    "perm": 0.44,
+    "random": 0.44,
+    "pPerm": 0.782,
+    "pRandom": 0.794
+  }
+}
