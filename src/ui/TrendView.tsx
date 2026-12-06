@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { LifeContext } from '../lib/life';
 import { HEALTH_DISCLAIMER } from '../lib/life';
+import { FAMILY_NOTE } from '../lib/fortune';
 import type { CatTrend, MonthPoint } from '../lib/trend';
 import { TREND_DISCLAIMER } from '../lib/trend';
 import { splinePath } from '../lib/spline';
@@ -70,7 +71,7 @@ function LoveSplit({ love, side, marriage }: { love: NonNullable<CatTrend['love'
 }
 
 export function TrendCard({ t, idx, life }: { t: CatTrend; idx: number; life?: LifeContext }) {
-  const shortHead = { 總運: '自身', 工作: '事業', 財運: '財運', 愛情: '感情', 健康: '健康' }[t.key];
+  const shortHead = ({ 總運: '自身', 工作: '事業', 財運: '財運', 愛情: '感情', 健康: '健康', 家庭: '家庭' } as Record<string, string>)[t.key];
   const tone = t.energy.dir === '正能量' ? 'pos' : t.energy.dir === '負能量' ? 'neg' : 'mix';
   return <section class="trend-card" id={`trend-${t.key}`}>
     <h3 class="trend-title">{t.title}</h3>
@@ -84,6 +85,7 @@ export function TrendCard({ t, idx, life }: { t: CatTrend; idx: number; life?: L
     <Period title="最差時期" cls="worst" items={t.worst} />
     {t.love && <LoveSplit love={t.love} side="worst" marriage={life?.marriage} />}
     {t.key === '健康' && <p class="note health-note">{HEALTH_DISCLAIMER}</p>}
+    {t.key === '家庭' && <p class="note health-note">{FAMILY_NOTE}</p>}
     <h4 class="trend-sub">{shortHead}運勢摘要</h4>
     <div class={`energy-head small ${tone}`}>{shortHead}：{t.energy.head}</div>
     <div class="sum-list">
@@ -106,7 +108,7 @@ export function TrendCard({ t, idx, life }: { t: CatTrend; idx: number; life?: L
 export function TrendSection({ trends, life, caption }: { trends: CatTrend[]; life?: LifeContext; caption?: string }) {
   return <div class="trends">
     {caption ? <p class="mode-cap">{caption}</p> : null}
-    <div class="trend-nav noprint">{trends.map((t) => <button key={t.key} onClick={() => document.getElementById(`trend-${t.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{({ 總運: '自身', 工作: '事業', 財運: '財運', 愛情: '感情', 健康: '健康' } as any)[t.key]}</button>)}</div>
+    <div class="trend-nav noprint">{trends.map((t) => <button key={t.key} onClick={() => document.getElementById(`trend-${t.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{({ 總運: '自身', 工作: '事業', 財運: '財運', 愛情: '感情', 健康: '健康', 家庭: '家庭' } as any)[t.key]}</button>)}</div>
     {trends.map((t, i) => <TrendCard key={t.key} t={t} idx={i} life={life} />)}
     <p class="note trend-disclaimer">{TREND_DISCLAIMER}</p>
   </div>;

@@ -26,10 +26,16 @@ export interface EngineParams {
   chongW: number;
   /** 八字合日支的加分倍率 */
   heW: number;
+  /** 六親規則（紫微：本命六親宮見化忌、煞星、流羊陀）的整體倍率 */
+  lqZw: number;
+  /** 六親規則（八字：歲運沖刑六親宮位、十神剋六親星、喪門弔客）的整體倍率 */
+  lqBz: number;
 }
 export const GENERIC_DEFAULTS: Readonly<EngineParams> = Object.freeze({
   weight: 0.5, dayunW: 0.55, bzUpperW: 0.4, zwUpperW: 0.5, xiScale: 1, jiScale: 1, tiaohouStem: 0.25,
   huaLu: 3, huaQuan: 2, huaKe: 1.5, zwJi: 1, chongW: 1, heW: 1,
+  // 六親規則在 0c90e74 之後才加入；先驗倍率 1（力度見 src/kb/liuqin.ts 的 LQ_W）
+  lqZw: 1, lqBz: 1,
 });
 /**
  * 以一張私人參考命盤（出生時辰確定，14 件有好壞方向的大事）校正後的全域值。

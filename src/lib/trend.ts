@@ -17,6 +17,7 @@ export const TREND_CATS: { key: CatKey; label: string; chart: string; short: str
   { key: '財運', label: '財運', chart: '財運', short: '財運' },
   { key: '愛情', label: '愛情／情感', chart: '感情運勢', short: '感情' },
   { key: '健康', label: '健康', chart: '健康運勢', short: '健康' },
+  { key: '家庭', label: '家庭／六親', chart: '家庭運勢', short: '家庭' },
 ];
 export const MONTH_LABEL = ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '臘月'];
 export interface YMD { y: number; m: number; d: number }
@@ -107,6 +108,11 @@ const DO_AVOID: Record<string, { hi: [string[], string[]]; mid: [string[], strin
     mid: [['用日常小事維持感情的溫度，例如一起吃飯、散步', '單身者培養興趣、擴大生活圈', '把想法說清楚，避免靠猜'], ['冷處理、已讀不回', '在還沒想清楚時給承諾']],
     lo: [['有伴者先照顧彼此的情緒，需要時給彼此空間', '單身者把心力放在自己與朋友身上', '有煩惱就找信任的朋友傾訴'], ['在氣頭上說重話或提分手', '勉強自己進入不確定的關係']],
   },
+  家庭: {
+    hi: [['安排家族聚會、帶長輩出遊或陪孩子做一件有記憶點的事', '有添丁或育兒計畫可以好好規劃', '把感謝家人的話說出口'], ['因為一切順利就忽略長輩的小病小痛', '在家人面前許下做不到的承諾']],
+    mid: [['固定問候父母長輩，陪孩子的時間排進行事曆', '長輩的健康檢查、保險文件趁平順時整理好', '手足之間有事直接說清楚'], ['把家裡的事一直往後拖', '用忙碌當作不回家的理由']],
+    lo: [['多回家看看長輩，留意他們的健康與就醫', '孩子、懷孕與生產相關的事多一分謹慎，遵照醫囑', '家裡有狀況時先分工，不要一個人扛'], ['在家人情緒低落時說重話', '在沒有共識時做影響全家的重大決定']],
+  },
   健康: {
     hi: [['建立固定運動與飲食習慣，趁狀態好把底子養起來', '安排健康檢查與牙齒、視力保養', '嘗試新的運動或戶外活動'], ['仗著狀態好而熬夜、暴飲暴食', '運動量一次拉太高']],
     mid: [['規律作息、多喝水、均衡飲食', '安排例行檢查，把小毛病先處理', '找到適合自己的紓壓方式'], ['長時間久坐、熬夜追劇', '忽視輕微不適']],
@@ -120,7 +126,7 @@ const names = (ps: { m: number }[]) => ps.map((p) => `農曆${MONTH_LABEL[p.m - 
 
 export function buildTrends(year: number, fr: FortuneResult, monthFr: FortuneResult[], life?: LifeContext): CatTrend[] {
   const leap = leapMonthOf(year);
-  return TREND_CATS.map(({ key, label, chart }) => {
+  return TREND_CATS.filter((t) => fr.cats.some((c) => c.key === t.key) && monthFr.every((r) => r.cats.some((c) => c.key === t.key))).map(({ key, label, chart }) => {
     const points: MonthPoint[] = monthFr.map((r, i) => {
       const x = r.cats.find((c) => c.key === key)!;
       const jq = jieqiMonthOf(year, i + 1);

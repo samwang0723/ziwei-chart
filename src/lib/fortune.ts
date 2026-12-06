@@ -56,20 +56,23 @@ import type { Cite } from './analysis/types';
 import { plainFromFactors, type PlainTalk } from './plain';
 import { HEALTH_DISCLAIMER, type LifeContext } from './life';
 export { HEALTH_DISCLAIMER };
+/** 家庭（六親）分數的提醒 */
+export const FAMILY_NOTE = '家庭分數看本命與運限的父母、子女、兄弟宮，以及八字的六親星與宮位（依《子平真詮》《淵海子平》）。這只是傾向提醒：分數低代表家人方面需要多關心，不代表一定有人出事。';
 import { jiFactors } from './ji';
 import { ENGINE } from './engineParams';
+import { liuqinZwFactors, liuqinBzFactors } from './liuqin';
 import L from 'lunar-javascript';
 import { pickFestivalFrom, toTw } from './zhTw';
 const { Solar, Lunar } = L as any;
 
-export type CatKey = '總運' | '工作' | '財運' | '愛情' | '健康' | '人際' | '出行' | '父母' | '子女';
+export type CatKey = '總運' | '工作' | '財運' | '愛情' | '健康' | '家庭' | '人際' | '出行' | '父母' | '子女';
 export const CAT_PALACES: Record<CatKey, [string, number][]> = {
   總運: [['命宮', 1], ['遷移', 0.5], ['福德', 0.5]], 工作: [['官祿', 1], ['命宮', 0.3]], 財運: [['財帛', 1], ['田宅', 0.4]],
-  愛情: [['夫妻', 1], ['福德', 0.3]], 健康: [['疾厄', 1], ['命宮', 0.3]], 人際: [['僕役', 1], ['兄弟', 0.5]],
+  愛情: [['夫妻', 1], ['福德', 0.3]], 健康: [['疾厄', 1], ['命宮', 0.3]], 家庭: [['父母', 1], ['子女', 1], ['兄弟', 0.5]], 人際: [['僕役', 1], ['兄弟', 0.5]],
   出行: [['遷移', 1]], 父母: [['父母', 1]], 子女: [['子女', 1]],
 };
 export const CORE_CATS: CatKey[] = ['工作', '財運', '愛情', '健康'];
-export const MAIN_CATS: CatKey[] = ['總運', '工作', '財運', '愛情', '健康'];
+export const MAIN_CATS: CatKey[] = ['總運', '工作', '財運', '愛情', '健康', '家庭'];
 export type ScopeKind = 'day' | 'month' | 'year' | 'decade';
 export interface Factor { label: string; value: number; why: string; cites?: Cite[]; side?: '紫微' | '八字'; /** 白話一句話（目前用於化忌） */ plain?: string; /** 給「好的地方／要注意／建議」用的片段 */ snip?: { good?: string; caution?: string; tip?: string }; /** 十年檢視時，這條因子出現在哪些年 */ years?: number[]; }
 export interface SideScore { score: number; pos: number; neg: number; net?: number; factors: Factor[]; }
@@ -111,38 +114,44 @@ export const DECADE_STRETCH = 2.7;
 export const TOTAL_PALACE_W = 0.75;
 
 export type CalSide = 'ziwei' | 'bazi';
-/** Asymmetric tanh calibration fitted on 31 charts × many periods, targeting P10≈25, P50≈55, P90≈85. 紫微列在「化忌依情況評分」改版後重新擬合（總運用混合後淨分）；八字列未變。 */
-const CAL: Record<string, { mid: number; lo: number; hi: number }> = {
+/** Asymmetric tanh calibration fitted on 31 charts × many periods, targeting P10≈25, P50≈55, P90≈85. 紫微列在「化忌依情況評分」改版後重新擬合（總運用混合後淨分）；八字列未變。愛情、家庭兩列在加入六親規則後，用同一批 30 張合成命盤重新擬合（六親倍率取目前值）。 */
+export const CAL: Record<string, { mid: number; lo: number; hi: number }> = {
   'day:總運:ziwei': { mid: 2.960, lo: 3.333, hi: 3.506 },
   'day:工作:ziwei': { mid: 1.880, lo: 3.563, hi: 4.501 },
   'day:財運:ziwei': { mid: 2.310, lo: 3.506, hi: 4.472 },
-  'day:愛情:ziwei': { mid: 1.990, lo: 3.563, hi: 4.703 },
+  'day:愛情:ziwei': { mid: 1.535, lo: 3.888, hi: 4.868 },
   'day:健康:ziwei': { mid: 1.880, lo: 3.217, hi: 3.910 },
   'day:總運:bazi': { mid: -0.960, lo: 3.001, hi: 3.838 },
   'day:工作:bazi': { mid: 0.700, lo: 1.529, hi: 1.472 },
   'day:財運:bazi': { mid: 0.580, lo: 1.154, hi: 0.894 },
-  'day:愛情:bazi': { mid: 1.000, lo: 1.443, hi: 1.154 },
+  'day:愛情:bazi': { mid: 0.600, lo: 1.904, hi: 1.270 },
   'day:健康:bazi': { mid: -0.480, lo: 1.500, hi: 1.457 },
+  'day:家庭:bazi': { mid: -0.780, lo: 1.529, hi: 1.215 },
+  'day:家庭:ziwei': { mid: 3.015, lo: 5.189, hi: 6.326 },
   'month:總運:ziwei': { mid: 2.630, lo: 3.434, hi: 3.823 },
   'month:工作:ziwei': { mid: 1.950, lo: 3.607, hi: 4.415 },
   'month:財運:ziwei': { mid: 2.230, lo: 3.419, hi: 4.126 },
-  'month:愛情:ziwei': { mid: 1.810, lo: 3.491, hi: 5.425 },
+  'month:愛情:ziwei': { mid: 1.460, lo: 3.708, hi: 5.324 },
   'month:健康:ziwei': { mid: 1.800, lo: 3.260, hi: 3.881 },
   'month:總運:bazi': { mid: -0.660, lo: 3.073, hi: 3.030 },
   'month:工作:bazi': { mid: 0.820, lo: 1.529, hi: 1.298 },
   'month:財運:bazi': { mid: 0.400, lo: 1.183, hi: 1.068 },
-  'month:愛情:bazi': { mid: 1.000, lo: 1.587, hi: 1.154 },
+  'month:愛情:bazi': { mid: 0.445, lo: 1.796, hi: 1.378 },
   'month:健康:bazi': { mid: -0.320, lo: 1.876, hi: 1.154 },
+  'month:家庭:bazi': { mid: -0.780, lo: 1.789, hi: 1.327 },
+  'month:家庭:ziwei': { mid: 2.855, lo: 5.489, hi: 6.100 },
   'year:總運:ziwei': { mid: 2.440, lo: 3.462, hi: 4.112 },
   'year:工作:ziwei': { mid: 1.940, lo: 3.664, hi: 3.982 },
   'year:財運:ziwei': { mid: 2.210, lo: 3.780, hi: 3.289 },
-  'year:愛情:ziwei': { mid: 1.540, lo: 3.895, hi: 4.227 },
+  'year:愛情:ziwei': { mid: 1.015, lo: 3.806, hi: 4.540 },
   'year:健康:ziwei': { mid: 1.610, lo: 2.914, hi: 4.285 },
   'year:總運:bazi': { mid: -1.000, lo: 4.040, hi: 4.472 },
   'year:工作:bazi': { mid: 1.000, lo: 1.876, hi: 2.164 },
   'year:財運:bazi': { mid: 0.700, lo: 1.443, hi: 1.298 },
-  'year:愛情:bazi': { mid: 1.000, lo: 1.443, hi: 2.885 },
+  'year:愛情:bazi': { mid: 0.560, lo: 1.933, hi: 1.587 },
   'year:健康:bazi': { mid: -0.500, lo: 2.308, hi: 1.659 },
+  'year:家庭:bazi': { mid: -0.920, lo: 1.760, hi: 1.327 },
+  'year:家庭:ziwei': { mid: 2.900, lo: 5.296, hi: 6.936 },
 };
 
 export function calKey(kind: ScopeKind, cat: CatKey, side: CalSide) {
@@ -758,6 +767,7 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
       zwF.push(...palaceFactors(c, ni, `${SCOPE_NAME[kind][0]}${pn}`, key, layers, pn).map((x) => ({ ...x, value: x.value * pw })));
     }
     const bzF = baziFactors(bz, gzs, key);
+    if (key === '愛情' || key === '家庭') { zwF.push(...liuqinZwFactors(c, key, layers)); bzF.push(...liuqinBzFactors(bz, key, gzs)); }
     const ni = palaceIndexFrom(mingIdx, CAT_PALACES[key][0][0]);
     const np = c.palaces[ni];
     const top = [...zwF, ...bzF].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 3).map((x) => x.label).join('、');

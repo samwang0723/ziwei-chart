@@ -17,7 +17,7 @@ export function About() {
     <h4>運勢評分模型</h4>
     <p>運勢頁與報告趨勢圖用同一套引擎。每個類別先分別算出「紫微分」與「八字分」，再依權重合成標題分數（預設各 50%，可在運勢頁調整，記在本機）。標題下方會標「紫微 X・八字 Y」；兩邊相差超過 20 分時，用白話說明為什麼看法不同。</p>
     <ol class="model">
-      <li>紫微側：每個類別對應運限盤中的宮位。總運＝命宮（＋遷移、福德）、工作＝官祿、財運＝財帛（＋田宅）、愛情＝夫妻（＋福德）、健康＝疾厄（＋命宮 0.3）、人際＝僕役＋兄弟、出行＝遷移、父母、子女。日、周、月、年、十年都會顯示健康這第五類（年運另外還有人際、出行、父母、子女）。</li>
+      <li>紫微側：每個類別對應運限盤中的宮位。總運＝命宮（＋遷移、福德）、工作＝官祿、財運＝財帛（＋田宅）、愛情＝夫妻（＋福德）、健康＝疾厄（＋命宮 0.3）、家庭＝父母＋子女（＋兄弟，另加六親規則）、人際＝僕役＋兄弟、出行＝遷移、父母、子女。日、周、月、年、十年都會顯示健康與家庭（年運另外還有人際、出行、父母、子女）。愛情與家庭另外套用六親規則：運限化忌、羊陀火鈴空劫入或沖夫妻／父母／子女宮，以及八字流年、大運沖刑對應宮位或剋六親星時扣分。</li>
       <li>本期四化（流日／流月／流年／大限天干）落入該宮：祿 +3、權 +2、科 +1.5；化祿落對宮（照）+1；落三合宮 ×0.4。上一層運限四化以一半權重計入。<b>化忌不再一律扣 3.5</b>，改依情況評分，見下一條。</li>
       <li>化忌依情況評分：化忌的本意是「多管之神」，是執著、在意、投入，不只是阻礙。每個化忌各算一條因子，並附一行白話。<ul class="model-sub">{JI_MODEL_DOC.map((d) => <li key={d.title}><b>{d.title}</b>：{d.text}</li>)}</ul>完整係數表在程式的知識庫 src/kb/sihuaJi.ts。</li>
       <li>流曜入宮：流羊／流陀 −1.5、流祿 +1.5、流魁鉞 +1、流昌曲 +0.6、流馬（出行）+1、流鸞喜（愛情）+1。原局底盤：主星廟旺 +0.6、落陷 −0.6、六吉每顆 +0.3、六煞每顆 −0.5。</li>
@@ -41,6 +41,7 @@ export function About() {
       <li><b>樣本的限制：</b>現代華人公開、可靠的出生時辰非常稀少（王菲、周星馳、張學友等多半只有生日），所以 1940 後出生只有 4 人，其中 3 人是海外出生華裔。這是找得到的資料量，不是挑出來的。</li>
       <li><b>演算法修過的四件邏輯問題：</b>事件改用實際日期打分（流年＋流月＋流日，八字立春換年、交節換月）；身強身弱改成得令 45%、得地 30%、得勢 25%，並在 42%–58% 設中和帶；定盤頁與驗證共用同一套一致度；沈伯洋預設寅時（本人說過「命宮七殺、35 歲後破軍」）。這些讓計算更合理，但沒有讓命中率變高；之後的參數校正只用參考命盤，沒有用測試組。</li>
       <li><b>預設參數依一張參考命盤校正：</b>依作者的決定，所有命盤共用的通則權重（紫微／八字比例、大運與流年權重、喜忌加扣分倍率、調候、四化與化忌權重、沖刑合）改用一張出生時辰確定的私人參考命盤的 {VS.calibration.ref.n} 件大事校正，並用留一法挑正則強度，避免硬湊。結果只有<b>紫微占比 {Math.round(VS.calibration.params.weight.before * 100)}% → {Math.round(VS.calibration.params.weight.after * 100)}%</b> 留下，其餘維持原值。參考命盤上命中 {VS.calibration.ref.inGeneric}/{VS.calibration.ref.n} → {VS.calibration.ref.inTuned}/{VS.calibration.ref.n}（留一法 {VS.calibration.ref.loo}/{VS.calibration.ref.n}），但打亂日期重新擬合也平均有 {VS.calibration.ref.refitMean} 件，p≈{VS.calibration.ref.refitP.toFixed(2)}，不顯著。</li>
+      <li><b>六親（家庭）規則：</b>依《紫微斗數全書》（化忌與羊陀火鈴空劫沖入六親宮）、《子平真詮・論宮分用神配六親》（年柱祖上、月柱父母、日支配偶、時柱子女；正印為母、偏財為父，男命財為妻、官殺為子女，女命官殺為夫、食傷為子女）、《淵海子平・六親總篇》與《神峰通考》（喪門弔客）加上家人受沖剋的扣分，力度事先定好，只擬合兩個總倍率（結果維持 1）。配偶仍算在「愛情」，父母、子女、手足放進新的「家庭」分類。華人測試組 {VS.calibration.liuqin.familyN} 件家庭事件命中 {VS.calibration.liuqin.familyBefore} → {VS.calibration.liuqin.family} 件；全部綜合分 {pc(VS.calibration.liuqin.combBefore)} → {pc(VS.calibration.liuqin.comb)}，但打亂基準也從 {pc(VS.calibration.liuqin.combPermBefore)} 升到 {pc(VS.calibration.liuqin.combPerm)}，仍不顯著。參考命盤上命中數不變（{VS.calibration.liuqin.ref}/{VS.calibration.ref.n}）。家庭分數只是傾向提醒，不代表家人一定出事。</li>
       <li><b>外部檢驗：</b>華人測試組沒有參與校正。綜合分命中 {pc(VS.calibration.holdout.combBefore)} → {pc(VS.calibration.holdout.comb)}，打亂基準 {pc(VS.calibration.holdout.combPermBefore)} → {pc(VS.calibration.holdout.combPerm)}，仍未超過基準；八字命中不受影響。也就是說，參考命盤的基準在別人身上看不出改善。上表是目前預設參數的結果。</li>
       <li>所以運勢分數與定盤結果請當作參考與自我觀察的起點，不要當成預測。</li>
     </ul>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ZChart } from '../lib/ziwei';
 import type { BaZi } from '../lib/bazi';
-import { fortune, fortuneSpan, weekDays, lunarMonthDays, dominantText, ziweiDecades, intersectedPeriods, lifeYearRange, loadFortuneWeight, saveFortuneWeight, loadFortuneDetail, saveFortuneDetail, detailCaption, viewCat, viewFortune, DEFAULT_WEIGHT, MAIN_CATS, HEALTH_DISCLAIMER, energyClass, type CatKey, type CatResult, type FortuneResult, type DetailMode } from '../lib/fortune';
+import { fortune, fortuneSpan, weekDays, lunarMonthDays, dominantText, ziweiDecades, intersectedPeriods, lifeYearRange, loadFortuneWeight, saveFortuneWeight, loadFortuneDetail, saveFortuneDetail, detailCaption, viewCat, viewFortune, DEFAULT_WEIGHT, MAIN_CATS, HEALTH_DISCLAIMER, FAMILY_NOTE, energyClass, type CatKey, type CatResult, type FortuneResult, type DetailMode } from '../lib/fortune';
 import type { LifeContext } from '../lib/life';
 import { liunianList } from '../lib/bazi';
 import { withTiming, timingFromScores, monthNames } from '../lib/plain';
@@ -84,6 +84,7 @@ function CatCard({ r, title, detail = 'all' }: { r: CatResult; title?: string; d
     </div>
     <PlainBlock plain={r.plain} />
     {r.key === '健康' && <p class="note health-note">{HEALTH_DISCLAIMER}</p>}
+    {r.key === '家庭' && <p class="note health-note">{FAMILY_NOTE}</p>}
     {r.diverge && <p class="diverge-note">{r.diverge}</p>}
     {open && <div class="factors">
       <div class="fsum">綜合 {r.score}　＝　紫微 {Math.round(r.weight * 100)}% × {r.ziwei.score} ＋ 八字 {Math.round((1 - r.weight) * 100)}% × {r.bazi.score}</div>
@@ -116,7 +117,7 @@ function DayPanel({ c, bz, date, weight, detail, life }: { c: ZChart; bz: BaZi; 
   </div>;
 }
 
-const SUB: { k: CatKey; t: string }[] = [{ k: '總運', t: '總體' }, { k: '工作', t: '工作' }, { k: '財運', t: '財運' }, { k: '愛情', t: '愛情' }, { k: '健康', t: '健康' }];
+const SUB: { k: CatKey; t: string }[] = [{ k: '總運', t: '總體' }, { k: '工作', t: '工作' }, { k: '財運', t: '財運' }, { k: '愛情', t: '愛情' }, { k: '健康', t: '健康' }, { k: '家庭', t: '家庭' }];
 function ModeCap({ detail }: { detail: DetailMode }) {
   const cap = detailCaption(detail);
   return cap ? <span class="mode-cap">{cap}</span> : null;
@@ -207,7 +208,7 @@ function YearPanel({ c, bz, date, onEnter, weight, detail, life }: { c: ZChart; 
     setY(todayY >= a && todayY <= b ? todayY : a);
   };
   const cur = years.find((x) => x.year === y);
-  const all: CatKey[] = ['總運', '工作', '財運', '愛情', '健康', '人際', '出行', '父母', '子女'];
+  const all: CatKey[] = ['總運', '工作', '財運', '愛情', '健康', '家庭', '人際', '出行', '父母', '子女'];
   const r = useMemo(() => viewFortune(fortune(c, bz, 'year', { year: y, weight, life }, all), detail), [c, bz, y, weight, life, detail]);
   const months = useMemo(() => Array.from({ length: 12 }, (_, i) => viewFortune(fortune(c, bz, 'month', { year: y, lunarMonth: i + 1, weight, life }, all), detail)), [c, bz, y, weight, life, detail]);
   const cats = useMemo(() => r.cats.map((x) => ({ ...x, plain: withTiming(x.plain, timingFromScores(months.map((m, i) => ({ name: monthNames(i + 1), score: m.cats.find((c) => c.key === x.key)?.score ?? m.cats[0].score })))) })), [r, months]);

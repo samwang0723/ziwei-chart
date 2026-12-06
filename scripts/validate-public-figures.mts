@@ -1,8 +1,8 @@
 /**
  * 由 docs/validation-runs/ 的 before.json、after.json（原 3 人，0c90e74 原始參數）、chinese-holdout.json（華人測試組，0c90e74 原始參數），
- * 以及 *-calibrated.json（目前的全域預設，依參考命盤校正）產生 docs/validation-public-figures.md 與 src/kb/validationSummary.json。
- * 先跑：OUT=docs/validation-runs/after-calibrated.json npx tsx scripts/validate-after.mts、
- *       OUT=docs/validation-runs/chinese-holdout-calibrated.json npx tsx scripts/validate-chinese.mts
+ * *-calibrated.json（依參考命盤校正、加六親規則前）與 *-liuqin.json（目前預設：校正＋六親規則）產生 docs/validation-public-figures.md 與 src/kb/validationSummary.json。
+ * 先跑：OUT=docs/validation-runs/after-liuqin.json npx tsx scripts/validate-after.mts、
+ *       OUT=docs/validation-runs/chinese-holdout-liuqin.json npx tsx scripts/validate-chinese.mts
  * 再跑：npx tsx scripts/validate-public-figures.mts
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -11,15 +11,20 @@ import { HOLDOUT_FIGURES } from '../src/lib/holdoutFigures';
 const B = JSON.parse(readFileSync('docs/validation-runs/before.json', 'utf8'));
 const A = JSON.parse(readFileSync('docs/validation-runs/after.json', 'utf8'));
 const C0 = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout.json', 'utf8'));
-const C = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-calibrated.json', 'utf8'));
+const CC = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-calibrated.json', 'utf8'));
 const AC = JSON.parse(readFileSync('docs/validation-runs/after-calibrated.json', 'utf8'));
+const C = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-liuqin.json', 'utf8'));
+const AL = JSON.parse(readFileSync('docs/validation-runs/after-liuqin.json', 'utf8'));
+const GC = CC.pooled as Record<string, any>;
 import { GENERIC_DEFAULTS, CALIBRATED } from '../src/lib/engineParams';
 /** 參考命盤擬合的彙總數字（事件本身不入庫），見 src/lib/engineParams.ts */
 const REF = { n: 14, lambda: 0.3, lambdas: [[0, 9, 9], [0.003, 9, 9], [0.01, 10, 9], [0.03, 10, 10], [0.1, 11, 11], [0.3, 11, 11]] as [number, number, number][],
   inGeneric: 8, inTuned: 11, looTuned: 11, loyTuned: 11, permGeneric: { mean: 6.71, p: 0.31 }, permTuned: { mean: 8.53, p: 0.086 }, refit: { mean: 6.95, p: 0.098, n: 40 },
+  // 六親規則（家庭）：力度事先定在 src/kb/liuqin.ts；只擬合兩個總倍率，同一套正則／留一法
+  lq: { lambdas: [[0, 11, 11], [0.003, 11, 11], [0.01, 11, 11], [0.03, 11, 11], [0.1, 11, 11], [0.3, 11, 11], [1, 11, 11]] as [number, number, number][], lambda: 1, off: 12, prior: 11, permOff: 0.051, permPrior: 0.135, refit: { mean: 9.45, p: 0.195 } },
   unregularised: '不加正則（λ＝0）時 12 個參數全部會動（紫微權重 0.8、大運 0.95、喜用倍率 0.5、忌倍率 1.5…），在樣本內只對 10/14，留一法 9/14，只比原始參數的 8/14 多 1 件、也不如加正則後的 11/14，屬於過度擬合。' };
 const G0 = C0.pooled as Record<string, any>;
-const PARAM_LABEL: Record<string, string> = { weight: '紫微占綜合分比例', dayunW: '八字流年層的大運權重', bzUpperW: '八字流月／流日層的上一層權重', zwUpperW: '紫微上一層運限權重', xiScale: '喜用／次喜加分倍率', jiScale: '輕忌／忌扣分倍率', tiaohouStem: '調候用神中性略喜分', huaLu: '化祿基礎分', huaQuan: '化權基礎分', huaKe: '化科基礎分', zwJi: '紫微化忌倍率', chongW: '八字沖／刑扣分倍率', heW: '八字合日支加分倍率' };
+const PARAM_LABEL: Record<string, string> = { weight: '紫微占綜合分比例', dayunW: '八字流年層的大運權重', bzUpperW: '八字流月／流日層的上一層權重', zwUpperW: '紫微上一層運限權重', xiScale: '喜用／次喜加分倍率', jiScale: '輕忌／忌扣分倍率', tiaohouStem: '調候用神中性略喜分', huaLu: '化祿基礎分', huaQuan: '化權基礎分', huaKe: '化科基礎分', zwJi: '紫微化忌倍率', chongW: '八字沖／刑扣分倍率', heW: '八字合日支加分倍率', lqZw: '紫微六親扣分倍率', lqBz: '八字六親扣分倍率' };
 const pct = (x: number | null) => (x == null ? '—' : `${Math.round(x * 100)}%`);
 const p2 = (x: number) => x.toFixed(2);
 const p3 = (x: number) => (x < 0.005 ? '<0.01' : x.toFixed(2));
@@ -27,13 +32,19 @@ const fisher = (ps: number[]) => { const chi = -2 * ps.reduce((a, p) => a + Math
 const allF = [...PUBLIC_FIGURES, ...HOLDOUT_FIGURES];
 const fig = (id: string) => allF.find((f) => f.id === id)!;
 const G = C.pooled as Record<string, any>;
+const famRows = (X: any) => X.people.flatMap((p: any) => p.rows);
+const famIds = famRows(C).filter((r: any) => r.cat === '家庭').map((r: any) => r.id);
+const okRow = (r: any) => (r.polarity === 'good') === (r.s.combined > 50);
+const famN = famIds.length;
+const famBefore = famRows(CC).filter((r: any) => famIds.includes(r.id) && okRow(r)).length;
+const famAfter = famRows(C).filter((r: any) => famIds.includes(r.id) && okRow(r)).length;
 const all = G['全部'];
 const L: string[] = [];
 const P = (s = '') => L.push(s);
 const row = (g: string) => { const x = G[g]; return `| ${g} | ${x.people.length}（${x.people.join('、')}） | ${x.bazi.n} | ${pct(x.bazi.hit)} / ${pct(x.bazi.perm)} / ${p3(x.bazi.pFisher)} | ${pct(x.comb.hit)} / ${pct(x.comb.perm)} / ${p3(x.comb.pFisher)} | ${x.rank.meanRank.toFixed(1)}（前三 ${x.rank.top3}/${x.people.length}）/ ${p2(x.rank.p)} |`; };
-P('# 算法驗證：公眾人物大事件（第四版：預設參數依一張參考命盤校正，華人測試組做外部檢驗）');
+P('# 算法驗證：公眾人物大事件（第五版：參考命盤校正＋古籍六親規則，華人測試組做外部檢驗）');
 P();
-P(`> 由 \`scripts/validate-public-figures.mts\` 從 \`docs/validation-runs/\` 產生。打亂次數 ${C.nPerm}，亂數種子固定。華人測試組資料先凍結提交（commit ${C.frozenDataCommit}）。本版的全域預設參數是用**一張私人參考命盤**（出生時辰確定）的大事件校正的，測試組完全沒有參與校正；下表的數字都是目前的預設參數，「校正前」欄是 0c90e74 的原始參數。前幾版報告見 git 歷史（fbe0c99、0c90e74、0780912）。`);
+P(`> 由 \`scripts/validate-public-figures.mts\` 從 \`docs/validation-runs/\` 產生。打亂次數 ${C.nPerm}，亂數種子固定。華人測試組資料先凍結提交（commit ${C.frozenDataCommit}）。本版的全域預設參數是用**一張私人參考命盤**（出生時辰確定）的大事件校正的，測試組完全沒有參與校正；下表的數字都是目前的預設（校正＋六親規則），「校正前」欄是 0c90e74 的原始參數。前幾版報告見 git 歷史（42480fc、fbe0c99、0c90e74、0780912）。`);
 P();
 P('## 為什麼改成華人測試組');
 P();
@@ -43,7 +54,8 @@ P('**現代華人的出生時辰很難找到可靠來源。** 掃過 Astro-Datab
 P();
 P('## 結論');
 P();
-P(`- **參考命盤的校正沒有推廣到別人。** 用參考命盤校正後只有「紫微占比 50%→55%」存活。套到華人測試組（沒參與校正）：綜合分命中 ${pct(G0['全部'].comb.hit)}→${pct(all.comb.hit)}，但打亂基準也是 ${pct(G0['全部'].comb.perm)}→${pct(all.comb.perm)}，仍低於基準（p＝${p3(all.comb.pFisher)}）；八字命中不受這個參數影響（${pct(all.bazi.hit)}）；真實時辰平均名次 ${G0['全部'].rank.meanRank.toFixed(1)}→${all.rank.meanRank.toFixed(1)}。詳見「全域參數校正」。`);
+P(`- **參考命盤的校正沒有推廣到別人。** 用參考命盤校正後只有「紫微占比 50%→55%」存活。套到華人測試組（沒參與校正）：綜合分命中 ${pct(G0['全部'].comb.hit)}→${pct(GC['全部'].comb.hit)}，但打亂基準也是 ${pct(G0['全部'].comb.perm)}→${pct(GC['全部'].comb.perm)}，仍低於基準（p＝${p3(GC['全部'].comb.pFisher)}）；真實時辰平均名次 ${G0['全部'].rank.meanRank.toFixed(1)}→${GC['全部'].rank.meanRank.toFixed(1)}。詳見「全域參數校正」。`);
+P(`- **六親規則讓家庭類壞事比較會被抓到，但整體仍未超過基準。** 依《紫微斗數全書》《子平真詮》《淵海子平》《神峰通考》加上父母、子女、兄弟、夫妻宮與六親星受沖剋的扣分，並把家庭事件改算新的「家庭」類別。測試組 ${famN} 件家庭事件命中 ${famBefore}→${famAfter}；全部 ${all.comb.n} 件綜合分 ${pct(GC['全部'].comb.hit)}→${pct(all.comb.hit)}，打亂基準 ${pct(GC['全部'].comb.perm)}→${pct(all.comb.perm)}（p＝${p3(GC['全部'].comb.pFisher)}→${p3(all.comb.pFisher)}），仍不顯著。詳見「六親規則（家庭）」。`);
 P(`- **仍是隨機水準，沒有一項贏過打亂日期的基準。** 11 人 ${all.bazi.n} 件事：八字命中 ${pct(all.bazi.hit)}，打亂基準 ${pct(all.bazi.perm)}（p＝${p3(all.bazi.pFisher)}）；用真實時辰算的綜合分命中 ${pct(all.comb.hit)}，基準 ${pct(all.comb.perm)}（p＝${p3(all.comb.pFisher)}）。實際命中率甚至略低於基準，但差距小，在這個樣本量下不能說反向有效。`);
 P(`- **事件定盤找不回真實時辰。** 真實時辰在 12 個時辰中平均排第 ${all.rank.meanRank.toFixed(1)} 名（亂猜期望 6.5），前三名 ${all.rank.top3}/11 人，p≈${p2(all.rank.p)}。`);
 P(`- **各種切法結論一致。** 不含李小龍、不含海外出生華裔、只看 1940 後出生、只看 1920 前的歷史人物、只看時辰品質高的人，八字與綜合命中率都沒有高於基準（見下表）。1940 後出生的現代組八字 ${pct(G['1940 後出生'].bazi.hit)} 對基準 ${pct(G['1940 後出生'].bazi.perm)}，歷史組 ${pct(G['晚清民初（1920 前）'].bazi.hit)} 對 ${pct(G['晚清民初（1920 前）'].bazi.perm)}。唯一八字命中率略高於基準的是時辰品質低的 3 人（${pct(G['時辰品質低'].bazi.hit)} 對 ${pct(G['時辰品質低'].bazi.perm)}，p＝${p2(G['時辰品質低'].bazi.pFisher)}，不顯著，也只有 39 件事）。`);
@@ -60,7 +72,7 @@ P(`- ${REF.unregularised}`);
 P();
 P('| 參數 | 0c90e74 原始值 | 校正後（目前預設） |');
 P('|---|---|---|');
-for (const k of Object.keys(GENERIC_DEFAULTS) as (keyof typeof GENERIC_DEFAULTS)[]) P(`| ${PARAM_LABEL[k] ?? k} | ${GENERIC_DEFAULTS[k]} | ${(CALIBRATED as any)[k] ?? GENERIC_DEFAULTS[k]}${(CALIBRATED as any)[k] != null ? ' ←' : ''} |`);
+for (const k of (Object.keys(GENERIC_DEFAULTS) as (keyof typeof GENERIC_DEFAULTS)[]).filter((k) => !k.startsWith('lq'))) P(`| ${PARAM_LABEL[k] ?? k} | ${GENERIC_DEFAULTS[k]} | ${(CALIBRATED as any)[k] ?? GENERIC_DEFAULTS[k]}${(CALIBRATED as any)[k] != null ? ' ←' : ''} |`);
 P();
 P('身強身弱的分項權重與界線沒有放進搜尋：一張命盤只有一個旺衰判定，這些參數在單一命盤上無法辨識。參考命盤校正後仍為身弱、金水喜用、木輕忌、火土忌。');
 P();
@@ -79,14 +91,41 @@ P('**外部檢驗：華人測試組與原 3 人（都沒有參與校正）**');
 P();
 P('| 分組 | 事件 | 綜合@真實時辰 校正前→後 | 打亂基準 前→後 | p 前→後 | 真實時辰平均名次 前→後 |');
 P('|---|---|---|---|---|---|');
-for (const g of ['全部', '不含海外出生華裔', '1940 後出生', '晚清民初（1920 前）', '時辰品質高']) { const a = G0[g], b = G[g]; P(`| ${g} | ${b.comb.n} | ${pct(a.comb.hit)}→${pct(b.comb.hit)} | ${pct(a.comb.perm)}→${pct(b.comb.perm)} | ${p3(a.comb.pFisher)}→${p3(b.comb.pFisher)} | ${a.rank.meanRank.toFixed(1)}→${b.rank.meanRank.toFixed(1)} |`); }
+for (const g of ['全部', '不含海外出生華裔', '1940 後出生', '晚清民初（1920 前）', '時辰品質高']) { const a = G0[g], b = GC[g]; P(`| ${g} | ${b.comb.n} | ${pct(a.comb.hit)}→${pct(b.comb.hit)} | ${pct(a.comb.perm)}→${pct(b.comb.perm)} | ${p3(a.comb.pFisher)}→${p3(b.comb.pFisher)} | ${a.rank.meanRank.toFixed(1)}→${b.rank.meanRank.toFixed(1)} |`); }
 { const n = (X: any) => X.original.reduce((s: number, o: any) => s + Math.round(o.atHourHit * o.n), 0); const N = AC.original.reduce((s: number, o: any) => s + o.n, 0); P(`| 原 3 人（預設時辰） | ${N} | ${pct(n(A) / N)}→${pct(n(AC) / N)} | — | — | — |`); }
 P();
 P('八字命中率（12 時辰平均）完全不受紫微比例影響，校正前後相同。結論：參考命盤的基準在別人身上看不出改善，測試組仍在隨機水準；依作者的選擇，校正值仍作為全域預設，使用者可在運勢頁拉桿自行調整比例。');
 P();
+P('## 六親規則（家庭）');
+P();
+P('紫微與八字原本沒有「家人」的專門規則，親人過世、子女出生等事件只能用總運去算，參考命盤與測試組的這類事件幾乎全部答錯。這一版先依古籍寫規則、事先定下力度，再只擬合兩個總倍率。');
+P();
+P('- **紫微（`src/kb/liuqin.ts`）**：流年、大限、流月的化忌入或沖本命夫妻宮（愛情）、父母／子女宮（家庭，兄弟宮減半）；同宮或對宮有擎羊、陀羅、火星、鈴星、地空、地劫時加重（「加火忌劫空衝破，殘疾離祖刑剋六親」「與鈴刑忌集限……或生剋父母」）；流年擎羊陀羅入宮也扣分（「羊陀憑太歲以引行」）。');
+P('- **八字（採《子平真詮・論宮分用神配六親》）**：宮位——年柱祖上、月柱父母、日支配偶、時柱子女；十神——正印為母、偏財為父；男命財為妻、官殺為子女；女命官殺為夫、食傷為子女；比劫為兄弟。流年、大運沖刑對應宮位，或剋對應的六親星（《淵海子平・六親總篇》「印綬見財，剋母……見比劫陽刃，剋妻妾及父」，「傷官見官……子喪妻傷」），以及流年逢喪門、弔客（《神峰通考》），都扣分；流年帶出子女星或印星生身時小幅加分。');
+P('- **類別**：配偶仍在「愛情」，父母、子女、手足放進新的「家庭」類別；事件分類：離婚→愛情，親人過世、生子、流產／墮胎→家庭。');
+P(`- **擬合**：只有紫微、八字兩個六親倍率（先驗都是 1），同樣往先驗收斂、λ 用留一法／留一年法挑。各 λ：${REF.lq.lambdas.map(([l, a, b]) => `λ=${l}：${a}/${REF.n}、${b}/${REF.n}`).join('；')}。全部打平，依規則取最保守的 λ=${REF.lq.lambda}，倍率維持 1、1。`);
+P();
+P('| | 參考命盤命中（14 件） | 打亂日期 p |');
+P('|---|---|---|');
+P(`| 六親扣分關閉（倍率 0） | ${REF.lq.off} | ${REF.lq.permOff} |`);
+P(`| 六親規則（倍率 1、1，目前預設） | ${REF.lq.prior} | ${REF.lq.permPrior} |`);
+P(`| 打亂日期後同樣重新擬合 | ${REF.lq.prior}（實際） | 平均 ${REF.lq.refit.mean}，p＝${REF.lq.refit.p} |`);
+P();
+P(`參考命盤上，規則在對的年份確實會觸發（化忌、陀羅等因子出現），相關壞事的分數明顯下降、相關好事沒有被拉低；但答錯的 3 件仍然答錯（分數降到 50–68 之間，還沒跨過 50），所以命中數沒有增加。關閉扣分時樣本內反而多對 1 件——這是因為在少量事件上扣分會同時壓到好事；我們沒有因此關掉規則，因為規則來自古籍、事先定好，不是用這 14 件事挑出來的。`);
+P();
+P('**外部檢驗（沒有參與）：**');
+P();
+P('| 分組 | 事件 | 綜合 加規則前→後 | 打亂基準 前→後 | p 前→後 | 真實時辰平均名次 前→後 |');
+P('|---|---|---|---|---|---|');
+for (const g of ['全部', '不含海外出生華裔', '1940 後出生', '晚清民初（1920 前）', '時辰品質高']) { const a = GC[g], b = G[g]; P(`| ${g} | ${b.comb.n} | ${pct(a.comb.hit)}→${pct(b.comb.hit)} | ${pct(a.comb.perm)}→${pct(b.comb.perm)} | ${p3(a.comb.pFisher)}→${p3(b.comb.pFisher)} | ${a.rank.meanRank.toFixed(1)}→${b.rank.meanRank.toFixed(1)} |`); }
+P(`| 其中家庭事件（以前算總運） | ${famN} | ${famBefore}→${famAfter} 件 | — | — | — |`);
+{ const n = (X: any) => X.original.reduce((s: number, o: any) => s + Math.round(o.atHourHit * o.n), 0); const N = AL.original.reduce((s: number, o: any) => s + o.n, 0); P(`| 原 3 人（預設時辰） | ${N} | ${pct(n(AC) / N)}→${pct(n(AL) / N)} | — | — | — |`); }
+P();
+P('結論：家庭事件從「幾乎全錯」變成「偶爾抓得到」，但 12 件家庭事件只對 3 件，兩件子女出生的好事仍落在 50 以下；整體命中率的增加與打亂基準的增加幅度相近，看不出規則讓算法顯著變準。六親規則保留在預設中，運勢頁新增「家庭」分類，並附古籍原文與白話。');
+P();
 P('## 方法');
 P();
-P('- 命中：好事分數高於 50、壞事低於 50。類別：工作→工作、財運→財運、愛情婚姻→愛情、健康→健康、家庭與名聲官非→總運。');
+P('- 命中：好事分數高於 50、壞事低於 50。類別：工作→工作、財運→財運、愛情婚姻→愛情、健康→健康、家庭→家庭（六親規則）、名聲官非→總運。');
 P('- 事件只用有日期、有來源的大事；知道日期用流年＋流月＋流日，只知月份用流年＋流月，只知年份用流年（精度寫在每件事的日期欄）。八字用立春換年、節氣換月。');
 P('- **八字命中率**取 12 個時辰八字分的平均。**綜合分命中率**用該人的真實時辰。基準：把事件日期在同一人的事件之間打亂 1000 次。p＝打亂後命中率大於等於實際的比例（越小越像有效；接近 1 表示打亂的日期幾乎都比真實日期命中更多）。合併 p 用 Fisher 法。');
 P('- **時辰定盤**：12 個時辰各算 `hourFit()` 一致度（引動與方向各半，與定盤頁共用）並排名，看真實時辰排第幾；若沒有鑑別力，名次均勻分布於 1–12（平均 6.5）。合併檢定用 20000 次模擬。');
@@ -171,7 +210,8 @@ const sum = {
   calibration: {
     params: Object.fromEntries(Object.keys(CALIBRATED).map((k) => [k, { before: (GENERIC_DEFAULTS as any)[k], after: (CALIBRATED as any)[k] }])),
     ref: { n: REF.n, inGeneric: REF.inGeneric, inTuned: REF.inTuned, loo: REF.looTuned, loy: REF.loyTuned, refitMean: REF.refit.mean, refitP: REF.refit.p },
-    holdout: { combBefore: G0['全部'].comb.hit, comb: G['全部'].comb.hit, combPermBefore: G0['全部'].comb.perm, combPerm: G['全部'].comb.perm, rankBefore: G0['全部'].rank.meanRank, rank: G['全部'].rank.meanRank },
+    liuqin: { familyN: famN, familyBefore: famBefore, family: famAfter, combBefore: GC['全部'].comb.hit, comb: G['全部'].comb.hit, combPermBefore: GC['全部'].comb.perm, combPerm: G['全部'].comb.perm, refitP: REF.lq.refit.p, ref: REF.lq.prior, refOff: REF.lq.off },
+    holdout: { combBefore: G0['全部'].comb.hit, comb: GC['全部'].comb.hit, combPermBefore: G0['全部'].comb.perm, combPerm: GC['全部'].comb.perm, rankBefore: G0['全部'].rank.meanRank, rank: GC['全部'].rank.meanRank },
   },
 };
 writeFileSync('src/kb/validationSummary.json', JSON.stringify(sum, null, 2) + '\n');

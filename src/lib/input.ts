@@ -10,7 +10,7 @@ export interface LifeEvent {
   /** 好事／壞事；未填則依類別（婚姻好、生病壞、搬家等為變動） */
   polarity?: 'good' | 'bad' | 'change';
   /** 評分類別（總運、工作、財運、愛情、健康）；未填則依事件類別對應 */
-  cat?: '總運' | '工作' | '財運' | '愛情' | '健康';
+  cat?: '總運' | '工作' | '財運' | '愛情' | '健康' | '家庭';
 }
 export interface Profile {
   id: string;

@@ -56,7 +56,7 @@ export function yearReport(c: ZChart, b: BaZi, year: number, id: string, title: 
   const y = h.yearly; const loc = starLocator(c);
   const yp = c.palaces[y.index];
   const secs: Section[] = [];
-  const catKeys = ['總運', '工作', '財運', '愛情', '健康', '人際', '出行', '父母', '子女'] as CatKey[];
+  const catKeys = ['總運', '工作', '財運', '愛情', '健康', '家庭', '人際', '出行', '父母', '子女'] as CatKey[];
   const weight = opt?.weight ?? loadFortuneWeight();
   const detail = opt?.detail ?? 'all';
   const fr = viewFortune(fortune(c, b, 'year', { year, life, weight }, catKeys), detail);
@@ -105,7 +105,7 @@ export function decadeReport(c: ZChart, b: BaZi, decadeIndex: number, life?: Lif
   const secs: Section[] = [];
   const yearFr: { y: number; r: FortuneResult }[] = [];
   for (let y = y0; y <= y1; y++) yearFr.push({ y, r: viewFortune(fortune(c, b, 'year', { year: y, life, weight }, MAIN_CATS), detail) });
-  const timingOfD = (key: '總運' | '工作' | '財運' | '愛情' | '健康') => timingFromScores(yearFr.map((x) => ({ name: `${x.y}年`, score: x.r.cats.find((c) => c.key === key)?.score ?? x.r.cats[0].score })), '');
+  const timingOfD = (key: '總運' | '工作' | '財運' | '愛情' | '健康' | '家庭') => timingFromScores(yearFr.map((x) => ({ name: `${x.y}年`, score: x.r.cats.find((c) => c.key === key)?.score ?? x.r.cats[0].score })), '');
   for (const x of fr.cats) x.plain = withTiming(x.plain, MAIN_CATS.includes(x.key) ? timingOfD(x.key as any) : undefined);
   const ovD = overviewFromCats(fr.cats, '這十年');
   const peak = fr.bestYear && fr.worstYear && fr.bestYear.year !== fr.worstYear.year

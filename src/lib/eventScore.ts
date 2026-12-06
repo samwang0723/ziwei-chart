@@ -22,10 +22,10 @@ import L from 'lunar-javascript';
 const { Solar } = L as any;
 
 export const EVENT_CAT: Record<EventCategory, CatKey> = {
-  婚姻: '愛情', 戀愛: '愛情', 離婚: '愛情', 生子: '總運', 搬家: '總運', 購屋: '財運', 升遷: '工作', 創業: '工作', 離職: '工作',
-  考試: '工作', 生病: '健康', 手術: '健康', 親人過世: '總運', 意外: '健康', 官司: '總運', 財務進帳: '財運', 財務破耗: '財運', 出國: '總運', 換工作: '工作', 公司倒閉: '工作', '流產／墮胎': '健康', 其他: '總運',
+  婚姻: '愛情', 戀愛: '愛情', 離婚: '愛情', 生子: '家庭', 搬家: '總運', 購屋: '財運', 升遷: '工作', 創業: '工作', 離職: '工作',
+  考試: '工作', 生病: '健康', 手術: '健康', 親人過世: '家庭', 意外: '健康', 官司: '總運', 財務進帳: '財運', 財務破耗: '財運', 出國: '總運', 換工作: '工作', 公司倒閉: '工作', '流產／墮胎': '家庭', 其他: '總運',
 };
-export const ALL_CATS: CatKey[] = ['總運', '工作', '財運', '愛情', '健康'];
+export const ALL_CATS: CatKey[] = ['總運', '工作', '財運', '愛情', '健康', '家庭'];
 
 export interface Triple { combined: number; ziwei: number; bazi: number }
 export type Precision = 'day' | 'month' | 'year';

@@ -59,7 +59,7 @@ describe('走勢：月份日期範圍', () => {
 
 describe('走勢：分數來自運勢引擎', () => {
   const year = 2027;
-  const catKeys = ['總運', '工作', '財運', '愛情', '健康'] as any;
+  const catKeys = ['總運', '工作', '財運', '愛情', '健康'] as any; // 只取五類時，走勢只列這五類
   const trends = buildTrends(year, fortune(zw, bz, 'year', { year }, catKeys), Array.from({ length: 12 }, (_, i) => fortune(zw, bz, 'month', { year, lunarMonth: i + 1 }, catKeys)));
   it('五個分類、各 12 個月、數值落在 0–12 且與流月分數一致', () => {
     expect(trends.map((t) => t.key)).toEqual(['總運', '工作', '財運', '愛情', '健康']);
@@ -94,7 +94,7 @@ describe('走勢：分數來自運勢引擎', () => {
   it('今年／明年報告都帶走勢，且與運勢頁同分', () => {
     for (const y of [2026, 2027]) {
       const rep = yearReport(zw, bz, y, 'x', 't');
-      expect(rep.trends).toHaveLength(5);
+      expect(rep.trends).toHaveLength(6);
       const direct = fortune(zw, bz, 'month', { year: y, lunarMonth: 5 }, ['財運']).cats[0].score;
       expect(rep.trends!.find((t) => t.key === '財運')!.points[4].score).toBe(direct);
     }

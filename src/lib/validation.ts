@@ -13,7 +13,7 @@ import { DOMAIN_CAT, figureProfile, type PublicFigure, type PFEvent } from './pu
 const { Solar } = L as any;
 
 export const HOURS = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
-const CATS: CatKey[] = ['總運', '工作', '財運', '愛情', '健康'];
+const CATS: CatKey[] = ['總運', '工作', '財運', '愛情', '健康', '家庭'];
 
 export function lunarYearOf(date: string): number {
   const [y, m, d] = date.split('-').map(Number);

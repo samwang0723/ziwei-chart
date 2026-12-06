@@ -10,7 +10,7 @@ const bz = buildBazi(1983, 7, 23, 8, 30, '男');
 
 describe('健康為第五評分類別', () => {
   it('預設日／月／年／十年都含健康，且總運已把健康算進四類平均', () => {
-    expect(MAIN_CATS).toEqual(['總運', '工作', '財運', '愛情', '健康']);
+    expect(MAIN_CATS).toEqual(['總運', '工作', '財運', '愛情', '健康', '家庭']);
     expect(CORE_CATS).toContain('健康');
     const day = fortune(zw, bz, 'day', { date: '2026-12-6' });
     const month = fortune(zw, bz, 'month', { year: 2026, lunarMonth: 10 });

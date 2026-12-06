@@ -39,7 +39,7 @@ describe('運勢評分', () => {
   it('四種範圍皆有 0-100 分數與因子', () => {
     for (const [k, o] of [['day', { date: '2026-12-5' }], ['month', { year: 2026, lunarMonth: 10 }], ['year', { year: 2026 }], ['decade', { decadeIndex: 9 }]] as any) {
       const r = fortune(zw, bz, k, o);
-      expect(r.cats).toHaveLength(5);
+      expect(r.cats).toHaveLength(6);
       for (const c of r.cats) { expect(c.score).toBeGreaterThanOrEqual(0); expect(c.score).toBeLessThanOrEqual(100); expect(c.factors.length).toBeGreaterThan(0); }
     }
   });

@@ -55,7 +55,7 @@ export interface PublicFigure {
 }
 
 export const DOMAIN_CAT: Record<EventDomain, CatKey> = {
-  工作: '工作', 財運: '財運', 愛情婚姻: '愛情', 健康: '健康', 家庭: '總運', 名聲官非: '總運',
+  工作: '工作', 財運: '財運', 愛情婚姻: '愛情', 健康: '健康', 家庭: '家庭', 名聲官非: '總運',
 };
 
 const W_JH = 'https://en.wikipedia.org/wiki/Jensen_Huang';
