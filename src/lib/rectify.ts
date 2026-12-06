@@ -22,7 +22,8 @@ export const EVENT_RULES: Record<EventCategory, { palaces: string[]; valence: 'g
   升遷: { palaces: ['官祿'], valence: 'good' }, 創業: { palaces: ['官祿', '財帛'], valence: 'change' }, 離職: { palaces: ['官祿'], valence: 'change' },
   考試: { palaces: ['官祿', '父母'], valence: 'good' }, 生病: { palaces: ['疾厄'], valence: 'bad' }, 手術: { palaces: ['疾厄'], valence: 'bad' },
   親人過世: { palaces: ['父母', '兄弟'], valence: 'bad' }, 意外: { palaces: ['疾厄', '遷移'], valence: 'bad' }, 官司: { palaces: ['官祿', '父母'], valence: 'bad' },
-  財務進帳: { palaces: ['財帛'], valence: 'good' }, 財務破耗: { palaces: ['財帛', '田宅'], valence: 'bad' }, 出國: { palaces: ['遷移'], valence: 'change' }, 其他: { palaces: ['命宮'], valence: 'change' },
+  財務進帳: { palaces: ['財帛'], valence: 'good' }, 財務破耗: { palaces: ['財帛', '田宅'], valence: 'bad' }, 出國: { palaces: ['遷移'], valence: 'change' },
+  換工作: { palaces: ['官祿'], valence: 'change' }, 公司倒閉: { palaces: ['官祿', '財帛'], valence: 'bad' }, '流產／墮胎': { palaces: ['子女', '疾厄'], valence: 'bad' }, 其他: { palaces: ['命宮'], valence: 'change' },
 };
 export const EVENT_CATEGORIES = Object.keys(EVENT_RULES) as EventCategory[];
 

@@ -41,11 +41,11 @@
    ],
    "trueHour": null,
    "trueRank": null,
-   "atHour": "戌",
-   "atHourHit": 0.6,
-   "atHourPerm": 0.5228000000000007,
-   "atHourP": 0.351,
-   "atHourZiweiHit": 0.6,
+   "atHour": "酉",
+   "atHourHit": 0.5333333333333333,
+   "atHourPerm": 0.5392000000000022,
+   "atHourP": 0.641,
+   "atHourZiweiHit": 0.5333333333333333,
    "atHourBaziHit": 0.4,
    "baziHit": 0.4,
    "baziPerm": 0.5178666666666679,
@@ -60,11 +60,11 @@
      "polarity": "bad",
      "cat": "總運",
      "s": {
-      "combined": 33,
-      "ziwei": 7,
+      "combined": 42,
+      "ziwei": 24,
       "bazi": 59
      },
-     "fit": -0.24
+     "fit": -0.13
     },
     {
      "id": "jh-1984",
@@ -73,11 +73,11 @@
      "polarity": "good",
      "cat": "工作",
      "s": {
-      "combined": 61,
-      "ziwei": 85,
+      "combined": 57,
+      "ziwei": 76,
       "bazi": 38
      },
-     "fit": -0.39
+     "fit": -0.03
     },
     {
      "id": "jh-1985",
@@ -86,11 +86,11 @@
      "polarity": "good",
      "cat": "愛情",
      "s": {
-      "combined": 49,
-      "ziwei": 35,
+      "combined": 47,
+      "ziwei": 33,
       "bazi": 62
      },
-     "fit": -0.36
+     "fit": -0.53
     },
     {
      "id": "jh-1993",
@@ -99,11 +99,11 @@
      "polarity": "good",
      "cat": "工作",
      "s": {
-      "combined": 64,
-      "ziwei": 53,
+      "combined": 76.7,
+      "ziwei": 78.3,
       "bazi": 75.3
      },
-     "fit": -0.17
+     "fit": 0.46
     },
     {
      "id": "jh-1996",
@@ -112,11 +112,11 @@
      "polarity": "bad",
      "cat": "財運",
      "s": {
-      "combined": 45,
-      "ziwei": 42,
+      "combined": 55,
+      "ziwei": 62,
       "bazi": 48
      },
-     "fit": -0.25
+     "fit": -0.55
     },
     {
      "id": "jh-1997",
@@ -125,11 +125,11 @@
      "polarity": "good",
      "cat": "財運",
      "s": {
-      "combined": 66.5,
-      "ziwei": 90,
+      "combined": 71,
+      "ziwei": 98,
       "bazi": 43
      },
-     "fit": 0.07
+     "fit": 0.06
     },
     {
      "id": "jh-1999",
@@ -138,11 +138,11 @@
      "polarity": "good",
      "cat": "財運",
      "s": {
-      "combined": 58.7,
-      "ziwei": 49,
+      "combined": 49.7,
+      "ziwei": 31.7,
       "bazi": 68
      },
-     "fit": -0.11
+     "fit": -0.15
     },
     {
      "id": "jh-2007",
@@ -151,11 +151,11 @@
      "polarity": "good",
      "cat": "工作",
      "s": {
-      "combined": 37.7,
-      "ziwei": 30,
+      "combined": 53.3,
+      "ziwei": 61,
       "bazi": 45.3
      },
-     "fit": -0.52
+     "fit": -0.17
     },
     {
      "id": "jh-2008",
@@ -164,11 +164,11 @@
      "polarity": "bad",
      "cat": "財運",
      "s": {
-      "combined": 32.5,
-      "ziwei": 25,
+      "combined": 41,
+      "ziwei": 41,
       "bazi": 40
      },
-     "fit": 0.02
+     "fit": -0.26
     },
     {
      "id": "jh-2022",
@@ -177,11 +177,11 @@
      "polarity": "bad",
      "cat": "總運",
      "s": {
-      "combined": 60,
-      "ziwei": 61,
+      "combined": 58.3,
+      "ziwei": 57.7,
       "bazi": 58.7
      },
-     "fit": -0.39
+     "fit": -0.49
     },
     {
      "id": "jh-2023",
@@ -190,11 +190,11 @@
      "polarity": "good",
      "cat": "財運",
      "s": {
-      "combined": 45.3,
-      "ziwei": 43.3,
+      "combined": 41.3,
+      "ziwei": 34.7,
       "bazi": 47.7
      },
-     "fit": -0.2
+     "fit": -0.34
     },
     {
      "id": "jh-2024",
@@ -203,11 +203,11 @@
      "polarity": "good",
      "cat": "財運",
      "s": {
-      "combined": 64.5,
-      "ziwei": 72.5,
+      "combined": 63,
+      "ziwei": 69.5,
       "bazi": 57
      },
-     "fit": -0.2
+     "fit": -0.02
     },
     {
      "id": "jh-2025",
@@ -216,11 +216,11 @@
      "polarity": "good",
      "cat": "財運",
      "s": {
-      "combined": 42.5,
-      "ziwei": 43,
+      "combined": 68,
+      "ziwei": 94,
       "bazi": 42
      },
-     "fit": -0.42
+     "fit": -0.17
     },
     {
      "id": "jh-2026a",
@@ -229,11 +229,11 @@
      "polarity": "bad",
      "cat": "愛情",
      "s": {
-      "combined": 48.3,
-      "ziwei": 46.3,
+      "combined": 54.3,
+      "ziwei": 59,
       "bazi": 50
      },
-     "fit": -0.18
+     "fit": -0.54
     },
     {
      "id": "jh-2026b",
@@ -242,11 +242,11 @@
      "polarity": "bad",
      "cat": "工作",
      "s": {
-      "combined": 56.3,
-      "ziwei": 42.3,
+      "combined": 63,
+      "ziwei": 55.7,
       "bazi": 70.7
      },
-     "fit": -0.56
+     "fit": -0.13
     }
    ],
    "baziRows": [
@@ -825,11 +825,11 @@
    ],
    "trueHour": null,
    "trueRank": null,
-   "atHour": "午",
+   "atHour": "戌",
    "atHourHit": 0.5333333333333333,
-   "atHourPerm": 0.5758666666666693,
-   "atHourP": 0.743,
-   "atHourZiweiHit": 0.6666666666666666,
+   "atHourPerm": 0.6013333333333382,
+   "atHourP": 0.956,
+   "atHourZiweiHit": 0.7333333333333333,
    "atHourBaziHit": 0.4666666666666667,
    "baziHit": 0.5333333333333333,
    "baziPerm": 0.5867333333333381,
@@ -844,11 +844,11 @@
      "polarity": "bad",
      "cat": "總運",
      "s": {
-      "combined": 49.7,
-      "ziwei": 37.7,
+      "combined": 60.7,
+      "ziwei": 59.7,
       "bazi": 61.7
      },
-     "fit": -0.28
+     "fit": -0.21
     },
     {
      "id": "lai-1994",
@@ -857,11 +857,11 @@
      "polarity": "good",
      "cat": "工作",
      "s": {
-      "combined": 85,
-      "ziwei": 98,
+      "combined": 74,
+      "ziwei": 76,
       "bazi": 72
      },
-     "fit": -0.15
+     "fit": 0.01
     },
     {
      "id": "lai-1998",
@@ -870,11 +870,11 @@
      "polarity": "good",
      "cat": "工作",
      "s": {
-      "combined": 57,
-      "ziwei": 42,
+      "combined": 67,
+      "ziwei": 63,
       "bazi": 72
      },
-     "fit": -0.31
+     "fit": -0.08
     },
     {
      "id": "lai-2010",
@@ -883,11 +883,11 @@
      "polarity": "good",
      "cat": "工作",
      "s": {
-      "combined": 64,
-      "ziwei": 50.3,
+      "combined": 67.7,
+      "ziwei": 58,
       "bazi": 77.3
      },
-     "fit": -0.24
+     "fit": -0.07
     },
     {
      "id": "lai-2014",
@@ -896,11 +896,11 @@
      "polarity": "good",
      "cat": "工作",
      "s": {
-      "combined": 77,
-      "ziwei": 67,
+      "combined": 53.3,
+      "ziwei": 20.7,
       "bazi": 86.7
      },
-     "fit": -0.13
+     "fit": -0.32
     },
     {
      "id": "lai-2015",
@@ -909,11 +909,11 @@
      "polarity": "bad",
      "cat": "總運",
      "s": {
-      "combined": 56,
-      "ziwei": 35.3,
+      "combined": 61,
+      "ziwei": 45.3,
       "bazi": 77
      },
-     "fit": -0.56
+     "fit": -0.31
     },
     {
      "id": "lai-2017",
@@ -922,11 +922,11 @@
      "polarity": "good",
      "cat": "工作",
      "s": {
-      "combined": 47.3,
-      "ziwei": 68,
+      "combined": 41,
+      "ziwei": 55.3,
       "bazi": 27
      },
-     "fit": -0.53
+     "fit": -0.44
     },
     {
      "id": "lai-2018",
@@ -935,11 +935,11 @@
      "polarity": "bad",
      "cat": "工作",
      "s": {
-      "combined": 58,
-      "ziwei": 53.7,
+      "combined": 54.3,
+      "ziwei": 47,
       "bazi": 62
      },
-     "fit": -0.58
+     "fit": -0.27
     },
     {
      "id": "lai-2019",
@@ -948,11 +948,11 @@
      "polarity": "bad",
      "cat": "工作",
      "s": {
-      "combined": 37.5,
-      "ziwei": 20.5,
+      "combined": 53.5,
+      "ziwei": 52.5,
       "bazi": 54.5
      },
-     "fit": -0.08
+     "fit": -0.24
     },
     {
      "id": "lai-2020",
@@ -961,11 +961,11 @@
      "polarity": "good",
      "cat": "工作",
      "s": {
-      "combined": 56.3,
-      "ziwei": 47,
+      "combined": 57.7,
+      "ziwei": 49.3,
       "bazi": 66.3
      },
-     "fit": -0.44
+     "fit": -0.27
     },
     {
      "id": "lai-2023",
@@ -974,8 +974,8 @@
      "polarity": "good",
      "cat": "工作",
      "s": {
-      "combined": 72.7,
-      "ziwei": 66,
+      "combined": 75,
+      "ziwei": 71.7,
       "bazi": 79
      },
      "fit": -0.15
@@ -987,11 +987,11 @@
      "polarity": "good",
      "cat": "工作",
      "s": {
-      "combined": 48.3,
-      "ziwei": 32.7,
+      "combined": 65,
+      "ziwei": 66,
       "bazi": 64.7
      },
-     "fit": -0.52
+     "fit": -0.15
     },
     {
      "id": "lai-2025a",
@@ -1000,11 +1000,11 @@
      "polarity": "bad",
      "cat": "總運",
      "s": {
-      "combined": 61.3,
-      "ziwei": 57.3,
+      "combined": 55,
+      "ziwei": 45,
       "bazi": 65.3
      },
-     "fit": -0.52
+     "fit": -0.31
     },
     {
      "id": "lai-2025b",
@@ -1013,11 +1013,11 @@
      "polarity": "bad",
      "cat": "總運",
      "s": {
-      "combined": 53.5,
-      "ziwei": 38,
+      "combined": 56.5,
+      "ziwei": 43.5,
       "bazi": 69
      },
-     "fit": -0.24
+     "fit": -0.36
     },
     {
      "id": "lai-2026",
@@ -1026,11 +1026,11 @@
      "polarity": "good",
      "cat": "總運",
      "s": {
-      "combined": 49.5,
-      "ziwei": 51,
+      "combined": 58.5,
+      "ziwei": 69.5,
       "bazi": 47.5
      },
-     "fit": -0.3
+     "fit": -0.12
     }
    ],
    "baziRows": [

@@ -1,7 +1,8 @@
 /**
- * 由 docs/validation-runs/ 的 before.json、after.json（原 3 人）與 chinese-holdout.json（華人測試組）
- * 產生 docs/validation-public-figures.md 與 src/kb/validationSummary.json。
- * 先跑：npx tsx scripts/validate-after.mts（原 3 人）、npx tsx scripts/validate-chinese.mts（華人測試組）
+ * 由 docs/validation-runs/ 的 before.json、after.json（原 3 人，0c90e74 原始參數）、chinese-holdout.json（華人測試組，0c90e74 原始參數），
+ * 以及 *-calibrated.json（目前的全域預設，依參考命盤校正）產生 docs/validation-public-figures.md 與 src/kb/validationSummary.json。
+ * 先跑：OUT=docs/validation-runs/after-calibrated.json npx tsx scripts/validate-after.mts、
+ *       OUT=docs/validation-runs/chinese-holdout-calibrated.json npx tsx scripts/validate-chinese.mts
  * 再跑：npx tsx scripts/validate-public-figures.mts
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -9,7 +10,16 @@ import { PUBLIC_FIGURES } from '../src/lib/publicFigures';
 import { HOLDOUT_FIGURES } from '../src/lib/holdoutFigures';
 const B = JSON.parse(readFileSync('docs/validation-runs/before.json', 'utf8'));
 const A = JSON.parse(readFileSync('docs/validation-runs/after.json', 'utf8'));
-const C = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout.json', 'utf8'));
+const C0 = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout.json', 'utf8'));
+const C = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-calibrated.json', 'utf8'));
+const AC = JSON.parse(readFileSync('docs/validation-runs/after-calibrated.json', 'utf8'));
+import { GENERIC_DEFAULTS, CALIBRATED } from '../src/lib/engineParams';
+/** 參考命盤擬合的彙總數字（事件本身不入庫），見 src/lib/engineParams.ts */
+const REF = { n: 14, lambda: 0.3, lambdas: [[0, 9, 9], [0.003, 9, 9], [0.01, 10, 9], [0.03, 10, 10], [0.1, 11, 11], [0.3, 11, 11]] as [number, number, number][],
+  inGeneric: 8, inTuned: 11, looTuned: 11, loyTuned: 11, permGeneric: { mean: 6.71, p: 0.31 }, permTuned: { mean: 8.53, p: 0.086 }, refit: { mean: 6.95, p: 0.098, n: 40 },
+  unregularised: '不加正則（λ＝0）時 12 個參數全部會動（紫微權重 0.8、大運 0.95、喜用倍率 0.5、忌倍率 1.5…），在樣本內只對 10/14，留一法 9/14，只比原始參數的 8/14 多 1 件、也不如加正則後的 11/14，屬於過度擬合。' };
+const G0 = C0.pooled as Record<string, any>;
+const PARAM_LABEL: Record<string, string> = { weight: '紫微占綜合分比例', dayunW: '八字流年層的大運權重', bzUpperW: '八字流月／流日層的上一層權重', zwUpperW: '紫微上一層運限權重', xiScale: '喜用／次喜加分倍率', jiScale: '輕忌／忌扣分倍率', tiaohouStem: '調候用神中性略喜分', huaLu: '化祿基礎分', huaQuan: '化權基礎分', huaKe: '化科基礎分', zwJi: '紫微化忌倍率', chongW: '八字沖／刑扣分倍率', heW: '八字合日支加分倍率' };
 const pct = (x: number | null) => (x == null ? '—' : `${Math.round(x * 100)}%`);
 const p2 = (x: number) => x.toFixed(2);
 const p3 = (x: number) => (x < 0.005 ? '<0.01' : x.toFixed(2));
@@ -21,9 +31,9 @@ const all = G['全部'];
 const L: string[] = [];
 const P = (s = '') => L.push(s);
 const row = (g: string) => { const x = G[g]; return `| ${g} | ${x.people.length}（${x.people.join('、')}） | ${x.bazi.n} | ${pct(x.bazi.hit)} / ${pct(x.bazi.perm)} / ${p3(x.bazi.pFisher)} | ${pct(x.comb.hit)} / ${pct(x.comb.perm)} / ${p3(x.comb.pFisher)} | ${x.rank.meanRank.toFixed(1)}（前三 ${x.rank.top3}/${x.people.length}）/ ${p2(x.rank.p)} |`; };
-P('# 算法驗證：公眾人物大事件（第三版：只用華人測試組）');
+P('# 算法驗證：公眾人物大事件（第四版：預設參數依一張參考命盤校正，華人測試組做外部檢驗）');
 P();
-P(`> 由 \`scripts/validate-public-figures.mts\` 從 \`docs/validation-runs/\` 產生。打亂次數 ${C.nPerm}，亂數種子固定。引擎凍結在 commit 0c90e74（本版沒有改任何算法或權重）；華人測試組資料先凍結提交（commit ${C.frozenDataCommit}），之後才跑驗證。前兩版報告見 git 歷史（fbe0c99、0c90e74）。`);
+P(`> 由 \`scripts/validate-public-figures.mts\` 從 \`docs/validation-runs/\` 產生。打亂次數 ${C.nPerm}，亂數種子固定。華人測試組資料先凍結提交（commit ${C.frozenDataCommit}）。本版的全域預設參數是用**一張私人參考命盤**（出生時辰確定）的大事件校正的，測試組完全沒有參與校正；下表的數字都是目前的預設參數，「校正前」欄是 0c90e74 的原始參數。前幾版報告見 git 歷史（fbe0c99、0c90e74、0780912）。`);
 P();
 P('## 為什麼改成華人測試組');
 P();
@@ -33,10 +43,46 @@ P('**現代華人的出生時辰很難找到可靠來源。** 掃過 Astro-Datab
 P();
 P('## 結論');
 P();
+P(`- **參考命盤的校正沒有推廣到別人。** 用參考命盤校正後只有「紫微占比 50%→55%」存活。套到華人測試組（沒參與校正）：綜合分命中 ${pct(G0['全部'].comb.hit)}→${pct(all.comb.hit)}，但打亂基準也是 ${pct(G0['全部'].comb.perm)}→${pct(all.comb.perm)}，仍低於基準（p＝${p3(all.comb.pFisher)}）；八字命中不受這個參數影響（${pct(all.bazi.hit)}）；真實時辰平均名次 ${G0['全部'].rank.meanRank.toFixed(1)}→${all.rank.meanRank.toFixed(1)}。詳見「全域參數校正」。`);
 P(`- **仍是隨機水準，沒有一項贏過打亂日期的基準。** 11 人 ${all.bazi.n} 件事：八字命中 ${pct(all.bazi.hit)}，打亂基準 ${pct(all.bazi.perm)}（p＝${p3(all.bazi.pFisher)}）；用真實時辰算的綜合分命中 ${pct(all.comb.hit)}，基準 ${pct(all.comb.perm)}（p＝${p3(all.comb.pFisher)}）。實際命中率甚至略低於基準，但差距小，在這個樣本量下不能說反向有效。`);
 P(`- **事件定盤找不回真實時辰。** 真實時辰在 12 個時辰中平均排第 ${all.rank.meanRank.toFixed(1)} 名（亂猜期望 6.5），前三名 ${all.rank.top3}/11 人，p≈${p2(all.rank.p)}。`);
 P(`- **各種切法結論一致。** 不含李小龍、不含海外出生華裔、只看 1940 後出生、只看 1920 前的歷史人物、只看時辰品質高的人，八字與綜合命中率都沒有高於基準（見下表）。1940 後出生的現代組八字 ${pct(G['1940 後出生'].bazi.hit)} 對基準 ${pct(G['1940 後出生'].bazi.perm)}，歷史組 ${pct(G['晚清民初（1920 前）'].bazi.hit)} 對 ${pct(G['晚清民初（1920 前）'].bazi.perm)}。唯一八字命中率略高於基準的是時辰品質低的 3 人（${pct(G['時辰品質低'].bazi.hit)} 對 ${pct(G['時辰品質低'].bazi.perm)}，p＝${p2(G['時辰品質低'].bazi.pFisher)}，不顯著，也只有 39 件事）。`);
 P('- 所以運勢分數與定盤結果請當作參考與自我觀察的起點，不要當成預測。這個網站比較適合定位成排盤與解讀工具。');
+P();
+P('## 全域參數校正（參考命盤）');
+P();
+P('依作者的決定，這一版以一張私人參考命盤當算法基準：用它的 14 件有好壞方向的大事（出生時辰確定；中性的變動事件不計）當作校正資料，擬合**所有命盤共用的通則參數**，不擬合任何人的喜忌標籤。事件與擬合腳本不入庫，只有結果寫在 `src/lib/engineParams.ts`。');
+P();
+P('- 參數：13 個通則權重（見下表），每個在合理範圍內取 3–13 個格點，座標搜尋。');
+P('- 目標：事件分數方向（好事 >50、壞事 <50，用 tanh 平滑）與「好事排在壞事前面」的成對排序各半。');
+P(`- 正則：往 0c90e74 原始值收斂的 L2 懲罰；強度 λ 用參考命盤的留一法（每次拿掉一件事）與留一年法挑選。各 λ 的留一法／留一年法命中：${REF.lambdas.map(([l, a, b]) => `λ=${l}：${a}/${REF.n}、${b}/${REF.n}`).join('；')}。取表現最好之中最保守的 λ=${REF.lambda}。`);
+P(`- ${REF.unregularised}`);
+P();
+P('| 參數 | 0c90e74 原始值 | 校正後（目前預設） |');
+P('|---|---|---|');
+for (const k of Object.keys(GENERIC_DEFAULTS) as (keyof typeof GENERIC_DEFAULTS)[]) P(`| ${PARAM_LABEL[k] ?? k} | ${GENERIC_DEFAULTS[k]} | ${(CALIBRATED as any)[k] ?? GENERIC_DEFAULTS[k]}${(CALIBRATED as any)[k] != null ? ' ←' : ''} |`);
+P();
+P('身強身弱的分項權重與界線沒有放進搜尋：一張命盤只有一個旺衰判定，這些參數在單一命盤上無法辨識。參考命盤校正後仍為身弱、金水喜用、木輕忌、火土忌。');
+P();
+P('**參考命盤本身（樣本內，不能當證據）：**');
+P();
+P('| | 命中（14 件） | 打亂日期基準 | p |');
+P('|---|---|---|---|');
+P(`| 原始參數 | ${REF.inGeneric} | ${REF.permGeneric.mean} | ${REF.permGeneric.p} |`);
+P(`| 校正後，樣本內 | ${REF.inTuned} | ${REF.permTuned.mean} | ${REF.permTuned.p} |`);
+P(`| 校正後，留一法／留一年法 | ${REF.looTuned}／${REF.loyTuned} | — | — |`);
+P(`| 打亂日期後同樣重新擬合（${REF.refit.n} 次） | ${REF.inTuned}（實際） | ${REF.refit.mean} | ${REF.refit.p} |`);
+P();
+P('多對的 3 件都是原本落在 49–50 分、差一點就過線的好事，紫微比例調高後升到 50–52 分；其餘答錯的 3 件壞事在任何參數組合下都維持 65–84 分，方向仍然相反。打亂日期再重新擬合也平均能對 7 件，實際的 11 件 p≈0.10，未達顯著。');
+P();
+P('**外部檢驗：華人測試組與原 3 人（都沒有參與校正）**');
+P();
+P('| 分組 | 事件 | 綜合@真實時辰 校正前→後 | 打亂基準 前→後 | p 前→後 | 真實時辰平均名次 前→後 |');
+P('|---|---|---|---|---|---|');
+for (const g of ['全部', '不含海外出生華裔', '1940 後出生', '晚清民初（1920 前）', '時辰品質高']) { const a = G0[g], b = G[g]; P(`| ${g} | ${b.comb.n} | ${pct(a.comb.hit)}→${pct(b.comb.hit)} | ${pct(a.comb.perm)}→${pct(b.comb.perm)} | ${p3(a.comb.pFisher)}→${p3(b.comb.pFisher)} | ${a.rank.meanRank.toFixed(1)}→${b.rank.meanRank.toFixed(1)} |`); }
+{ const n = (X: any) => X.original.reduce((s: number, o: any) => s + Math.round(o.atHourHit * o.n), 0); const N = AC.original.reduce((s: number, o: any) => s + o.n, 0); P(`| 原 3 人（預設時辰） | ${N} | ${pct(n(A) / N)}→${pct(n(AC) / N)} | — | — | — |`); }
+P();
+P('八字命中率（12 時辰平均）完全不受紫微比例影響，校正前後相同。結論：參考命盤的基準在別人身上看不出改善，測試組仍在隨機水準；依作者的選擇，校正值仍作為全域預設，使用者可在運勢頁拉桿自行調整比例。');
 P();
 P('## 方法');
 P();
@@ -64,7 +110,7 @@ P('| 人物 | 出生 | 時辰（品質） | 事件 | 真實時辰名次 | 定盤
 P('|---|---|---|---|---|---|---|---|');
 for (const a of C.people) P(`| ${a.name}${a.overseas ? '（華裔・海外出生）' : ''} | ${a.born} | ${a.trueHour}時（${a.quality}：${a.qualityKind}） | ${a.n} | ${a.trueRank} | ${a.best} | ${pct(a.atHourHit)} / ${pct(a.atHourPerm)} / ${p2(a.atHourP)} | ${pct(a.baziHit)} / ${pct(a.baziPerm)} / ${p2(a.baziPPerm)} |`);
 P();
-P('## 原本 3 人（時辰未公開，沿用上一版）');
+P('## 原本 3 人（時辰未公開；「修正後」為 0c90e74 原始參數）');
 P();
 P('| 人物 | 事件 | 修正前：推定時辰 p(最佳) | 修正後：推定時辰 p(最佳) | 八字命中 前→後 | 打亂基準 前→後 | p(打亂) 前→後 |');
 P('|---|---|---|---|---|---|---|');
@@ -113,6 +159,7 @@ P('- 11 人裡只有 4 人是 1940 後出生，其中 3 人是海外出生華裔
 P('- 時辰品質有高有低：毛澤東（族譜轉錄）、李光耀（占星書轉引）、姚明（只知傍晚）為低，結果另列「時辰品質高」的拆分。');
 P('- 李敖的日期有家人異說（農曆三月二十三或三月初三）；孫中山另有十月十六日一說（國父年譜採初六）。');
 P('- 「方向」與「引動」各半是事先定下的，沒有測試別的比例，避免在同一批資料上挑最好看的。');
+P('- 全域預設是用一張命盤、14 件事校正的；正則強度也是在同一批事件上用留一法挑的（沒有再套一層巢狀交叉驗證），所以參考命盤上的留一法數字仍偏樂觀。');
 writeFileSync('docs/validation-public-figures.md', L.join('\n') + '\n');
 const grp = (g: string) => ({ people: G[g].people.length, n: G[g].bazi.n, bazi: G[g].bazi.hit, baziPerm: G[g].bazi.perm, baziP: G[g].bazi.pFisher, comb: G[g].comb.hit, combPerm: G[g].comb.perm, combP: G[g].comb.pFisher, rank: G[g].rank.meanRank, rankP: G[g].rank.p, top3: G[g].rank.top3 });
 const sum = {
@@ -121,6 +168,11 @@ const sum = {
   originalPooled: { hitBefore: B.pooledOriginal.hit, hit: A.pooled.originalBazi.hit, perm: A.pooled.originalBazi.perm, p: A.pooled.originalBazi.pFisher },
   chinese: C.people.map((a: any) => ({ id: a.id, name: a.name, born: a.born, overseas: a.overseas, quality: a.quality, n: a.n, trueHour: a.trueHour, rank: a.trueRank, comb: a.atHourHit, combPerm: a.atHourPerm, bazi: a.baziHit, baziPerm: a.baziPerm })),
   groups: Object.fromEntries(Object.keys(G).map((g) => [g, grp(g)])),
+  calibration: {
+    params: Object.fromEntries(Object.keys(CALIBRATED).map((k) => [k, { before: (GENERIC_DEFAULTS as any)[k], after: (CALIBRATED as any)[k] }])),
+    ref: { n: REF.n, inGeneric: REF.inGeneric, inTuned: REF.inTuned, loo: REF.looTuned, loy: REF.loyTuned, refitMean: REF.refit.mean, refitP: REF.refit.p },
+    holdout: { combBefore: G0['全部'].comb.hit, comb: G['全部'].comb.hit, combPermBefore: G0['全部'].comb.perm, combPerm: G['全部'].comb.perm, rankBefore: G0['全部'].rank.meanRank, rank: G['全部'].rank.meanRank },
+  },
 };
 writeFileSync('src/kb/validationSummary.json', JSON.stringify(sum, null, 2) + '\n');
 console.log('ok');

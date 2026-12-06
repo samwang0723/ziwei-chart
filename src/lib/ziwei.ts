@@ -69,7 +69,20 @@ export const isMain = (n: string) => MAIN_STARS.includes(n);
 
 export interface Scope { index: number; name: string; stem: string; branch: string; mutagen: string[]; palaceNames: string[]; stars?: any[][]; }
 export interface Horo { decadal: Scope; age: Scope & { nominalAge: number }; yearly: Scope; monthly: Scope; daily: Scope; solarDate: string; lunarDate: string; }
+/** 運限計算很重（iztro），同一張盤同一天的結果不會變，做小型快取。 */
+const HORO_CACHE = new WeakMap<object, Map<string, Horo>>();
 export function horoscope(c: ZChart, solarStr: string, timeIndex?: number): Horo {
+  let m = HORO_CACHE.get(c.raw);
+  if (!m) { m = new Map(); HORO_CACHE.set(c.raw, m); }
+  const key = `${solarStr}|${timeIndex ?? 6}`;
+  const hit = m.get(key);
+  if (hit) return hit;
+  if (m.size > 4000) m.clear();
+  const out = horoscopeRaw(c, solarStr, timeIndex);
+  m.set(key, out);
+  return out;
+}
+function horoscopeRaw(c: ZChart, solarStr: string, timeIndex?: number): Horo {
   const h: any = c.raw.horoscope(solarStr, timeIndex ?? 6);
   const pick = (x: any) => ({ index: x.index, name: x.name, stem: x.heavenlyStem, branch: x.earthlyBranch, mutagen: x.mutagen, palaceNames: x.palaceNames, stars: x.stars });
   return { decadal: pick(h.decadal), age: { ...pick(h.age), nominalAge: h.age.nominalAge }, yearly: { ...pick(h.yearly), stars: h.yearly.stars }, monthly: pick(h.monthly), daily: pick(h.daily), solarDate: h.solarDate, lunarDate: h.lunarDate };

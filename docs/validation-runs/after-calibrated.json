@@ -1,0 +1,1200 @@
+{
+ "label": "after",
+ "method": "事件層級：實際日期的流年＋流月（＋流日），八字立春換年、交節換月；定盤一致度＝引動與方向各半",
+ "nPerm": 1000,
+ "original": [
+  {
+   "id": "pf-huang",
+   "name": "黃仁勳",
+   "n": 15,
+   "best": "酉",
+   "second": "戌",
+   "gap": 0.062,
+   "pBest": 0.458,
+   "ranking": [
+    "酉",
+    "戌",
+    "申",
+    "巳",
+    "辰",
+    "子",
+    "午",
+    "丑",
+    "未",
+    "亥",
+    "卯",
+    "寅"
+   ],
+   "fits": [
+    -0.325,
+    -0.336,
+    -0.444,
+    -0.386,
+    -0.317,
+    -0.285,
+    -0.332,
+    -0.355,
+    -0.262,
+    -0.195,
+    -0.257,
+    -0.355
+   ],
+   "trueHour": null,
+   "trueRank": null,
+   "atHour": "酉",
+   "atHourHit": 0.5333333333333333,
+   "atHourPerm": 0.5445333333333359,
+   "atHourP": 0.658,
+   "atHourZiweiHit": 0.5333333333333333,
+   "atHourBaziHit": 0.4,
+   "baziHit": 0.4,
+   "baziPerm": 0.5178666666666679,
+   "baziRandom": 0.5110000000000005,
+   "baziPPerm": 0.89,
+   "baziPRandom": 0.878,
+   "rows": [
+    {
+     "id": "jh-1973",
+     "title": "9 歲被送往美國，誤入肯塔基州教養學校，常遭霸凌",
+     "date": "1973-07-01",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 40,
+      "ziwei": 24,
+      "bazi": 59
+     },
+     "fit": -0.11
+    },
+    {
+     "id": "jh-1984",
+     "title": "奧勒岡州立大學電機系以最高榮譽畢業，進入 AMD",
+     "date": "1984-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 59,
+      "ziwei": 76,
+      "bazi": 38
+     },
+     "fit": -0.01
+    },
+    {
+     "id": "jh-1985",
+     "title": "與大學實驗課搭檔 Lori Mills 結婚",
+     "date": "1985-07-01",
+     "polarity": "good",
+     "cat": "愛情",
+     "s": {
+      "combined": 46,
+      "ziwei": 33,
+      "bazi": 62
+     },
+     "fit": -0.54
+    },
+    {
+     "id": "jh-1993",
+     "title": "簽署 NVIDIA 公司章程，創立 NVIDIA 並出任執行長",
+     "date": "1993-04-05",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 77,
+      "ziwei": 78.3,
+      "bazi": 75.3
+     },
+     "fit": 0.46
+    },
+    {
+     "id": "jh-1996",
+     "title": "NV1 路線失敗、Sega 換供應商，裁員過半（100 人減到 40 人），瀕臨倒閉",
+     "date": "1996-07-01",
+     "polarity": "bad",
+     "cat": "財運",
+     "s": {
+      "combined": 56,
+      "ziwei": 62,
+      "bazi": 48
+     },
+     "fit": -0.56
+    },
+    {
+     "id": "jh-1997",
+     "title": "RIVA 128 上市、四個月賣出約百萬片，公司起死回生",
+     "date": "1997-08-15",
+     "polarity": "good",
+     "cat": "財運",
+     "s": {
+      "combined": 73.5,
+      "ziwei": 98,
+      "bazi": 43
+     },
+     "fit": 0.08
+    },
+    {
+     "id": "jh-1999",
+     "title": "NVIDIA 在那斯達克掛牌上市",
+     "date": "1999-01-22",
+     "polarity": "good",
+     "cat": "財運",
+     "s": {
+      "combined": 48,
+      "ziwei": 31.7,
+      "bazi": 68
+     },
+     "fit": -0.17
+    },
+    {
+     "id": "jh-2007",
+     "title": "CUDA 正式發表（SDK 2007-02-15 公開）",
+     "date": "2007-02-16",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 54,
+      "ziwei": 61,
+      "bazi": 45.3
+     },
+     "fit": -0.16
+    },
+    {
+     "id": "jh-2008",
+     "title": "筆電 GPU 瑕疵，提列約 2 億美元損失，9 月遭集體訴訟",
+     "date": "2008-07-15",
+     "polarity": "bad",
+     "cat": "財運",
+     "s": {
+      "combined": 40.5,
+      "ziwei": 41,
+      "bazi": 40
+     },
+     "fit": -0.26
+    },
+    {
+     "id": "jh-2022",
+     "title": "美國 SEC 指 NVIDIA 未揭露挖礦營收，和解罰款 550 萬美元",
+     "date": "2022-05-06",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 58.3,
+      "ziwei": 57.7,
+      "bazi": 58.7
+     },
+     "fit": -0.49
+    },
+    {
+     "id": "jh-2023",
+     "title": "AI 熱潮，NVIDIA 市值首度觸及 1 兆美元",
+     "date": "2023-05-30",
+     "polarity": "good",
+     "cat": "財運",
+     "s": {
+      "combined": 40.3,
+      "ziwei": 34.7,
+      "bazi": 47.7
+     },
+     "fit": -0.35
+    },
+    {
+     "id": "jh-2024",
+     "title": "NVIDIA 市值首度達 3 兆美元，個人身家約 1,000 億美元",
+     "date": "2024-06-15",
+     "polarity": "good",
+     "cat": "財運",
+     "s": {
+      "combined": 63.5,
+      "ziwei": 69.5,
+      "bazi": 57
+     },
+     "fit": -0.02
+    },
+    {
+     "id": "jh-2025",
+     "title": "NVIDIA 成為全球第一家市值超過 5 兆美元的公司",
+     "date": "2025-10-15",
+     "polarity": "good",
+     "cat": "財運",
+     "s": {
+      "combined": 70.5,
+      "ziwei": 94,
+      "bazi": 42
+     },
+     "fit": -0.14
+    },
+    {
+     "id": "jh-2026a",
+     "title": "紐約時報報導後，於內部信承認婚外情",
+     "date": "2026-11-08",
+     "polarity": "bad",
+     "cat": "愛情",
+     "s": {
+      "combined": 54.7,
+      "ziwei": 59,
+      "bazi": 50
+     },
+     "fit": -0.55
+    },
+    {
+     "id": "jh-2026b",
+     "title": "董事會接受其辭去總裁、執行長與董事（11/23 復職）",
+     "date": "2026-11-11",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 62.3,
+      "ziwei": 55.7,
+      "bazi": 70.7
+     },
+     "fit": -0.12
+    }
+   ],
+   "baziRows": [
+    {
+     "id": "jh-1973",
+     "title": "9 歲被送往美國，誤入肯塔基州教養學校，常遭霸凌",
+     "date": "1973-07-01",
+     "polarity": "bad",
+     "cat": "總運",
+     "avg": 59,
+     "hit": false
+    },
+    {
+     "id": "jh-1984",
+     "title": "奧勒岡州立大學電機系以最高榮譽畢業，進入 AMD",
+     "date": "1984-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 38,
+     "hit": false
+    },
+    {
+     "id": "jh-1985",
+     "title": "與大學實驗課搭檔 Lori Mills 結婚",
+     "date": "1985-07-01",
+     "polarity": "good",
+     "cat": "愛情",
+     "avg": 62,
+     "hit": true
+    },
+    {
+     "id": "jh-1993",
+     "title": "簽署 NVIDIA 公司章程，創立 NVIDIA 並出任執行長",
+     "date": "1993-04-05",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 75.3,
+     "hit": true
+    },
+    {
+     "id": "jh-1996",
+     "title": "NV1 路線失敗、Sega 換供應商，裁員過半（100 人減到 40 人），瀕臨倒閉",
+     "date": "1996-07-01",
+     "polarity": "bad",
+     "cat": "財運",
+     "avg": 48,
+     "hit": true
+    },
+    {
+     "id": "jh-1997",
+     "title": "RIVA 128 上市、四個月賣出約百萬片，公司起死回生",
+     "date": "1997-08-15",
+     "polarity": "good",
+     "cat": "財運",
+     "avg": 43,
+     "hit": false
+    },
+    {
+     "id": "jh-1999",
+     "title": "NVIDIA 在那斯達克掛牌上市",
+     "date": "1999-01-22",
+     "polarity": "good",
+     "cat": "財運",
+     "avg": 68,
+     "hit": true
+    },
+    {
+     "id": "jh-2007",
+     "title": "CUDA 正式發表（SDK 2007-02-15 公開）",
+     "date": "2007-02-16",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 45.3,
+     "hit": false
+    },
+    {
+     "id": "jh-2008",
+     "title": "筆電 GPU 瑕疵，提列約 2 億美元損失，9 月遭集體訴訟",
+     "date": "2008-07-15",
+     "polarity": "bad",
+     "cat": "財運",
+     "avg": 40,
+     "hit": true
+    },
+    {
+     "id": "jh-2022",
+     "title": "美國 SEC 指 NVIDIA 未揭露挖礦營收，和解罰款 550 萬美元",
+     "date": "2022-05-06",
+     "polarity": "bad",
+     "cat": "總運",
+     "avg": 58.7,
+     "hit": false
+    },
+    {
+     "id": "jh-2023",
+     "title": "AI 熱潮，NVIDIA 市值首度觸及 1 兆美元",
+     "date": "2023-05-30",
+     "polarity": "good",
+     "cat": "財運",
+     "avg": 47.7,
+     "hit": false
+    },
+    {
+     "id": "jh-2024",
+     "title": "NVIDIA 市值首度達 3 兆美元，個人身家約 1,000 億美元",
+     "date": "2024-06-15",
+     "polarity": "good",
+     "cat": "財運",
+     "avg": 57,
+     "hit": true
+    },
+    {
+     "id": "jh-2025",
+     "title": "NVIDIA 成為全球第一家市值超過 5 兆美元的公司",
+     "date": "2025-10-15",
+     "polarity": "good",
+     "cat": "財運",
+     "avg": 42,
+     "hit": false
+    },
+    {
+     "id": "jh-2026a",
+     "title": "紐約時報報導後，於內部信承認婚外情",
+     "date": "2026-11-08",
+     "polarity": "bad",
+     "cat": "愛情",
+     "avg": 50,
+     "hit": false
+    },
+    {
+     "id": "jh-2026b",
+     "title": "董事會接受其辭去總裁、執行長與董事（11/23 復職）",
+     "date": "2026-11-11",
+     "polarity": "bad",
+     "cat": "工作",
+     "avg": 70.7,
+     "hit": false
+    }
+   ],
+   "yearMethod": {
+    "best": "戌",
+    "pBest": 0.239,
+    "baziHit": 0.5333333333333333,
+    "baziPPerm": 0.274,
+    "trueRank": null,
+    "trueCombinedHit": null
+   }
+  },
+  {
+   "id": "pf-shen",
+   "name": "沈伯洋",
+   "n": 15,
+   "best": "戌",
+   "second": "巳",
+   "gap": 0.017,
+   "pBest": 0.552,
+   "ranking": [
+    "戌",
+    "巳",
+    "丑",
+    "酉",
+    "午",
+    "子",
+    "申",
+    "亥",
+    "卯",
+    "未",
+    "辰",
+    "寅"
+   ],
+   "fits": [
+    -0.327,
+    -0.234,
+    -0.421,
+    -0.368,
+    -0.405,
+    -0.223,
+    -0.323,
+    -0.391,
+    -0.337,
+    -0.315,
+    -0.207,
+    -0.363
+   ],
+   "trueHour": null,
+   "trueRank": null,
+   "atHour": "寅",
+   "atHourHit": 0.2,
+   "atHourPerm": 0.3749333333333303,
+   "atHourP": 0.993,
+   "atHourZiweiHit": 0.2,
+   "atHourBaziHit": 0.2,
+   "baziHit": 0.2,
+   "baziPerm": 0.44366666666666404,
+   "baziRandom": 0.4477333333333299,
+   "baziPPerm": 0.998,
+   "baziPRandom": 0.998,
+   "rows": [
+    {
+     "id": "sh-1988",
+     "title": "6 歲時父母離婚",
+     "date": "1988-07-01",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 79,
+      "ziwei": 76,
+      "bazi": 83
+     },
+     "fit": -0.44
+    },
+    {
+     "id": "sh-2005",
+     "title": "考取律師資格",
+     "date": "2005-11-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 28.5,
+      "ziwei": 31.5,
+      "bazi": 24.5
+     },
+     "fit": -0.21
+    },
+    {
+     "id": "sh-2017",
+     "title": "取得 UC Irvine 博士，回臺任教臺北大學犯罪學研究所",
+     "date": "2017-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 45,
+      "ziwei": 42,
+      "bazi": 48
+     },
+     "fit": -0.55
+    },
+    {
+     "id": "sh-2019",
+     "title": "創辦台灣民主實驗室並任理事長",
+     "date": "2019-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 79,
+      "ziwei": 90,
+      "bazi": 66
+     },
+     "fit": 0.09
+    },
+    {
+     "id": "sh-2021",
+     "title": "透過勵馨基金會收養女兒",
+     "date": "2021-07-01",
+     "polarity": "good",
+     "cat": "總運",
+     "s": {
+      "combined": 76,
+      "ziwei": 71,
+      "bazi": 82
+     },
+     "fit": 0.4
+    },
+    {
+     "id": "sh-2023",
+     "title": "列民進黨不分區立委名單第 2 名",
+     "date": "2023-11-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 47,
+      "ziwei": 45.5,
+      "bazi": 48.5
+     },
+     "fit": -0.33
+    },
+    {
+     "id": "sh-2024a",
+     "title": "當選第 11 屆立法委員",
+     "date": "2024-01-13",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 41.7,
+      "ziwei": 32.7,
+      "bazi": 52.3
+     },
+     "fit": -0.38
+    },
+    {
+     "id": "sh-2024b",
+     "title": "國會改革法案衝突中被甩出，輕微腦震盪、肩膀挫傷",
+     "date": "2024-05-17",
+     "polarity": "bad",
+     "cat": "健康",
+     "s": {
+      "combined": 78.7,
+      "ziwei": 65.3,
+      "bazi": 95.3
+     },
+     "fit": -0.57
+    },
+    {
+     "id": "sh-2024c",
+     "title": "中共國台辦列為「台獨頑固分子」並制裁",
+     "date": "2024-10-14",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 81.3,
+      "ziwei": 84,
+      "bazi": 78.3
+     },
+     "fit": -0.81
+    },
+    {
+     "id": "sh-2025a",
+     "title": "收到揚言傷害妻女的恐嚇信",
+     "date": "2025-04-17",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 67.3,
+      "ziwei": 56.3,
+      "bazi": 80.7
+     },
+     "fit": -0.67
+    },
+    {
+     "id": "sh-2025b",
+     "title": "父親公司遭港媒爆料，其後被國台辦懲戒",
+     "date": "2025-06-05",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 64,
+      "ziwei": 57.3,
+      "bazi": 72
+     },
+     "fit": -0.64
+    },
+    {
+     "id": "sh-2025c",
+     "title": "身為大罷免核心人物，首波 24 案全數未通過",
+     "date": "2025-07-26",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 77,
+      "ziwei": 81,
+      "bazi": 71.3
+     },
+     "fit": -0.77
+    },
+    {
+     "id": "sh-2025d",
+     "title": "重慶市公安局對其「分裂國家」立案偵查",
+     "date": "2025-10-28",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 75.3,
+      "ziwei": 77.3,
+      "bazi": 72.3
+     },
+     "fit": -0.45
+    },
+    {
+     "id": "sh-2026a",
+     "title": "民進黨徵召參選臺北市長",
+     "date": "2026-05-13",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 29.7,
+      "ziwei": 24.7,
+      "bazi": 35.7
+     },
+     "fit": -0.5
+    },
+    {
+     "id": "sh-2026b",
+     "title": "臺北市長落選（45.69%，蔣萬安 53.72%）",
+     "date": "2026-11-28",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 46,
+      "ziwei": 36.3,
+      "bazi": 57.3
+     },
+     "fit": -0.46
+    }
+   ],
+   "baziRows": [
+    {
+     "id": "sh-1988",
+     "title": "6 歲時父母離婚",
+     "date": "1988-07-01",
+     "polarity": "bad",
+     "cat": "總運",
+     "avg": 84.8,
+     "hit": false
+    },
+    {
+     "id": "sh-2005",
+     "title": "考取律師資格",
+     "date": "2005-11-15",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 26.8,
+     "hit": false
+    },
+    {
+     "id": "sh-2017",
+     "title": "取得 UC Irvine 博士，回臺任教臺北大學犯罪學研究所",
+     "date": "2017-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 44.9,
+     "hit": false
+    },
+    {
+     "id": "sh-2019",
+     "title": "創辦台灣民主實驗室並任理事長",
+     "date": "2019-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 66,
+     "hit": true
+    },
+    {
+     "id": "sh-2021",
+     "title": "透過勵馨基金會收養女兒",
+     "date": "2021-07-01",
+     "polarity": "good",
+     "cat": "總運",
+     "avg": 86.5,
+     "hit": true
+    },
+    {
+     "id": "sh-2023",
+     "title": "列民進黨不分區立委名單第 2 名",
+     "date": "2023-11-15",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 47.5,
+     "hit": false
+    },
+    {
+     "id": "sh-2024a",
+     "title": "當選第 11 屆立法委員",
+     "date": "2024-01-13",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 53.3,
+     "hit": true
+    },
+    {
+     "id": "sh-2024b",
+     "title": "國會改革法案衝突中被甩出，輕微腦震盪、肩膀挫傷",
+     "date": "2024-05-17",
+     "polarity": "bad",
+     "cat": "健康",
+     "avg": 89.9,
+     "hit": false
+    },
+    {
+     "id": "sh-2024c",
+     "title": "中共國台辦列為「台獨頑固分子」並制裁",
+     "date": "2024-10-14",
+     "polarity": "bad",
+     "cat": "總運",
+     "avg": 73.9,
+     "hit": false
+    },
+    {
+     "id": "sh-2025a",
+     "title": "收到揚言傷害妻女的恐嚇信",
+     "date": "2025-04-17",
+     "polarity": "bad",
+     "cat": "總運",
+     "avg": 77.8,
+     "hit": false
+    },
+    {
+     "id": "sh-2025b",
+     "title": "父親公司遭港媒爆料，其後被國台辦懲戒",
+     "date": "2025-06-05",
+     "polarity": "bad",
+     "cat": "總運",
+     "avg": 68.3,
+     "hit": false
+    },
+    {
+     "id": "sh-2025c",
+     "title": "身為大罷免核心人物，首波 24 案全數未通過",
+     "date": "2025-07-26",
+     "polarity": "bad",
+     "cat": "總運",
+     "avg": 62.9,
+     "hit": false
+    },
+    {
+     "id": "sh-2025d",
+     "title": "重慶市公安局對其「分裂國家」立案偵查",
+     "date": "2025-10-28",
+     "polarity": "bad",
+     "cat": "總運",
+     "avg": 68.2,
+     "hit": false
+    },
+    {
+     "id": "sh-2026a",
+     "title": "民進黨徵召參選臺北市長",
+     "date": "2026-05-13",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 38.7,
+     "hit": false
+    },
+    {
+     "id": "sh-2026b",
+     "title": "臺北市長落選（45.69%，蔣萬安 53.72%）",
+     "date": "2026-11-28",
+     "polarity": "bad",
+     "cat": "工作",
+     "avg": 56.7,
+     "hit": false
+    }
+   ],
+   "yearMethod": {
+    "best": "亥",
+    "pBest": 0.265,
+    "baziHit": 0.2,
+    "baziPPerm": 0.995,
+    "trueRank": null,
+    "trueCombinedHit": null
+   }
+  },
+  {
+   "id": "pf-lai",
+   "name": "賴清德",
+   "n": 15,
+   "best": "戌",
+   "second": "巳",
+   "gap": 0.066,
+   "pBest": 0.06,
+   "ranking": [
+    "戌",
+    "巳",
+    "申",
+    "午",
+    "寅",
+    "辰",
+    "卯",
+    "子",
+    "酉",
+    "丑",
+    "亥",
+    "未"
+   ],
+   "fits": [
+    -0.351,
+    -0.387,
+    -0.333,
+    -0.341,
+    -0.337,
+    -0.283,
+    -0.332,
+    -0.449,
+    -0.292,
+    -0.375,
+    -0.217,
+    -0.399
+   ],
+   "trueHour": null,
+   "trueRank": null,
+   "atHour": "戌",
+   "atHourHit": 0.5333333333333333,
+   "atHourPerm": 0.5729333333333377,
+   "atHourP": 0.767,
+   "atHourZiweiHit": 0.7333333333333333,
+   "atHourBaziHit": 0.4666666666666667,
+   "baziHit": 0.5333333333333333,
+   "baziPerm": 0.5867333333333381,
+   "baziRandom": 0.5670000000000036,
+   "baziPPerm": 0.976,
+   "baziPRandom": 0.739,
+   "rows": [
+    {
+     "id": "lai-1960",
+     "title": "出生 95 天時，父親在礦坑一氧化碳中毒過世",
+     "date": "1960-01-08",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 60.3,
+      "ziwei": 59.7,
+      "bazi": 61.7
+     },
+     "fit": -0.2
+    },
+    {
+     "id": "lai-1994",
+     "title": "任陳定南省長選舉醫師後援會總召，踏入政壇",
+     "date": "1994-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 74,
+      "ziwei": 76,
+      "bazi": 72
+     },
+     "fit": 0.01
+    },
+    {
+     "id": "lai-1998",
+     "title": "當選臺南市立法委員",
+     "date": "1998-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 67,
+      "ziwei": 63,
+      "bazi": 72
+     },
+     "fit": -0.08
+    },
+    {
+     "id": "lai-2010",
+     "title": "當選改制後首任臺南市長",
+     "date": "2010-11-27",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 66.7,
+      "ziwei": 58,
+      "bazi": 77.3
+     },
+     "fit": -0.08
+    },
+    {
+     "id": "lai-2014",
+     "title": "連任臺南市長",
+     "date": "2014-11-29",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 50.3,
+      "ziwei": 20.7,
+      "bazi": 86.7
+     },
+     "fit": -0.35
+    },
+    {
+     "id": "lai-2015",
+     "title": "登革熱疫情，在議會表示「要負最大責任」",
+     "date": "2015-08-28",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 59.3,
+      "ziwei": 45.3,
+      "bazi": 77
+     },
+     "fit": -0.29
+    },
+    {
+     "id": "lai-2017",
+     "title": "就任行政院長",
+     "date": "2017-09-08",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 42.7,
+      "ziwei": 55.3,
+      "bazi": 27
+     },
+     "fit": -0.42
+    },
+    {
+     "id": "lai-2018",
+     "title": "九合一民進黨慘敗，請辭行政院長（2019-01 內閣總辭）",
+     "date": "2018-11-24",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 53.7,
+      "ziwei": 47,
+      "bazi": 62
+     },
+     "fit": -0.27
+    },
+    {
+     "id": "lai-2019",
+     "title": "總統黨內初選民調輸給蔡英文",
+     "date": "2019-06-15",
+     "polarity": "bad",
+     "cat": "工作",
+     "s": {
+      "combined": 53.5,
+      "ziwei": 52.5,
+      "bazi": 54.5
+     },
+     "fit": -0.24
+    },
+    {
+     "id": "lai-2020",
+     "title": "當選副總統",
+     "date": "2020-01-11",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 57,
+      "ziwei": 49.3,
+      "bazi": 66.3
+     },
+     "fit": -0.28
+    },
+    {
+     "id": "lai-2023",
+     "title": "當選民進黨主席",
+     "date": "2023-01-15",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 74.7,
+      "ziwei": 71.7,
+      "bazi": 79
+     },
+     "fit": -0.15
+    },
+    {
+     "id": "lai-2024",
+     "title": "以 40.05% 當選總統",
+     "date": "2024-01-13",
+     "polarity": "good",
+     "cat": "工作",
+     "s": {
+      "combined": 65.3,
+      "ziwei": 66,
+      "bazi": 64.7
+     },
+     "fit": -0.15
+    },
+    {
+     "id": "lai-2025a",
+     "title": "大罷免首波 24 案全數未通過，被視為對執政的不信任",
+     "date": "2025-07-26",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 54,
+      "ziwei": 45,
+      "bazi": 65.3
+     },
+     "fit": -0.3
+    },
+    {
+     "id": "lai-2025b",
+     "title": "藍白立委對其發起彈劾案",
+     "date": "2025-12-15",
+     "polarity": "bad",
+     "cat": "總運",
+     "s": {
+      "combined": 54.5,
+      "ziwei": 43.5,
+      "bazi": 69
+     },
+     "fit": -0.34
+    },
+    {
+     "id": "lai-2026",
+     "title": "彈劾案在立法院未達門檻、不通過",
+     "date": "2026-05-15",
+     "polarity": "good",
+     "cat": "總運",
+     "s": {
+      "combined": 59.5,
+      "ziwei": 69.5,
+      "bazi": 47.5
+     },
+     "fit": -0.11
+    }
+   ],
+   "baziRows": [
+    {
+     "id": "lai-1960",
+     "title": "出生 95 天時，父親在礦坑一氧化碳中毒過世",
+     "date": "1960-01-08",
+     "polarity": "bad",
+     "cat": "總運",
+     "avg": 63.6,
+     "hit": false
+    },
+    {
+     "id": "lai-1994",
+     "title": "任陳定南省長選舉醫師後援會總召，踏入政壇",
+     "date": "1994-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 75,
+     "hit": true
+    },
+    {
+     "id": "lai-1998",
+     "title": "當選臺南市立法委員",
+     "date": "1998-07-01",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 75,
+     "hit": true
+    },
+    {
+     "id": "lai-2010",
+     "title": "當選改制後首任臺南市長",
+     "date": "2010-11-27",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 80.2,
+     "hit": true
+    },
+    {
+     "id": "lai-2014",
+     "title": "連任臺南市長",
+     "date": "2014-11-29",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 86.7,
+     "hit": true
+    },
+    {
+     "id": "lai-2015",
+     "title": "登革熱疫情，在議會表示「要負最大責任」",
+     "date": "2015-08-28",
+     "polarity": "bad",
+     "cat": "總運",
+     "avg": 77.6,
+     "hit": false
+    },
+    {
+     "id": "lai-2017",
+     "title": "就任行政院長",
+     "date": "2017-09-08",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 30.6,
+     "hit": false
+    },
+    {
+     "id": "lai-2018",
+     "title": "九合一民進黨慘敗，請辭行政院長（2019-01 內閣總辭）",
+     "date": "2018-11-24",
+     "polarity": "bad",
+     "cat": "工作",
+     "avg": 58.2,
+     "hit": false
+    },
+    {
+     "id": "lai-2019",
+     "title": "總統黨內初選民調輸給蔡英文",
+     "date": "2019-06-15",
+     "polarity": "bad",
+     "cat": "工作",
+     "avg": 59.1,
+     "hit": false
+    },
+    {
+     "id": "lai-2020",
+     "title": "當選副總統",
+     "date": "2020-01-11",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 69.7,
+     "hit": true
+    },
+    {
+     "id": "lai-2023",
+     "title": "當選民進黨主席",
+     "date": "2023-01-15",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 79,
+     "hit": true
+    },
+    {
+     "id": "lai-2024",
+     "title": "以 40.05% 當選總統",
+     "date": "2024-01-13",
+     "polarity": "good",
+     "cat": "工作",
+     "avg": 64.7,
+     "hit": true
+    },
+    {
+     "id": "lai-2025a",
+     "title": "大罷免首波 24 案全數未通過，被視為對執政的不信任",
+     "date": "2025-07-26",
+     "polarity": "bad",
+     "cat": "總運",
+     "avg": 67.4,
+     "hit": false
+    },
+    {
+     "id": "lai-2025b",
+     "title": "藍白立委對其發起彈劾案",
+     "date": "2025-12-15",
+     "polarity": "bad",
+     "cat": "總運",
+     "avg": 69.7,
+     "hit": false
+    },
+    {
+     "id": "lai-2026",
+     "title": "彈劾案在立法院未達門檻、不通過",
+     "date": "2026-05-15",
+     "polarity": "good",
+     "cat": "總運",
+     "avg": 53.5,
+     "hit": true
+    }
+   ],
+   "yearMethod": {
+    "best": "午",
+    "pBest": 0.305,
+    "baziHit": 0.4666666666666667,
+    "baziPPerm": 0.84,
+    "trueRank": null,
+    "trueCombinedHit": null
+   }
+  }
+ ],
+ "pooled": {
+  "originalBazi": {
+   "n": 45,
+   "hit": 0.37777777777777777,
+   "perm": 0.51608888888889,
+   "pFisher": 0.9995635457861856,
+   "seed": 7
+  },
+  "yearMethodOriginalBazi": {
+   "n": 45,
+   "hit": 0.4,
+   "pPerm": 0.782,
+   "pRandom": 0.79,
+   "nullPermMean": 0.43537777777777625,
+   "nullRandomMean": 0.4411555555555539
+  }
+ }
+}

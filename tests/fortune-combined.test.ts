@@ -37,11 +37,11 @@ describe('喜用與大運年份', () => {
 });
 
 describe('綜合評分', () => {
-  it('標題分數為紫微、八字加權，預設各半', () => {
+  it('標題分數為紫微、八字加權，預設紫微 0.55（參考命盤校正）', () => {
     const r = fortune(zw, bz, 'year', { year: 2026, weight: DEFAULT_WEIGHT }, ['工作']);
     const x = r.cats[0];
-    expect(Math.abs(x.score - combineScore(x.ziwei.score, x.bazi.score, 0.5))).toBeLessThanOrEqual(1);
-    expect(x.weight).toBe(0.5);
+    expect(Math.abs(x.score - combineScore(x.ziwei.score, x.bazi.score, 0.55))).toBeLessThanOrEqual(1);
+    expect(x.weight).toBe(0.55);
   });
   it('權重 0 等於純八字，權重 1 等於純紫微', () => {
     const z = fortune(zw, bz, 'year', { year: 2026, weight: 1 }, ['財運']).cats[0];

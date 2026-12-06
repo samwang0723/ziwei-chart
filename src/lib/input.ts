@@ -2,13 +2,13 @@ import L from 'lunar-javascript';
 const { Solar, Lunar } = L as any;
 
 export type Gender = '男' | '女';
-export type EventCategory = '婚姻' | '戀愛' | '離婚' | '生子' | '搬家' | '購屋' | '升遷' | '創業' | '離職' | '考試' | '生病' | '手術' | '親人過世' | '意外' | '官司' | '財務進帳' | '財務破耗' | '出國' | '其他';
+export type EventCategory = '婚姻' | '戀愛' | '離婚' | '生子' | '搬家' | '購屋' | '升遷' | '創業' | '離職' | '考試' | '生病' | '手術' | '親人過世' | '意外' | '官司' | '財務進帳' | '財務破耗' | '出國' | '換工作' | '公司倒閉' | '流產／墮胎' | '其他';
 export interface LifeEvent {
   id: string; date: string; category: EventCategory; note?: string;
   /** 日期精度：只知年份或月份時，只用到那一層運限 */
   precision?: 'day' | 'month' | 'year';
   /** 好事／壞事；未填則依類別（婚姻好、生病壞、搬家等為變動） */
-  polarity?: 'good' | 'bad';
+  polarity?: 'good' | 'bad' | 'change';
   /** 評分類別（總運、工作、財運、愛情、健康）；未填則依事件類別對應 */
   cat?: '總運' | '工作' | '財運' | '愛情' | '健康';
 }

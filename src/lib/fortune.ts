@@ -57,6 +57,7 @@ import { plainFromFactors, type PlainTalk } from './plain';
 import { HEALTH_DISCLAIMER, type LifeContext } from './life';
 export { HEALTH_DISCLAIMER };
 import { jiFactors } from './ji';
+import { ENGINE } from './engineParams';
 import L from 'lunar-javascript';
 import { pickFestivalFrom, toTw } from './zhTw';
 const { Solar, Lunar } = L as any;
@@ -96,8 +97,9 @@ export type FortuneOpt = { anchorDate?: string; date?: string; year?: number; lu
 export const FACTOR_CAP = 3.5;
 /** @deprecated kept for older notes; day/month/year scores no longer use a single tanh divisor. */
 export const TANH_SCALE = 10;
-export const DEFAULT_WEIGHT = 0.5;
-export const WEIGHT_KEY = 'zw.fortuneWeight.v1';
+export const DEFAULT_WEIGHT = ENGINE.weight;
+/** v2：預設紫微權重改為 0.55（參考命盤校正），舊的 v1 存值不沿用 */
+export const WEIGHT_KEY = 'zw.fortuneWeight.v2';
 export const DIVERGE_GAP = 20;
 export const SCORE_FLOOR = 5;
 export const SCORE_CEIL = 98;
@@ -177,7 +179,7 @@ export function saveFortuneWeight(w: number) {
   try { localStorage.setItem(WEIGHT_KEY, String(n)); } catch { /* ignore */ }
   return n;
 }
-export const clampWeight = (w?: number) => (w == null || !Number.isFinite(w) ? DEFAULT_WEIGHT : Math.min(1, Math.max(0, w)));
+export const clampWeight = (w?: number) => (w == null || !Number.isFinite(w) ? ENGINE.weight : Math.min(1, Math.max(0, w)));
 export const combineScore = (ziwei: number, bazi: number, weight = DEFAULT_WEIGHT) => Math.round(ziwei * weight + bazi * (1 - weight));
 
 export type DetailMode = 'all' | '紫微' | '八字';
@@ -220,7 +222,7 @@ export function viewFortune(r: FortuneResult, detail: DetailMode = 'all'): Fortu
   return { ...r, cats, yearScores, bestYear, worstYear, segments };
 }
 
-const HUA_W: Record<string, number> = { 祿: 3, 權: 2, 科: 1.5, 忌: -3.5 };
+const huaW = (h: string) => (h === '祿' ? ENGINE.huaLu : h === '權' ? ENGINE.huaQuan : h === '科' ? ENGINE.huaKe : -3.5);
 const SCOPE_NAME: Record<ScopeKind, string> = { day: '流日', month: '流月', year: '流年', decade: '大限' };
 const FLOW_PREFIX: Record<ScopeKind, string> = { day: '日', month: '月', year: '流', decade: '運' };
 
@@ -361,7 +363,7 @@ function palaceFactors(c: ZChart, natalIdx: number, palName: string, cat: CatKey
     SIHUA[L.stem].forEach((star, k) => {
       const hua = HUA[k], at = loc[star]; if (at == null) return;
       if (hua === '忌') return; // 化忌依情況另算（見 ji.ts）
-      const base = HUA_W[hua] * L.weight;
+      const base = huaW(hua) * L.weight;
       if (at === natalIdx) f.push({ label: `${L.name}${star}化${hua}入${palName}`, value: base, why: `${L.name}天干${L.stem}使${star}化${hua}，正落${palName}（原局${p.name}位）。`, cites: Math.abs(base) >= 1.5 && HUA_CITE[hua] ? [HUA_CITE[hua]] : undefined, side: '紫微' });
       else if (at === opposite(natalIdx) && hua === '祿') f.push({ label: `${L.name}${star}化祿照${palName}`, value: 1 * L.weight, why: `${star}化祿落在${palName}的對宮，從對宮照入，有外來助力。`, side: '紫微' });
       else if (sanfang(natalIdx).slice(1, 3).includes(at)) f.push({ label: `${L.name}${star}化${hua}會${palName}`, value: base * 0.4, why: `${star}化${hua}落在${palName}的三合宮，間接影響。`, side: '紫微' });
@@ -383,7 +385,7 @@ function palaceFactors(c: ZChart, natalIdx: number, palName: string, cat: CatKey
     if (['陷', '不'].includes(s.brightness)) f.push({ label: `${s.name}${s.brightness}（底盤）`, value: -0.6, why: `原局主星${s.name}${s.brightness}，先天力量較弱。`, side: '紫微' });
     if (s.birthHua === '祿' && !layers.some((l) => l.name === '生年')) f.push({ label: `生年${s.name}化祿（底盤）`, value: 0.8, why: '原局生年化祿在此，先天有福。', side: '紫微' });
   }
-  f.push(...jiFactors(c, natalIdx, pn, palName, layers));
+  f.push(...jiFactors(c, natalIdx, pn, palName, layers).map((x) => (ENGINE.zwJi === 1 ? x : { ...x, value: +(x.value * ENGINE.zwJi).toFixed(3) })));
   const g = p.minor.filter((s) => LUCKY.includes(s.name)), b = p.minor.filter((s) => SHA.includes(s.name));
   if (g.length) f.push({ label: `${g.map((s) => s.name).join('')}（底盤）`, value: 0.3 * g.length, why: '原局六吉星在此，有助力。', side: '紫微' });
   if (b.length) f.push({ label: `${b.map((s) => s.name).join('')}（底盤）`, value: -0.5 * b.length, why: '原局六煞星在此，帶來壓力或波折。', side: '紫微' });
@@ -406,14 +408,15 @@ function softenShiShang(bz: BaZi, el: string, grade: string, value: number, gzs:
   }
   return { value: value * 0.45, extra: '；身弱見食傷本為輕洩，但原局或流年有印／比劫可配印或生身，扣分再減輕' };
 }
+const gradeScale = (v: number) => v * (v > 0 ? ENGINE.xiScale : v < 0 ? ENGINE.jiScale : 1);
 function polarizeStem(bz: BaZi, stem: string, gzs: { gz: string }[]): { value: number; grade: string; why: string } {
   const el = STEM_ELEMENT[stem];
   const g = elGradeOf(bz.yongshen, el);
   // 調候用神只有在扶抑上偏忌時才改成中性略喜；本身已是喜用的辛、癸保持喜用分。
   if (bz.yongshen.tiaohou?.includes(stem) && g.grade !== '喜用' && g.grade !== '次喜') {
-    return { value: 0.25, grade: '調候用神', why: `${stem}為調候用神（${el}），雖扶抑上不是主喜，仍作中性略喜，不按忌神滿扣。` };
+    return { value: ENGINE.tiaohouStem, grade: '調候用神', why: `${stem}為調候用神（${el}），雖扶抑上不是主喜，仍作中性略喜，不按忌神滿扣。` };
   }
-  const soft = softenShiShang(bz, el, g.grade, GRADE_STEM_W[g.grade], gzs);
+  const soft = softenShiShang(bz, el, g.grade, gradeScale(GRADE_STEM_W[g.grade]), gzs);
   const tiao = bz.yongshen.tiaohou?.includes(stem) ? '（兼調候用神）' : '';
   return { value: soft.value, grade: g.grade, why: `屬${g.grade}${g.note ? `（${g.note}）` : ''}${tiao}。${soft.extra}` };
 }
@@ -421,9 +424,9 @@ function polarizeHidden(bz: BaZi, stem: string, gzs: { gz: string }[]): { value:
   const el = STEM_ELEMENT[stem];
   const g = elGradeOf(bz.yongshen, el);
   if (bz.yongshen.tiaohou?.includes(stem) && g.grade !== '喜用' && g.grade !== '次喜') {
-    return { value: 0.1, grade: '調候用神', why: `所藏${stem}為調候用神，不按忌神滿扣。` };
+    return { value: ENGINE.tiaohouStem * 0.4, grade: '調候用神', why: `所藏${stem}為調候用神，不按忌神滿扣。` };
   }
-  const soft = softenShiShang(bz, el, g.grade, GRADE_HIDE_W[g.grade], gzs);
+  const soft = softenShiShang(bz, el, g.grade, gradeScale(GRADE_HIDE_W[g.grade]), gzs);
   const tiao = bz.yongshen.tiaohou?.includes(stem) ? '（兼調候用神）' : '';
   return { value: soft.value, grade: g.grade, why: `屬${g.grade}${g.note ? `（${g.note}）` : ''}${tiao}。${soft.extra}` };
 }
@@ -507,16 +510,16 @@ function baziFactors(bz: BaZi, gzs: { gz: string; name: string; weight: number }
       }
       if (STEM_CH[dm] === g) {
         f.push({
-          side: '八字', label: `${name}${g}沖日主${dm}`, value: -0.55 * w,
+          side: '八字', label: `${name}${g}沖日主${dm}`, value: -0.55 * ENGINE.chongW * w,
           why: '流運天干沖日主，心神較易起伏，作息容易被打亂。這是節奏上的提醒，不是診斷。',
           snip: { caution: '心神較易起伏，睡眠或精神消耗會明顯一些', tip: '事情排滿也要留睡前緩衝；若有不適，以醫療檢查為準，不要自行解讀成病兆' },
         });
       }
     }
     if (cat === '人際' && has('比劫')) f.push({ side: '八字', label: `${name}見比劫`, value: (fav(elOf(dm, '比劫')) ? 0.8 : -0.5) * w, why: '比劫代表朋友同儕。' });
-    if (CH[dayZhi] === z) f.push({ side: '八字', label: `${name}${z}沖日支${dayZhi}`, value: (['健康', '愛情'].includes(cat) ? -1.5 : -0.7) * w, why: '日支為自身與配偶宮，被沖主身體、情緒或婚姻上的波動。', cites: [{ book: '滴天髓闡微', chapter: '通神論·歲運', text: '休囚繫乎運，尤系乎歲，戰衝視孰降，和好視孰切。' }], snip: cat === '健康' ? { caution: '身體節奏或情緒較容易起伏，宜放慢、少硬撐', tip: '作息先求規律；若有不適就去檢查，不要自己對號入座' } : undefined });
-    if (XING[dayZhi]?.includes(z)) f.push({ side: '八字', label: `${name}${z}${dayZhi === z ? '自刑' : '刑'}日支${dayZhi}`, value: (cat === '健康' ? -0.8 : -0.35) * w, why: '刑主牽制與內耗，身體或作息較容易緊繃，宜放慢。這是傾向提醒，不是診斷。', snip: { caution: '作息或身體容易有緊繃、不順的感覺，宜放慢、少硬撐', tip: '睡眠與飲食先求規律；不適就去檢查，不要自己硬扛' } });
-    if (HE[dayZhi] === z) f.push({ side: '八字', label: `${name}${z}合日支${dayZhi}`, value: (cat === '愛情' ? 1 : 0.4) * w, why: '與日支相合，主和諧、有人相伴。' });
+    if (CH[dayZhi] === z) f.push({ side: '八字', label: `${name}${z}沖日支${dayZhi}`, value: (['健康', '愛情'].includes(cat) ? -1.5 : -0.7) * ENGINE.chongW * w, why: '日支為自身與配偶宮，被沖主身體、情緒或婚姻上的波動。', cites: [{ book: '滴天髓闡微', chapter: '通神論·歲運', text: '休囚繫乎運，尤系乎歲，戰衝視孰降，和好視孰切。' }], snip: cat === '健康' ? { caution: '身體節奏或情緒較容易起伏，宜放慢、少硬撐', tip: '作息先求規律；若有不適就去檢查，不要自己對號入座' } : undefined });
+    if (XING[dayZhi]?.includes(z)) f.push({ side: '八字', label: `${name}${z}${dayZhi === z ? '自刑' : '刑'}日支${dayZhi}`, value: (cat === '健康' ? -0.8 : -0.35) * ENGINE.chongW * w, why: '刑主牽制與內耗，身體或作息較容易緊繃，宜放慢。這是傾向提醒，不是診斷。', snip: { caution: '作息或身體容易有緊繃、不順的感覺，宜放慢、少硬撐', tip: '睡眠與飲食先求規律；不適就去檢查，不要自己硬扛' } });
+    if (HE[dayZhi] === z) f.push({ side: '八字', label: `${name}${z}合日支${dayZhi}`, value: (cat === '愛情' ? 1 : 0.4) * ENGINE.heW * w, why: '與日支相合，主和諧、有人相伴。' });
   }
   return f;
 }
@@ -736,14 +739,14 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
   const sc = { day: h.daily, month: h.monthly, year: h.yearly, decade: h.decadal }[kind];
   const upper = { day: h.monthly, month: h.yearly, year: h.decadal, decade: null }[kind];
   const layers: Layer[] = [{ stem: sc.stem, weight: 1, name: SCOPE_NAME[kind], stars: sc.stars, prefix: FLOW_PREFIX[kind] }];
-  if (upper) layers.push({ stem: upper.stem, weight: 0.5, name: { day: '流月', month: '流年', year: '大限' }[kind as 'day'] });
+  if (upper) layers.push({ stem: upper.stem, weight: ENGINE.zwUpperW, name: { day: '流月', month: '流年', year: '大限' }[kind as 'day'] });
   else layers.push({ stem: c.yearStem, weight: 0.5, name: '生年' });
   const [Y, M, D] = date.split('-').map(Number);
   const gzi = ganzhiOf(Y, M, D);
   const dayun = bz.dayun.find((d) => Y >= d.startYear && Y <= d.endYear);
-  const gzs = kind === 'day' ? [{ gz: gzi.day, name: '流日', weight: 1 }, { gz: gzi.month, name: '流月', weight: 0.4 }]
-    : kind === 'month' ? [{ gz: gzi.month, name: '流月', weight: 1 }, { gz: gzi.year, name: '流年', weight: 0.4 }]
-    : kind === 'year' ? [{ gz: gzi.year, name: '流年', weight: 1 }, ...(dayun ? [{ gz: dayun.gz, name: '大運', weight: 0.55 }] : [])]
+  const gzs = kind === 'day' ? [{ gz: gzi.day, name: '流日', weight: 1 }, { gz: gzi.month, name: '流月', weight: ENGINE.bzUpperW }]
+    : kind === 'month' ? [{ gz: gzi.month, name: '流月', weight: 1 }, { gz: gzi.year, name: '流年', weight: ENGINE.bzUpperW }]
+    : kind === 'year' ? [{ gz: gzi.year, name: '流年', weight: 1 }, ...(dayun ? [{ gz: dayun.gz, name: '大運', weight: ENGINE.dayunW }] : [])]
     : dayun ? [{ gz: dayun.gz, name: '大運', weight: 1 }] : [];
   const mingIdx = sc.index;
   const want = cats;

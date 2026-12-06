@@ -34,7 +34,7 @@ export function FortuneView({ c, bz, onEnter, life }: { c: ZChart; bz: BaZi; onE
     {tab === '月運' && <MonthPanel c={c} bz={bz} date={base} onEnter={onEnter} weight={weight} detail={detail} life={life} />}
     {tab === '年運' && <YearPanel c={c} bz={bz} date={base} onEnter={onEnter} weight={weight} detail={detail} life={life} />}
     {tab === '十年' && <DecadePanel c={c} bz={bz} onEnter={onEnter} weight={weight} detail={detail} life={life} />}
-    <p class="note">每個分數都是「紫微＋八字」的綜合分，預設各半，可在上方調整比重。點類別卡片可看兩邊明細與命理依據。模型說明見「說明」頁。</p>
+    <p class="note">每個分數都是「紫微＋八字」的綜合分，預設紫微 55%、八字 45%（依參考命盤校正），可在上方調整比重。點類別卡片可看兩邊明細與命理依據。模型說明見「說明」頁。</p>
   </div>;
 }
 
@@ -46,7 +46,7 @@ export function WeightBar({ weight, setWeight, detail, setDetail }: { weight: nu
       <span class="wbar-t">紫微 {z}%</span>
       <input class="wbar-range" type="range" min="20" max="80" step="5" value={z} aria-label="紫微評分比重" onInput={(e) => setWeight(Number((e.target as HTMLInputElement).value) / 100)} />
       <span class="wbar-t">八字 {b}%</span>
-      {weight !== DEFAULT_WEIGHT && <button class="wbar-reset" onClick={() => setWeight(DEFAULT_WEIGHT)}>恢復各半</button>}
+      {weight !== DEFAULT_WEIGHT && <button class="wbar-reset" onClick={() => setWeight(DEFAULT_WEIGHT)}>恢復預設</button>}
     </div>
     <div class="wbar-row">
       <span class="wbar-l">明細</span>
