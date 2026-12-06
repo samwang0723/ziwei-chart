@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ZChart } from '../lib/ziwei';
 import type { BaZi } from '../lib/bazi';
-import { fortune, fortuneSpan, weekDays, dominantText, ziweiDecades, intersectedPeriods, loadFortuneWeight, saveFortuneWeight, DEFAULT_WEIGHT, type CatKey, type CatResult, type FortuneResult } from '../lib/fortune';
+import { fortune, fortuneSpan, weekDays, dominantText, ziweiDecades, intersectedPeriods, lifeYearRange, loadFortuneWeight, saveFortuneWeight, DEFAULT_WEIGHT, type CatKey, type CatResult, type FortuneResult } from '../lib/fortune';
+import { liunianList } from '../lib/bazi';
 import { withTiming, timingFromScores, monthNames } from '../lib/plain';
 import { LUNAR_MONTH_CN } from '../lib/consts';
 import { Donut, CiteBox, PlainBlock } from './common';
@@ -24,7 +25,7 @@ export function FortuneView({ c, bz, onEnter }: { c: ZChart; bz: BaZi; onEnter: 
   return <div class="fortune">
     <div class="ftabs">{TABS.map((t) => <button key={t} class={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
     <WeightBar weight={weight} setWeight={setW} detail={detail} setDetail={setDetail} />
-    {tab !== '十年' && <DateStrip base={base} setBase={setBase} />}
+    {tab !== '十年' && tab !== '年運' && <DateStrip base={base} setBase={setBase} />}
     {(tab === '昨日' || tab === '今日' || tab === '明日') && <DayPanel c={c} bz={bz} date={shift(base, tab === '昨日' ? -1 : tab === '明日' ? 1 : 0)} weight={weight} detail={detail} />}
     {tab === '周運' && <WeekPanel c={c} bz={bz} date={base} weight={weight} detail={detail} />}
     {tab === '月運' && <MonthPanel c={c} bz={bz} date={base} onEnter={onEnter} weight={weight} detail={detail} />}
@@ -144,14 +145,53 @@ function MonthPanel({ c, bz, date, onEnter, weight, detail }: { c: ZChart; bz: B
 }
 
 function YearPanel({ c, bz, date, onEnter, weight, detail }: { c: ZChart; bz: BaZi; date: string; onEnter: (t: any) => void; weight: number; detail: 'all' | '紫微' | '八字' }) {
-  const [y0] = date.split('-').map(Number);
-  const [y, setY] = useState(y0);
+  const todayY = new Date().getFullYear();
+  const { start, end } = useMemo(() => lifeYearRange(c, bz), [c, bz]);
+  const clampY = (n: number) => Math.min(end, Math.max(start, n));
+  const [y, setY] = useState(() => clampY(Number(date.split('-')[0]) || todayY));
+  const decs = useMemo(() => {
+    const a: number[] = [];
+    for (let d = Math.floor(start / 10) * 10; d <= end; d += 10) a.push(d);
+    return a;
+  }, [start, end]);
+  const decade = Math.floor(y / 10) * 10;
+  const years = useMemo(() => {
+    const a = Math.max(start, decade), b = Math.min(end, decade + 9);
+    return liunianList(a, b - a + 1, bz.birthYear);
+  }, [decade, start, end, bz.birthYear]);
+  const decRow = useRef<HTMLDivElement>(null);
+  const yearRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    decRow.current?.querySelector<HTMLElement>('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    yearRow.current?.querySelector<HTMLElement>('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [y, decade]);
+  const pickDec = (d: number) => {
+    const a = Math.max(start, d), b = Math.min(end, d + 9);
+    setY(todayY >= a && todayY <= b ? todayY : a);
+  };
+  const cur = years.find((x) => x.year === y);
   const all: CatKey[] = ['總運', '工作', '財運', '愛情', '健康', '人際', '出行', '父母', '子女'];
   const r = useMemo(() => fortune(c, bz, 'year', { year: y, weight }, all), [c, bz, y, weight]);
   const months = useMemo(() => Array.from({ length: 12 }, (_, i) => fortune(c, bz, 'month', { year: y, lunarMonth: i + 1, weight }, all)), [c, bz, y, weight]);
   const cats = useMemo(() => r.cats.map((x) => ({ ...x, plain: withTiming(x.plain, timingFromScores(months.map((m, i) => ({ name: monthNames(i + 1), score: m.cats.find((c) => c.key === x.key)?.score ?? m.cats[0].score })))) })), [r, months]);
   return <div class="fpanel">
-    <div class="msel">{[y0 - 2, y0 - 1, y0, y0 + 1, y0 + 2].map((x) => <button key={x} class={x === y ? 'on' : ''} onClick={() => setY(x)}><b>{x}</b></button>)}</div>
+    <div class="ysel">
+      <div class="ysel-nav">
+        <IconBtn label="上一年" disabled={y <= start} onClick={() => setY(clampY(y - 1))}><IconChevronLeft /></IconBtn>
+        <span class="ysel-now">{y}年{cur ? `　${cur.gz}・${cur.age}歲` : ''}</span>
+        <IconBtn label="下一年" disabled={y >= end} onClick={() => setY(clampY(y + 1))}><IconChevronRight /></IconBtn>
+        {y !== clampY(todayY) && <button class="today" onClick={() => setY(clampY(todayY))}>今年</button>}
+      </div>
+      <div class="carousel ysel-dec" ref={decRow} role="listbox" aria-label="年代">
+        {decs.map((d) => {
+          const a = Math.max(start, d), b = Math.min(end, d + 9);
+          return <button key={d} class={d === decade ? 'on' : ''} onClick={() => pickDec(d)} aria-pressed={d === decade}><b>{a}–{b}</b></button>;
+        })}
+      </div>
+      <div class="msel ysel-years" ref={yearRow} role="listbox" aria-label="年份">
+        {years.map((x) => <button key={x.year} class={x.year === y ? 'on' : ''} onClick={() => setY(x.year)} aria-pressed={x.year === y}><b>{x.year}</b><small>{x.gz}・{x.age}歲</small></button>)}
+      </div>
+    </div>
     <div class="fhead"><h3>{y}年（農曆 {r.range}）</h3><span>{r.zwLabel}　{r.bzLabel}</span></div>
     <div class="donuts nine">{cats.map((x) => <div class="donut-wrap" key={x.key}><Donut value={x.score} label={x.key} sub={x.rating} size={68} /><span class="donut-split">紫微 {x.ziwei.score}・八字 {x.bazi.score}</span></div>)}</div>
     <button class="enter" onClick={() => onEnter({ year: y })}>進入流年盤 <IconChevronRight size={16} /></button>

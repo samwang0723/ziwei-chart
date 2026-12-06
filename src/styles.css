@@ -157,6 +157,15 @@ button.enter{display:block;width:100%;margin:8px 0;background:linear-gradient(90
 .chev{display:inline-flex;align-items:center;gap:2px;color:var(--mute)}
 .back,.ractions button,.enter{display:inline-flex;align-items:center;gap:4px}
 .msel button{display:inline-flex;align-items:center;gap:2px;min-height:44px}
+.ysel{margin:2px 0 8px}
+.ysel-nav{display:flex;align-items:center;justify-content:center;gap:4px}
+.ysel-nav .icon-btn{color:var(--ink);background:#fff;border-color:var(--line)}
+.ysel-nav .icon-btn:disabled{opacity:.35}
+.ysel-now{font-weight:700;font-variant-numeric:tabular-nums;min-width:9em;text-align:center}
+.ysel-nav .today{min-height:44px;padding:0 12px}
+.ysel-dec{margin:4px 0 0}
+.ysel-years button b{font-variant-numeric:tabular-nums}
+
 .rc-go{display:flex;align-items:center;gap:2px;justify-content:flex-end}
 
 /* ===== schools ===== */

@@ -342,6 +342,15 @@ export function ziweiDecades(c: ZChart): DalimInfo[] {
   }));
 }
 
+/** 年運可選範圍：出生年至約 90 歲，並涵蓋全部大限與大運。 */
+export function lifeYearRange(c: ZChart, bz: BaZi): { start: number; end: number } {
+  const birth = bz.birthYear;
+  const dals = ziweiDecades(c);
+  const start = Math.min(birth, dals[0]?.startYear ?? birth, bz.xiaoyun[0]?.year ?? birth, bz.dayun[0]?.startYear ?? birth);
+  const end = Math.max(birth + 90, dals[dals.length - 1]?.endYear ?? birth, bz.dayun[bz.dayun.length - 1]?.endYear ?? birth);
+  return { start, end };
+}
+
 export function intersectedPeriods(c: ZChart, bz: BaZi): PeriodSeg[] {
   const segs: PeriodSeg[] = [];
   for (const dl of ziweiDecades(c)) {
