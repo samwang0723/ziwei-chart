@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ZChart, Horo, ZPalace } from '../lib/ziwei';
-import { sanfang, opposite, starLocator } from '../lib/ziwei';
+import { sanfang, starLocator } from '../lib/ziwei';
+import { innerAnchor, sanfangSegs, type Pt } from '../lib/sanfangLines';
 import { SIHUA, HUA, LUNAR_MONTH_CN, ELEMENT_CLASS, elementClass } from '../lib/consts';
 import type { BaZi } from '../lib/bazi';
 import type { LifeEvent } from '../lib/input';
@@ -25,21 +26,26 @@ function SanfangOverlay({ boardRef, focus, deps }: { boardRef: { current: HTMLDi
     const board = boardRef.current;
     if (!board) return;
     const measure = () => {
-      const br = board.getBoundingClientRect();
-      if (!br.width || !br.height) return;
+      const centerEl = board.querySelector('.center');
+      if (!(centerEl instanceof HTMLElement)) { setGeo(null); return; }
+      const cr = centerEl.getBoundingClientRect();
+      if (!cr.width || !cr.height) return;
+      const center = { left: 0, top: 0, width: cr.width, height: cr.height };
       const pts = sanfang(focus).map((i) => {
         const el = board.querySelector(`[data-pi="${i}"]`);
         if (!(el instanceof HTMLElement)) return null;
         const r = el.getBoundingClientRect();
-        return { x: r.left + r.width / 2 - br.left - board.clientLeft, y: r.top + r.height / 2 - br.top - board.clientTop };
+        return innerAnchor(center, { left: r.left - cr.left, top: r.top - cr.top, width: r.width, height: r.height });
       });
-      if (pts.some((p) => !p)) return;
-      const [self, he1, he2, opp] = pts as { x: number; y: number }[];
-      setGeo({ w: board.clientWidth, h: board.clientHeight, lines: [[self.x, self.y, opp.x, opp.y], [he1.x, he1.y, he2.x, he2.y]] });
+      if (pts.some((p) => !p)) { setGeo(null); return; }
+      const [self, he1, he2, opp] = pts as Pt[];
+      setGeo({ w: cr.width, h: cr.height, lines: sanfangSegs(self, he1, he2, opp) });
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(board);
+    const centerEl = board.querySelector('.center');
+    if (centerEl) ro.observe(centerEl);
     board.querySelectorAll('.cell').forEach((el) => ro.observe(el));
     return () => ro.disconnect();
   }, [focus, deps, boardRef]);
@@ -63,11 +69,10 @@ export function ChartView({ c, bz, horo, sel, layers, selected, onSelect, name }
   }, [horo, layers, sel, loc]);
   const flows = useMemo(() => flowStarsByPalace(horo, { decadal: layers.decadal, yearly: layers.yearly && !!sel.year, monthly: layers.monthly && !!sel.year && !!sel.month, daily: layers.monthly && !!sel.year && !!sel.month && !!sel.day }), [horo, layers, sel]);
   const focus = selected ?? c.soulIndex;
-  const sf = sanfang(focus);
   const boardRef = useRef<HTMLDivElement>(null);
   const cells = c.palaces.map((p) => {
     const [r, col] = POS[p.branch];
-    const cls = ['cell', focus === p.index ? 'sel' : '', sf.includes(p.index) && focus !== p.index ? (p.index === opposite(focus) ? 'opp' : 'sf') : '', p.isSoul ? 'ming' : ''].join(' ');
+    const cls = ['cell', focus === p.index ? 'sel' : '', p.isSoul ? 'ming' : ''].join(' ');
     const flow = flows[p.index] || [];
     const starCol = (s: any, major: boolean) => <div class={`star ${major ? 'major' : s.type === 'tough' ? 'sha' : 'minor'}`} key={s.name}>
       <span class="sn">{s.name}</span>
@@ -94,8 +99,8 @@ export function ChartView({ c, bz, horo, sel, layers, selected, onSelect, name }
   const ming = c.palaces[c.soulIndex];
   return <div class="board" ref={boardRef}>
     {cells}
-    <SanfangOverlay boardRef={boardRef} focus={focus} deps={`${!!horo}-${layers.decadal}-${layers.yearly}-${layers.monthly}-${sel.year}-${sel.month}-${sel.day}`} />
     <div class="center" style={{ gridRow: '2 / span 2', gridColumn: '2 / span 2' }}>
+      <SanfangOverlay boardRef={boardRef} focus={focus} deps={`${!!horo}-${layers.decadal}-${layers.yearly}-${layers.monthly}-${sel.year}-${sel.month}-${sel.day}`} />
       <div class="c-name">{name || '命主'}</div>
       <div class="c-line">{c.gender}・{bz.pillars[0].gan && (['甲', '丙', '戊', '庚', '壬'].includes(bz.pillars[0].gan) ? '陽' : '陰')}{c.gender}・{c.zodiac}</div>
       <div class="c-line">國曆 {c.solarDate} {String(bz.solar.h).padStart(2, '0')}:{String(bz.solar.mi).padStart(2, '0')}</div>
