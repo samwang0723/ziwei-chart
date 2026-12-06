@@ -111,7 +111,7 @@ export function decadeReport(c: ZChart, b: BaZi, decadeIndex: number, life?: Lif
   const peak = fr.bestYear && fr.worstYear && fr.bestYear.year !== fr.worstYear.year
     ? `這十年裡較旺的是 ${fr.bestYear.year} 年（總運 ${fr.bestYear.score}），較弱的是 ${fr.worstYear.year} 年（總運 ${fr.worstYear.score}）。`
     : '';
-  secs.push({ title: `紫微大限概要（${p.decadal[0]}–${p.decadal[1]}歲，${y0}–${y1}）`, paras: [{ tone: 'info', text: `${dominantText(fr)}這是紫微斗數的「大限」，不是八字的「大運」。大限命宮在原局${palaceLabel(p)}（${d.stem}${d.branch}）。標題分數是本段各年綜合分的平均，再依十年略為拉開，讓大限之間的高低還看得出差異。${peak}` }] });
+  secs.push({ title: `紫微大限概要（${p.decadal[0]}–${p.decadal[1]}歲，${y0}–${y1}）`, paras: [{ tone: 'info', text: `${dominantText(fr)}這是紫微斗數的「大限」，不是八字的「大運」。大限命宮在原局${palaceLabel(p)}（${d.stem}${d.branch}）。標題分數是本段各年綜合分的平均，不再另外拉伸。${peak}` }] });
   for (const x of fr.cats) secs.push({ title: `${x.key}：${x.rating}（${x.score}，紫微 ${x.ziwei.score}・八字 ${x.bazi.score}）`, plain: x.plain, factors: x.factors, paras: [{ tone: x.score >= 55 ? 'good' : x.score < 45 ? 'bad' : 'mixed', text: `${x.summary}${x.blendNote ? ' ' + x.blendNote : ''}${x.diverge ? ' ' + x.diverge : ''}` }] });
   secs.push({ title: '大限四化', paras: SIHUA[d.stem].map((star, k) => { const i = loc[star]; const hua = HUA[k]; const dn = d.palaceNames[i]; return { label: `${star}化${hua} → 大限${dn}（原局${c.palaces[i].name}）`, tone: hua === '忌' ? 'bad' : 'good', text: `${FLY_MEANING[hua][dn] ?? ''}這十年的${hua === '忌' ? '壓力與功課' : '資源與機會'}集中在「${dn}」。` } as Para; }) });
   secs.push(...pickSections(analyzePalace(c, decadeIndex, h, { decadal: true, yearly: false }, life), ['主星解析', '格局']).map((s) => ({ ...s, title: '大限命宮・' + s.title })));
