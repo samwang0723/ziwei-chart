@@ -33,7 +33,7 @@ export interface EngineParams {
 }
 export const GENERIC_DEFAULTS: Readonly<EngineParams> = Object.freeze({
   weight: 0.5, dayunW: 0.55, bzUpperW: 0.4, zwUpperW: 0.5, xiScale: 1, jiScale: 1, tiaohouStem: 0.25,
-  huaLu: 3, huaQuan: 2, huaKe: 1.5, zwJi: 1, chongW: 1, heW: 1,
+  huaLu: 3, huaQuan: 2.4, huaKe: 1.6, zwJi: 1, chongW: 1, heW: 1,
   // 六親規則在 0c90e74 之後才加入；先驗倍率 1（力度見 src/kb/liuqin.ts 的 LQ_W）
   lqZw: 1, lqBz: 1,
 });

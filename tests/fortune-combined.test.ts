@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizeBirth } from '../src/lib/input';
 import { buildZiwei } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
-import { fortune, fortuneSpan, combineScore, scoreFromFactors, clampFactor, FACTOR_CAP, DEFAULT_WEIGHT, ziweiDecades, intersectedPeriods, finalizePair, type Factor } from '../src/lib/fortune';
+import { fortune, fortuneSpan, combineScore, scoreFromFactors, clampFactor, FACTOR_CAP, FACTOR_CAP_BY_SIDE, DEFAULT_WEIGHT, ziweiDecades, intersectedPeriods, finalizePair, type Factor } from '../src/lib/fortune';
 import { yearReport, decadeReport } from '../src/lib/reports';
 import { buildTrends } from '../src/lib/trend';
 
@@ -53,15 +53,18 @@ describe('綜合評分', () => {
     const r = fortune(zw, bz, 'decade', { decadeIndex: zw.palaces.find((p) => p.decadal[0] === 52)!.index }, ['總運', '工作', '財運', '愛情', '健康']);
     const all: Factor[] = r.cats.flatMap((c) => c.factors);
     expect(all.length).toBeGreaterThan(0);
-    for (const f of all) expect(Math.abs(f.value), f.label).toBeLessThanOrEqual(FACTOR_CAP + 1e-9);
+    for (const f of all) expect(Math.abs(f.value), f.label).toBeLessThanOrEqual((f.side === '八字' ? FACTOR_CAP_BY_SIDE.bazi : FACTOR_CAP_BY_SIDE.ziwei) + 1e-9);
   });
   it('clampFactor 只裁切超過 ±3.5 的因子，化忌原值可完整入列', () => {
     expect(clampFactor({ label: 'x', value: -3.5, why: '' }).value).toBe(-3.5);
     expect(clampFactor({ label: 'x', value: -4, why: '' }).value).toBe(-FACTOR_CAP);
     expect(clampFactor({ label: 'x', value: 5, why: '' }).value).toBe(FACTOR_CAP);
-    const s = scoreFromFactors([{ label: '化忌', value: -3.5, why: '' }]);
-    expect(s.neg).toBeCloseTo(3.5, 5);
-    expect(s.score).toBeGreaterThan(15);
+    // 紫微上限 40 點、八字 6：化忌 −20 點可完整入列
+    expect(clampFactor({ label: 'x', value: -20, why: '' }, FACTOR_CAP_BY_SIDE.ziwei).value).toBe(-20);
+    expect(clampFactor({ label: 'x', value: -50, why: '' }, FACTOR_CAP_BY_SIDE.ziwei).value).toBe(-40);
+    const s = scoreFromFactors([{ label: '化忌', value: -20, why: '' }]);
+    expect(s.neg).toBeCloseTo(4, 5);
+    expect(s.score).toBeGreaterThan(5);
   });
   it('相差逾 20 分時有白話說明，否則沒有', () => {
     const far = fortune(zw, bz, 'year', { year: 2026, weight: 0.5 }, ['總運', '工作', '財運', '愛情', '健康']);

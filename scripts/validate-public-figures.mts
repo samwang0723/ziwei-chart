@@ -18,14 +18,15 @@ const AC = JSON.parse(readFileSync('docs/validation-runs/after-calibrated.json',
 const C = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-liuqin.json', 'utf8'));
 const AL = JSON.parse(readFileSync('docs/validation-runs/after-liuqin.json', 'utf8'));
 const GC = CC.pooled as Record<string, any>;
-/** 規則評分版（三合派紫微＋子平八字，固定換算、不擬合）＝目前預設 */
-const R = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-rules.json', 'utf8'));
-const AR = JSON.parse(readFileSync('docs/validation-runs/after-rules.json', 'utf8'));
+/** 雙模型整合版（三合派紫微＋子平八字，各自標準化後整合、不擬合）＝目前預設；上一版是 9ac7f89 的規則評分版（*-rules.json） */
+const R = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-ensemble.json', 'utf8'));
+const AR = JSON.parse(readFileSync('docs/validation-runs/after-ensemble.json', 'utf8'));
+const ARP = JSON.parse(readFileSync('docs/validation-runs/after-rules.json', 'utf8'));
 const GR = R.pooled as Record<string, any>;
 /** 私人參考命盤 14 件事在規則評分版的命中數（事件本身不入庫；改完後才對照，沒有回頭調參數） */
 const REF_RULES = { n: 14, hits: 10, hitsBefore: 10 };
 /** 上一個上線版本（評分審核版，5566c0f）的華人測試組結果 */
-const GA = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-audit.json', 'utf8')).pooled as Record<string, any>;
+const GA = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-rules.json', 'utf8')).pooled as Record<string, any>;
 import { GENERIC_DEFAULTS, CALIBRATED } from '../src/lib/engineParams';
 /** 參考命盤擬合的彙總數字（事件本身不入庫），見 src/lib/engineParams.ts */
 const REF = { n: 14, lambda: 0.3, lambdas: [[0, 9, 9], [0.003, 9, 9], [0.01, 10, 9], [0.03, 10, 10], [0.1, 11, 11], [0.3, 11, 11]] as [number, number, number][],
@@ -52,18 +53,18 @@ const all = G['全部'];
 const L: string[] = [];
 const P = (s = '') => L.push(s);
 const row = (g: string) => { const x = G[g]; return `| ${g} | ${x.people.length}（${x.people.join('、')}） | ${x.bazi.n} | ${pct(x.bazi.hit)} / ${pct(x.bazi.perm)} / ${p3(x.bazi.pFisher)} | ${pct(x.comb.hit)} / ${pct(x.comb.perm)} / ${p3(x.comb.pFisher)} | ${x.rank.meanRank.toFixed(1)}（前三 ${x.rank.top3}/${x.people.length}）/ ${p2(x.rank.p)} |`; };
-P('# 算法驗證：公眾人物大事件（第六版：規則評分版——三合派紫微＋子平八字，固定換算、不擬合）');
+P('# 算法驗證：公眾人物大事件（第七版：雙模型整合版——三合派紫微＋子平八字，各自標準化後依域權重整合、不擬合）');
 P();
-P(`> 由 \`scripts/validate-public-figures.mts\` 從 \`docs/validation-runs/\` 產生。打亂次數 ${C.nPerm}，亂數種子固定。華人測試組資料先凍結提交（commit ${C.frozenDataCommit}）。**本版（規則評分版）取消了依參考命盤的校正與依分布的拉伸**，所有分值都是事先寫定的古法規則（見 \`docs/scoring-rules.md\`），紫微、八字各半。「規則評分版」一節是目前預設的結果；其後各節保留上一版（校正＋六親規則）的歷史數字供對照，「校正前」欄是 0c90e74 的原始參數。前幾版報告見 git 歷史（42480fc、fbe0c99、0c90e74、0780912）。`);
+P(`> 由 \`scripts/validate-public-figures.mts\` 從 \`docs/validation-runs/\` 產生。打亂次數 ${C.nPerm}，亂數種子固定。華人測試組資料先凍結提交（commit ${C.frozenDataCommit}）。**本版（雙模型整合版）的規則層改為紫微點數制與八字五行能量，兩套各自用「合成命盤」的 μ、σ 標準化後依域權重整合，沒有依參考命盤或任何事件擬合**（見 \`docs/scoring-rules.md\`）。「雙模型整合版」一節是目前預設的結果，比較欄的「上一版」是 9ac7f89 的規則評分版；其後各節保留更早版本（校正＋六親規則）的歷史數字供對照，「校正前」欄是 0c90e74 的原始參數。前幾版報告見 git 歷史（42480fc、fbe0c99、0c90e74、0780912）。`);
 P();
-P('## 規則評分版（目前預設）');
+P('## 雙模型整合版（目前預設）');
 P();
-P('依作者要求「依照正確最常用紫微跟八字的解讀來打分」「紫微用三合，八字用子平」：移除事件擬合的權重與分層級百分位校正，改成固定規則與固定換算（分數＝50＋45·吉凶比·力度）。不用飛星派的自化、宮干飛化、來因宮、忌轉忌；八字加入沖月令、伏吟、天剋地沖、三合三會成局、歲運並臨與《子平真詮》格局成敗。');
+P('依作者要求，紫微規則層改為點數制（四化 +15／+12／+8／−20，底盤＝本宮＋對宮＋三合，廟旺、六吉六煞、夾宮、空宮借星、火貪格等），八字規則層改為五行能量（柱位權重×藏干比例×得令係數，喜用×1.0、忌神×1.3，加刑沖會合與從格）；兩套各自 tanh 標準化、依域權重整合，顯示分＝50＋S_final／2。不用飛星派的自化、宮干飛化、來因宮、忌轉忌。');
 P();
-P('| 分組 | 事件 | 綜合分命中（評分審核版→規則版） | 打亂基準 | p（Fisher） | 八字命中／基準 | 真實時辰平均名次 |');
+P('| 分組 | 事件 | 綜合分命中（上一版 9ac7f89→整合版） | 打亂基準 | p（Fisher） | 八字命中／基準 | 真實時辰平均名次 |');
 P('|---|---|---|---|---|---|---|');
 for (const g of ['全部', '不含海外出生華裔', '1940 後出生', '晚清民初（1920 前）', '時辰品質高']) { const a = GA[g], b = GR[g]; P(`| ${g} | ${b.comb.n} | ${pct(a.comb.hit)}→${pct(b.comb.hit)} | ${pct(a.comb.perm)}→${pct(b.comb.perm)} | ${p3(b.comb.pFisher)} | ${pct(b.bazi.hit)}／${pct(b.bazi.perm)} | ${a.rank.meanRank.toFixed(1)}→${b.rank.meanRank.toFixed(1)} |`); }
-{ const n = (X: any) => X.original.reduce((s: number, o: any) => s + Math.round(o.atHourHit * o.n), 0); const N = AR.original.reduce((s: number, o: any) => s + o.n, 0); P(`| 原 3 人（預設時辰） | ${N} | ${pct(n(AL) / N)}→${pct(n(AR) / N)} | — | — | — | — |`); }
+{ const n = (X: any) => X.original.reduce((s: number, o: any) => s + Math.round(o.atHourHit * o.n), 0); const N = AR.original.reduce((s: number, o: any) => s + o.n, 0); P(`| 原 3 人（預設時辰） | ${N} | ${pct(n(ARP) / N)}→${pct(n(AR) / N)} | — | — | — | — |`); }
 P();
 P('## 為什麼改成華人測試組');
 P();
@@ -73,7 +74,7 @@ P('**現代華人的出生時辰很難找到可靠來源。** 掃過 Astro-Datab
 P();
 P('## 結論');
 P();
-P(`- **規則評分版仍是隨機水準。** 華人測試組 ${GR['全部'].comb.n} 件事，綜合分命中 ${pct(GA['全部'].comb.hit)}（上一版）→ ${pct(GR['全部'].comb.hit)}，但打亂日期的基準也從 ${pct(GA['全部'].comb.perm)} 升到 ${pct(GR['全部'].comb.perm)}（p＝${p3(GR['全部'].comb.pFisher)}）；八字命中 ${pct(GR['全部'].bazi.hit)}，基準 ${pct(GR['全部'].bazi.perm)}。命中率上升主要來自分數整體偏高（三合派祿權科三吉對一忌），好事較容易過 50，不是辨識力變好。私人參考命盤 ${REF_RULES.n} 件事命中 ${REF_RULES.hits}（上一版 ${REF_RULES.hitsBefore}），只作事後對照。`);
+P(`- **雙模型整合版仍是隨機水準。** 華人測試組 ${GR['全部'].comb.n} 件事，綜合分命中 ${pct(GA['全部'].comb.hit)}（上一版）→ ${pct(GR['全部'].comb.hit)}，打亂日期的基準 ${pct(GA['全部'].comb.perm)}→${pct(GR['全部'].comb.perm)}（p＝${p3(GR['全部'].comb.pFisher)}）；八字命中 ${pct(GR['全部'].bazi.hit)}，基準 ${pct(GR['全部'].bazi.perm)}。命中率下降是因為上一版的分數整體偏高（吉多於凶），好事容易過 50、而事件裡好事本來就比較多；現在分數以一般命盤為中心，好壞各半，命中率與基準都回到約五成，沒有證據顯示辨識力變好。私人參考命盤 ${REF_RULES.n} 件事命中 ${REF_RULES.hits}（上一版 ${REF_RULES.hitsBefore}），只作事後對照、沒有回頭調參數。`);
 P(`- **參考命盤的校正沒有推廣到別人。** 用參考命盤校正後只有「紫微占比 50%→55%」存活。套到華人測試組（沒參與校正）：綜合分命中 ${pct(G0['全部'].comb.hit)}→${pct(GC['全部'].comb.hit)}，但打亂基準也是 ${pct(G0['全部'].comb.perm)}→${pct(GC['全部'].comb.perm)}，仍低於基準（p＝${p3(GC['全部'].comb.pFisher)}）；真實時辰平均名次 ${G0['全部'].rank.meanRank.toFixed(1)}→${GC['全部'].rank.meanRank.toFixed(1)}。詳見「全域參數校正」。`);
 P(`- **六親規則讓家庭類壞事比較會被抓到，但整體仍未超過基準。** 依《紫微斗數全書》《子平真詮》《淵海子平》《神峰通考》加上父母、子女、兄弟、夫妻宮與六親星受沖剋的扣分，並把家庭事件改算新的「家庭」類別。測試組 ${famN} 件家庭事件命中 ${famBefore}→${famAfter}；全部 ${all.comb.n} 件綜合分 ${pct(GC['全部'].comb.hit)}→${pct(all.comb.hit)}，打亂基準 ${pct(GC['全部'].comb.perm)}→${pct(all.comb.perm)}（p＝${p3(GC['全部'].comb.pFisher)}→${p3(all.comb.pFisher)}），仍不顯著。詳見「六親規則（家庭）」。`);
 P(`- **仍是隨機水準，沒有一項贏過打亂日期的基準。** 11 人 ${all.bazi.n} 件事：八字命中 ${pct(all.bazi.hit)}，打亂基準 ${pct(all.bazi.perm)}（p＝${p3(all.bazi.pFisher)}）；用真實時辰算的綜合分命中 ${pct(all.comb.hit)}，基準 ${pct(all.comb.perm)}（p＝${p3(all.comb.pFisher)}）。實際命中率甚至略低於基準，但差距小，在這個樣本量下不能說反向有效。`);

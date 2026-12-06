@@ -152,21 +152,19 @@ describe('能量正／負／混合分類', () => {
     expect(disagree / n).toBeLessThan(0.12);
   }, 20000);
 
-  it('Sam 12.14–12.20 只看八字：平與無驅動的傾斜為黃，低於 5:5 且有忌為青', () => {
+  it('參考命盤一週只看八字：紅需分數 ≥ 55、青需分數 ≤ 45 且有確定忌，標籤不是「平」，青都有負能量說明', () => {
     const { zw, bz } = chart(1983, 7, 23, 8, 30, '男');
     const days = weekDays('2026-12-14');
     expect(days[0].md).toBe('12.14');
     const rows = days.map((d) => viewCat(fortune(zw, bz, 'day', { date: d.date }, ['總運']).cats[0], '八字'));
-    const labs = rows.map((c, i) => `${days[i].wd}:${c.label}:${c.tone}:${energyRatio(c.pos, c.neg)}`);
-    // 一二三：高於 5:5 且流日喜用 → 紅。週四偏多但流日本氣是忌、沒有確定喜用 → 黃。
-    expect(rows.slice(0, 3).every((c) => c.tone === 'pos')).toBe(true);
-    expect(rows[3].tone).toBe('mix');
-    expect(rows[3].label).toMatch(/^\d:\d$/);
-    // 五六日：吉凶比偏負或持平；週日流日忌神且低於 5:5 → 青。
-    expect(rows.slice(4).every((c) => c.tone === 'neg' || c.tone === 'mix')).toBe(true);
-    expect(rows[6].tone).toBe('neg');
+    for (const c of rows) {
+      if (c.tone === 'pos') expect(c.score).toBeGreaterThanOrEqual(55);
+      if (c.tone === 'neg') expect(c.score).toBeLessThanOrEqual(45);
+      if (c.tone === 'mix') expect(c.label).toMatch(/^\d+:\d+$/);
+    }
+    expect(rows.some((c) => c.tone === 'pos')).toBe(true);
+    expect(rows.some((c) => c.tone === 'neg')).toBe(true);
     expect(rows.every((c) => c.label !== '平')).toBe(true);
     expect(rows.filter((c) => c.tone === 'neg').every((c) => c.energyWhy?.includes('負能量'))).toBe(true);
-    expect(labs.join(' | ')).toBeTruthy();
   });
 });

@@ -2,6 +2,7 @@
  * 白話分析：把與評分相同的星曜／四化／干支因子，編成「好的地方／要注意／建議」。
  * 用詞避開宿命與驚嚇，專有名詞若出現會隨句解釋。
  */
+import { factorMag as fm } from './factorMag';
 import type { Factor, CatKey } from './fortune';
 import type { ZChart, Horo } from './ziwei';
 import { opposite, starLocator } from './ziwei';
@@ -326,7 +327,7 @@ export function plainFromFactors(factors: Factor[], cat: CatKey, opts?: { timing
   const goods: string[] = [];
   const cautions: string[] = [];
   const tips: string[] = [];
-  const ranked = [...factors].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  const ranked = [...factors].sort((a, b) => fm(b) - fm(a));
   const domain = domainOf(cat, opts?.life);
   for (const f of ranked) {
     const basis = formatBasis(f);

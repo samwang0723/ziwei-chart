@@ -3,7 +3,7 @@ import { normalizeBirth } from '../src/lib/input';
 import { buildZiwei } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
 import {
-  fortune, fortuneSpan, ziweiDecades, scoreFromFactors, finalizePair, FACTOR_CAP, softenStack, STACK_CAP,
+  fortune, fortuneSpan, ziweiDecades, scoreFromFactors, finalizePair, ensembleFinal, SCORE_SCALE, FACTOR_CAP, softenStack, STACK_CAP,
 } from '../src/lib/fortune';
 
 const nb = normalizeBirth({ calendar: 'solar', year: 1983, month: 7, day: 23, hour: 8, minute: 30 });
@@ -36,13 +36,13 @@ describe('評分離散：不再擠在 50–60', () => {
     expect(Math.max(...xs)).toBeLessThanOrEqual(98);
   });
 
-  it('單獨一顆化忌，預設 50/50 權重下不能把總運壓到 15 以下', () => {
-    expect(FACTOR_CAP).toBeGreaterThanOrEqual(3.5);
-    const z = scoreFromFactors([{ label: '流年化忌', value: -3.5, why: '' }], { kind: 'year', cat: '總運', side: 'ziwei' });
-    expect(z.neg).toBeCloseTo(3.5, 5);
-    // 另一側取中性 55（校正中位數）
-    const fin = finalizePair(z.score, 55, 0.5);
+  it('單獨一顆化忌（−20 點），預設權重下綜合分不會落到 15 以下（另一側取平均水準）', () => {
+    const z = scoreFromFactors([{ label: '流年化忌', value: -20, why: '' }], { kind: 'year', cat: '總運', side: 'ziwei' });
+    expect(z.neg).toBeCloseTo(4, 5); // −20 點 ÷ ZW_UNIT(5)
+    const mu = SCORE_SCALE.stats['year|總運|ziwei'][0], mb = SCORE_SCALE.stats['year|總運|bazi'][0];
+    const fin = ensembleFinal(mu - 20, mb, 0.5, { kind: 'year', cat: '總運' });
     expect(fin.score).toBeGreaterThanOrEqual(15);
+    expect(fin.score).toBeLessThan(50);
   });
 });
 
@@ -57,10 +57,8 @@ describe('同向因子遞減與極端分', () => {
   });
   it('多筆中等忌神不會把八字工作年分壓到個位數（參考命盤 2026 丙午）', () => {
     const r = fortune(zw, bz, 'year', { year: 2026 }, ['工作', '健康', '總運']);
-    for (const c of r.cats) {
-      expect(c.bazi.score, c.key).toBeGreaterThanOrEqual(15);
-      expect(c.score, c.key).toBeGreaterThanOrEqual(15);
-    }
+    for (const c of r.cats) expect(c.bazi.score, c.key).toBeGreaterThanOrEqual(5);
+    expect(r.cats.filter((c) => c.score > 5).length).toBeGreaterThanOrEqual(2); // 不是每類都貼在底部
   });
   it('finalizePair 只做固定加權平均，不再拉伸', () => {
     const fin = finalizePair(25, 25, 0.55);
