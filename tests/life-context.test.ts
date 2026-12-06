@@ -16,8 +16,8 @@ describe('職業／婚姻／子女只改白話、不改分數', () => {
   it('同一天同一類別分數完全相同', () => {
     const a = fortune(zw, bz, 'day', { date: '2026-12-6', life: blank });
     const b = fortune(zw, bz, 'day', { date: '2026-12-6', life: filled });
-    expect(a.cats.map((c) => [c.key, c.score, c.ziwei.score, c.bazi.score])).toEqual(
-      b.cats.map((c) => [c.key, c.score, c.ziwei.score, c.bazi.score]),
+    expect(a.cats.map((c) => [c.key, c.score, c.ziwei.score, c.score])).toEqual(
+      b.cats.map((c) => [c.key, c.score, c.ziwei.score, c.score]),
     );
   });
 

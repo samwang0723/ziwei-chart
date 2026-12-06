@@ -3,12 +3,8 @@ import type { LifeContext } from '../lib/life';
 import type { BaZi, MingGongMethod } from '../lib/bazi';
 import { tenGod, tenGodOfBranch, liunianList, jieqiMonths, liuriList, mingGongOf, xunkongOf, xingyunOf, zizuoOf, HIDDEN, formatYongshenGrades } from '../lib/bazi';
 import { STEM_ELEMENT, BRANCH_ELEMENT, ELEMENT_CLASS, elementClass } from '../lib/consts';
-import { analyzeBazi } from '../lib/analysis/bazi';
-import { analyzeBaziSchools } from '../lib/schools/bazi';
-import { natalCols, extraCols, ganZhiNotes } from '../lib/fine';
+import { natalCols, extraCols } from '../lib/fine';
 import { loadMingGongMethod, saveMingGongMethod } from './store';
-import { SchoolView } from './SchoolView';
-import { Sections } from './common';
 import { IconChevronDown, IconChevronUp } from './icons';
 import { ChengguCard } from './ChengguView';
 import { centerSelectedRows } from './scrollRow';
@@ -66,7 +62,6 @@ function SimpleBazi({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; 
   const months = useMemo(() => jieqiMonths(yr), [yr]);
   const [mi, setMi] = useState<number | null>(null);
   const yGz = years.find((y) => y.year === yr)?.gz ?? liunianList(yr, 1, bz.birthYear)[0].gz;
-  const sections = useMemo(() => analyzeBazi(bz, { dayunGz: dy.gz, yearGz: yGz, monthGz: mi != null ? months[mi]?.gz : undefined }, life), [bz, dy, yGz, mi, months]);
   const sYun = useRef<HTMLDivElement>(null);
   const sYear = useRef<HTMLDivElement>(null);
   const sMonth = useRef<HTMLDivElement>(null);
@@ -112,8 +107,6 @@ function SimpleBazi({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; 
       <h4>流月（{yr}，節氣月）</h4>
       <div class="gz-row" ref={sMonth}>{months.map((m, i) => <button key={i} class={i === mi ? 'on' : ''} onClick={() => setMi(mi === i ? null : i)}><GZ gz={m.gz} label={m.jie} sub={m.dateLabel} /></button>)}</div>
     </div>
-    <SchoolView bundle={analyzeBaziSchools(bz, { dayunGz: dy.gz, yearGz: yGz, monthGz: mi != null ? months[mi]?.gz : undefined }, life)} />
-    <details class="more-old"><summary>經典條目（總論）</summary><Sections sections={sections} /></details>
   </>;
 }
 
@@ -200,8 +193,6 @@ function FineChart({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; m
     }),
   ], [bz, method, yunGz, yunLabel, yunSel, yGz, yInfo, m, showDay, dInfo, tai]);
 
-  const notes = useMemo(() => ganZhiNotes(bz, cols.filter((c) => c.highlight).map((c) => ({ label: c.label, gan: c.gan, zhi: c.zhi }))), [bz, cols]);
-  const bundle = useMemo(() => analyzeBaziSchools(bz, { dayunGz: yunKey === 'x' ? undefined : yunGz, yearGz: yGz, monthGz: m?.gz, dayGz: showDay && dInfo ? dInfo.gz : undefined }, life), [bz, yunKey, yunGz, yGz, m, showDay, dInfo, life]);
   const age = ty - bz.birthYear + 1;
   const mg = mingGongOf(bz, method);
   const xiao = bz.xiaoyun[0];
@@ -285,13 +276,6 @@ function FineChart({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; m
       </YunRow>}
     </div>
 
-    <div class="card notes">
-      <h4>干支留意</h4>
-      <div class="note-block"><b>歲運天干</b>　{notes.gan.join('、') || '本期天干與原局無明顯合化、相克或相沖。'}</div>
-      <div class="note-block"><b>地支</b>　{notes.zhi.join('、') || '本期地支與原局無明顯六合、三合、半合、三會、沖、刑、害、破或自刑。'}</div>
-    </div>
-
-    <SchoolView bundle={bundle} />
   </>;
 }
 

@@ -40,18 +40,6 @@ describe('運勢白話依命盤寫出具體依據', () => {
     expect(a.plain!.good + a.plain!.caution + a.plain!.advice).toMatch(/日[陀魁]|流月|流日|底盤|見財星|見食傷|見比劫/);
   });
 
-  it('兩邊差比較大會寫出各邊最主要的因子', () => {
-    // 取 2026 年 12 月裡兩邊分差最大的一天
-    const days = Array.from({ length: 31 }, (_, i) => fortune(sam.zw, sam.bz, 'day', { date: `2026-12-${i + 1}` }, ['財運']).cats[0]);
-    const a = days.reduce((m, x) => (Math.abs(x.ziwei.score - x.bazi.score) > Math.abs(m.ziwei.score - m.bazi.score) ? x : m));
-    expect(Math.abs(a.ziwei.score - a.bazi.score), '十二月至少有一天兩邊分差超過 20').toBeGreaterThan(20);
-    expect(a.diverge).toMatch(/兩邊差比較大/);
-    expect(a.diverge).toMatch(/主要是「/);
-    const topZ = a.factors.filter((f) => f.side === '紫微')[0];
-    const topB = a.factors.filter((f) => f.side === '八字')[0];
-    if (topZ) expect(a.diverge).toContain(topZ.label);
-    if (topB) expect(a.diverge).toContain(topB.label);
-  });
 
   it('年運工作若有化忌，白話會點出星曜、層級與宮位', () => {
     const r = fortune(sam.zw, sam.bz, 'year', { year: 2032 }, ['工作']).cats[0];

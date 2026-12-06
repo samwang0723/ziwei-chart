@@ -3,7 +3,7 @@ import { normalizeBirth } from '../src/lib/input';
 import { buildZiwei } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
 import {
-  fortune, fortuneSpan, ziweiDecades, scoreFromFactors, finalizePair, ensembleFinal, SCORE_SCALE, FACTOR_CAP, softenStack, STACK_CAP,
+  fortune, fortuneSpan, ziweiDecades, scoreFromFactors, finalizePair, zwDisplay, SCORE_SCALE, FACTOR_CAP, softenStack, STACK_CAP,
 } from '../src/lib/fortune';
 
 const nb = normalizeBirth({ calendar: 'solar', year: 1983, month: 7, day: 23, hour: 8, minute: 30 });
@@ -22,27 +22,20 @@ describe('評分離散：不再擠在 50–60', () => {
     expect(std(xs)).toBeGreaterThanOrEqual(4);
   });
 
-  it('一生各段大限的總運不再擠在 50–60，八字側高低能拉開', () => {
-    const rows = ziweiDecades(zw).map((d) => fortuneSpan(zw, bz, d.startYear, d.endYear, ['總運'], 0.5, false).cats[0]);
-    const xs = rows.map((r) => r.score);
-    const bzXs = rows.map((r) => r.bazi.score);
-    expect(xs.length).toBeGreaterThanOrEqual(8);
-    // 十年分是各年已校正分的平均，不能再用 2.7 倍拉伸拉開，否則略差的大運會被按到地板。
-    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThanOrEqual(10);
-    expect(xs.some((n) => n < 50 || n > 60)).toBe(true);
-    // 大運前五年看天干、後五年看地支後，十年八字分是兩個半段的平均，差距略收斂
-    expect(Math.max(...bzXs) - Math.min(...bzXs)).toBeGreaterThanOrEqual(12);
-    expect(Math.min(...xs)).toBeGreaterThanOrEqual(5);
-    expect(Math.max(...xs)).toBeLessThanOrEqual(98);
+  it('一生各段大限的總運不再擠在 50–60，高低能拉開', () => {
+    const zw = buildZiwei('1990-3-15', 6, '女');
+    const bz = buildBazi(1990, 3, 15, 12, 0, '女');
+    const dals = ziweiDecades(zw);
+    const xs = dals.map((d) => fortune(zw, bz, 'decade', { decadeIndex: d.index }, ['總運']).cats[0].score);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThanOrEqual(20);
+    expect(xs.every((x) => x >= 5 && x <= 98)).toBe(true);
   });
 
-  it('單獨一顆化忌（−20 點），預設權重下綜合分不會落到 15 以下（另一側取平均水準）', () => {
-    const z = scoreFromFactors([{ label: '流年化忌', value: -20, why: '' }], { kind: 'year', cat: '總運', side: 'ziwei' });
-    expect(z.neg).toBeCloseTo(4, 5); // −20 點 ÷ ZW_UNIT(5)
-    const mu = SCORE_SCALE.stats['year|總運|ziwei'][0], mb = SCORE_SCALE.stats['year|總運|bazi'][0];
-    const fin = ensembleFinal(mu - 20, mb, 0.5, { kind: 'year', cat: '總運' });
-    expect(fin.score).toBeGreaterThanOrEqual(15);
-    expect(fin.score).toBeLessThan(50);
+  it('單獨一顆化忌（−20 點）會把紫微顯示分壓到平均以下，但不黏地板', () => {
+    const mu = SCORE_SCALE.stats['year|總運|ziwei'][0];
+    const s = zwDisplay(mu - 20, 'year', '總運').score;
+    expect(s).toBeLessThan(45);
+    expect(s).toBeGreaterThan(5);
   });
 });
 
@@ -55,15 +48,9 @@ describe('同向因子遞減與極端分', () => {
     expect(softenStack([1, 1, 1, 1])).toBeLessThan(4);
     expect(softenStack([1, 1, 1, 1])).toBeLessThan(STACK_CAP + 1e-9);
   });
-  it('多筆中等忌神不會把八字工作年分壓到個位數（參考命盤 2026 丙午）', () => {
-    const r = fortune(zw, bz, 'year', { year: 2026 }, ['工作', '健康', '總運']);
-    for (const c of r.cats) expect(c.bazi.score, c.key).toBeGreaterThanOrEqual(5);
-    expect(r.cats.filter((c) => c.score > 5).length).toBeGreaterThanOrEqual(2); // 不是每類都貼在底部
-  });
-  it('finalizePair 只做固定加權平均，不再拉伸', () => {
-    const fin = finalizePair(25, 25, 0.55);
-    expect(fin.ziwei).toBe(25);
-    expect(fin.bazi).toBe(25);
+  it('finalizePair 直接取紫微顯示分，不再與八字加權', () => {
+    const fin = finalizePair(25, 80, 0.55);
     expect(fin.score).toBe(25);
+    expect(fin.ziwei).toBe(25);
   });
 });

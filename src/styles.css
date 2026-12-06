@@ -110,7 +110,7 @@ main{padding:8px}@media(min-width:900px){main{padding:12px 28px}}.loading{paddin
 @media(min-width:700px){.bars.clean{max-width:640px;margin:0 auto;gap:12px 20px}.bwrap{width:28px;height:128px}.blabel{font-size:13px}}
 .bfill.t-pos{background:linear-gradient(#f47b62,var(--pos))}.bfill.t-neg{background:linear-gradient(#5cc0b5,var(--neg))}.bfill.t-mix{background:linear-gradient(#f5c84b,var(--mix))}
 .blabel{font-size:12px;padding:0;margin-bottom:6px;white-space:nowrap;color:#3a2a22;background:none;border-radius:0}
-.blegend{display:flex;gap:12px;justify-content:center;font-size:11px;color:var(--mute);background:none;padding:0}.blegend.above{justify-content:flex-end;margin:0 0 6px;align-items:center}.mode-cap{font-size:12px;color:var(--acc);font-weight:700;margin-right:auto}
+.blegend{display:flex;gap:12px;justify-content:center;font-size:11px;color:var(--mute);background:none;padding:0}.blegend.above{justify-content:flex-end;margin:0 0 6px;align-items:center}
 .blegend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:-1px}
 .blegend i.t-pos{background:var(--pos)}.blegend i.t-neg{background:var(--neg)}.blegend i.t-mix{background:var(--mix)}
 .menc{margin:8px 0 2px}.menc svg{width:100%;display:block;touch-action:manipulation}
@@ -331,13 +331,6 @@ header.top .icon-btn:hover,header.top .icon-btn:focus-visible{background:rgba(25
 .ev-legend{font-size:11px;color:var(--mute);display:inline-flex;align-items:center}
 .ev-note{margin:6px 0 2px;padding:6px 8px;border-radius:8px;background:#fff1f2;color:#7f1d1d;font-size:13px;line-height:1.6}
 
-.wbar{background:#fbf3e7;border-radius:8px;padding:8px 10px;margin:6px 0 8px;font-size:13px}
-.wbar-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0}
-.wbar-l{color:var(--mute);font-size:12px;flex:none}
-.wbar-t{font-size:12px;color:var(--ink)}
-.wbar-range{flex:1;min-width:120px;accent-color:var(--acc)}
-.wbar-reset,.wbar-row button{font-size:12px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:#fff}
-.wbar-row button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .cc-scores{display:flex;flex-direction:column;align-items:flex-start;line-height:1.3}
 .cc-split,.donut-split{font-size:11px;color:var(--mute)}.donut-split{font-size:10.5px;white-space:nowrap;text-align:center}
 .donut-wrap{display:flex;flex-direction:column;align-items:center;gap:2px}

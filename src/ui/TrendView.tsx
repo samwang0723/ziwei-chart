@@ -95,7 +95,7 @@ export function TrendCard({ t, idx, life }: { t: CatTrend; idx: number; life?: L
       <div class="dont"><h6>不適合做</h6><p>{t.summary.avoid}</p></div>
     </div>
     <details class="basis"><summary>命理依據</summary>
-      <p class="note">分數來自「運勢」頁同一套規則：每個農曆月以流月天干四化落入相關宮位、流曜、流月與流年干支和你八字喜忌的互動計分，換算成 0–12 的走勢（分數 ÷ 100 × 12）。月份範圍是農曆月的公曆起訖；八字月柱以節氣為界，另列於下表。</p>
+      <p class="note">分數來自「運勢」頁同一套三合派紫微規則：每個農曆月以流月天干四化落入相關宮位、流曜計分，換算成 0–12 的走勢（分數 ÷ 100 × 12）。月份範圍是農曆月的公曆起訖；八字月柱以節氣為界，另列於下表。</p>
       <div class="trend-table-wrap"><table class="trend-table"><thead><tr><th>農曆月</th><th>公曆範圍</th><th>八字月柱（節氣）</th><th>分數</th></tr></thead><tbody>
         {t.points.map((p) => <tr key={p.m}><td>{p.label}</td><td>{p.range.start.m}/{p.range.start.d}–{p.range.end.m}/{p.range.end.d}</td><td>{p.jieqi}</td><td>{p.v.toFixed(1)}（{p.score}）</td></tr>)}
       </tbody></table></div>

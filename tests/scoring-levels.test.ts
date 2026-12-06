@@ -26,16 +26,13 @@ describe('固定規則換算：分布合理、不擬合', () => {
     for (const { B, zw, bz } of charts.slice(0, 5)) {
       const ds = ziweiDecades(zw).filter((d) => d.startYear <= B.y + 75).map((d) => fortuneSpan(zw, bz, d.startYear, d.endYear, ['總運'], undefined, false).cats[0]);
       const s = ds.map((c) => c.score); gaps.push(Math.max(...s) - Math.min(...s)); tones.push(...ds.map((c) => c.tone));
-      for (const c of ds) expect(Math.abs(c.score - (50 + c.ens!.S / 2))).toBeLessThanOrEqual(0.51);
     }
     expect(gaps.reduce((a, b) => a + b, 0) / gaps.length).toBeGreaterThanOrEqual(25);
     expect(tones.filter((t) => t === 'pos').length / tones.length).toBeLessThan(0.7);
   });
-  it('綜合分合成：固定加權平均，權重 0／1 就是單側', () => {
-    expect(finalizePair(55, 55, 0.55).score).toBe(55);
-    expect(finalizePair(30, 80, 0).score).toBe(80);
-    expect(finalizePair(30, 80, 1).score).toBe(30);
-    expect(finalizePair(78, 78, 0.5).score).toBe(78);
-    expect(finalizePair(80, 40, 0.5).score).toBe(60);
+  it('顯示分等於紫微側分數', () => {
+    expect(finalizePair(55).score).toBe(55);
+    expect(finalizePair(30, 80, 0).score).toBe(30);
+    expect(finalizePair(78).score).toBe(78);
   });
 });

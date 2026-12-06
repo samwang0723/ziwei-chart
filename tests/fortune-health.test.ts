@@ -27,13 +27,10 @@ describe('健康為第五評分類別', () => {
     expect(day.cats[0].blendNote).toMatch(/健康/);
   });
 
-  it('八字健康含五行藏象，用詞不診斷疾病', () => {
+  it('健康用詞不診斷疾病，並附醫療免責', () => {
     const r = fortune(zw, bz, 'year', { year: 2026 });
     const h = r.cats.find((c) => c.key === '健康')!;
-    const bazi = h.factors.filter((f) => f.side === '八字');
-    expect(bazi.some((f) => /屬[木火土金水]/.test(f.label))).toBe(true);
-    const blob = [h.plain.good, h.plain.caution, h.plain.advice, ...bazi.map((f) => `${f.why}${f.snip?.caution ?? ''}${f.snip?.tip ?? ''}`)].join('');
-    expect(blob).toMatch(/肝|心|脾胃|肺|腎|作息|飲食|眼/);
+    const blob = [h.plain.good, h.plain.caution, h.plain.advice, ...h.factors.map((f) => `${f.why}${f.snip?.caution ?? ''}${f.snip?.tip ?? ''}`)].join('');
     expect(blob).not.toMatch(/癌症|腫瘤|肝炎|腎衰竭|心臟病發作|必死|罹患/);
     expect(HEALTH_DISCLAIMER).toMatch(/不能取代醫療建議/);
     expect(blob).not.toMatch(/主管或規則唱反調|提案先對齊目標/);

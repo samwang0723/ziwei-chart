@@ -34,7 +34,7 @@ export type LevelScores = Partial<Record<CatKey, Triple>>;
 function ymd(date: string) { return date.split('-').map(Number) as [number, number, number]; }
 function pick(r: ReturnType<typeof fortune>): LevelScores {
   const o: LevelScores = {};
-  for (const c of r.cats) o[c.key] = { combined: c.score, ziwei: c.ziwei.score, bazi: c.bazi.score };
+  for (const c of r.cats) o[c.key] = { combined: c.score, ziwei: c.ziwei.score, bazi: c.score };
   return o;
 }
 

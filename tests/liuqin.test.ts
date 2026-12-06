@@ -4,7 +4,6 @@ import path from 'node:path';
 import { buildZiwei } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
 import { fortune, MAIN_CATS } from '../src/lib/fortune';
-import { liuqinBzFactors } from '../src/lib/liuqin';
 import { LQ_CITES } from '../src/kb/liuqin';
 import { normQuote, bai } from '../src/kb/translate';
 import { setEngineParams, resetEngineParams } from '../src/lib/engineParams';
@@ -32,18 +31,6 @@ describe('六親（家庭）', () => {
       expect(corpus.includes(normQuote(c.text)), `${k}: ${c.text}`).toBe(true);
       expect(bai(c.text), `${k} 白話`).toBeTruthy();
     }
-  });
-  it('流年沖月支（父母宮）會扣分並引《子平真詮》宮分', () => {
-    const mz = bz.pillars[1].zhi; const CH: Record<string, string> = { 子: '午', 午: '子', 丑: '未', 未: '丑', 寅: '申', 申: '寅', 卯: '酉', 酉: '卯', 辰: '戌', 戌: '辰', 巳: '亥', 亥: '巳' };
-    const f = liuqinBzFactors(bz, '家庭', [{ gz: `甲${CH[mz]}`, name: '流年', weight: 1 }]);
-    const hit = f.find((x) => /沖月支/.test(x.label))!;
-    expect(hit.value).toBeLessThan(0);
-    expect(hit.cites?.[0].book).toBe('子平真詮');
-  });
-  it('男命比劫年剋妻星（愛情）、女命食傷年剋夫星', () => {
-    const dm = bzM.dayMaster; // 比劫 = 與日主同五行
-    const m = liuqinBzFactors(bzM, '愛情', [{ gz: `${dm}子`, name: '流年', weight: 1 }]);
-    expect(m.some((x) => /剋財星（妻）/.test(x.label) && x.value < 0)).toBe(true);
   });
   it('倍率 0 時扣分規則關閉，正面因子保留', () => {
     setEngineParams({ lqBz: 0, lqZw: 0 });

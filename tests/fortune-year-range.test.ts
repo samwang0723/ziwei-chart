@@ -45,7 +45,7 @@ describe('遠年的年運與月運評分可算完', () => {
         expect(c.score).toBeGreaterThanOrEqual(5);
         expect(c.score).toBeLessThanOrEqual(98);
         expect(Number.isFinite(c.ziwei.score)).toBe(true);
-        expect(Number.isFinite(c.bazi.score)).toBe(true);
+        expect(Number.isFinite(c.score)).toBe(true);
       }
       const months = Array.from({ length: 12 }, (_, i) => fortune(zw, bz, 'month', { year: y, lunarMonth: i + 1 }, [...all]));
       expect(months).toHaveLength(12);

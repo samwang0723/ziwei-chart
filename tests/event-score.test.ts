@@ -10,13 +10,9 @@ const zw = buildZiwei('1983-7-23', 4, '男');
 const bz = buildBazi(1983, 7, 23, 8, 30, '男');
 
 describe('事件以實際日期打分', () => {
-  it('立春後、春節前：紫微仍是前一農曆年，八字已換新年柱', () => {
-    // 2024-02-05：立春（2/4）之後、春節（2/10）之前
+  it('春節前：紫微流年仍依農曆年（癸卯）', () => {
     const r = fortune(zw, bz, 'year', { year: 2023, anchorDate: '2024-2-5' }, ['工作']);
     expect(r.stem + r.branch).toBe('癸卯');
-    expect(r.bzLabel).toMatch(/流年 甲辰/);
-    const before = fortune(zw, bz, 'year', { year: 2023, anchorDate: '2024-2-3' }, ['工作']);
-    expect(before.bzLabel).toMatch(/流年 癸卯/);
   });
   it('依精度取層數：年 1 層、月 2 層、日 3 層', () => {
     expect(levelScores(zw, bz, '2020-7-1', 'year', ['工作'])).toHaveLength(1);

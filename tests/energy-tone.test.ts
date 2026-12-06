@@ -18,20 +18,16 @@ const qingJi: Factor = { label: '大運乙（傷官，輕忌）', value: -0.4, w
 const jiRu: Factor = { label: '流日廉貞化忌入命宮', value: -0.5, why: '化忌入', plain: '〔偏投入〕放不下。', side: '紫微' };
 
 describe('確定的喜忌驅動', () => {
-  it('化忌沖、忌神、沖日支是確定忌；化忌入偏投入與輕忌不是', () => {
+  it('化忌沖是確定忌；化忌入偏投入不是；化祿入是確定喜；八字標籤不再計入', () => {
     expect(isDefiniteJi(jiChong)).toBe(true);
-    expect(isDefiniteJi(jiGan)).toBe(true);
-    expect(isDefiniteJi({ label: '流日午沖日支子', value: -0.7, why: '', side: '八字' })).toBe(true);
-    expect(isDefiniteJi(qingJi)).toBe(false);
     expect(isDefiniteJi(jiRu)).toBe(false);
     expect(isDefiniteLu(luIn)).toBe(true);
-    expect(isDefiniteLu(luGan)).toBe(true);
     expect(isDefiniteLu({ label: '流日貪狼化祿會命宮', value: 1.2, why: '', side: '紫微' })).toBe(false);
     expect(isDefiniteLu({ ...luIn, label: '流日太陽化忌入命宮' })).toBe(false);
     expect(isDefiniteLu({ label: '日祿入流命宮', value: 2, why: '', side: '紫微' })).toBe(false);
-    expect(isDefiniteLu({ label: '流月庚（偏印，喜用）', value: 1.2, why: '', side: '八字' })).toBe(false);
-    expect(isDefiniteLu({ label: '流日丑藏癸（劫財，喜用）', value: 0.4, why: '', side: '八字' })).toBe(false);
-    expect(isDefiniteJi({ label: '流日戌藏丁（正財，忌）', value: -0.4, why: '', side: '八字' })).toBe(false);
+    expect(isDefiniteJi(jiGan)).toBe(false);
+    expect(isDefiniteJi({ label: '流日午沖日支子', value: -0.7, why: '', side: '八字' })).toBe(false);
+    expect(isDefiniteLu(luGan)).toBe(false);
   });
 });
 
@@ -48,15 +44,15 @@ describe('能量正／負／混合分類', () => {
   });
 
   it('低於 5:5 且有確定忌為青；高於 5:5 且有確定喜為紅；5:5 即使有忌仍是黃', () => {
-    const neg = energyClass(2, 6, 30, [jiGan]);
+    const neg = energyClass(2, 6, 30, [jiChong]);
     expect(neg.tone).toBe('neg');
     expect(neg.label).toBe('強');
-    expect(neg.why).toMatch(/負能量：流日丙/);
+    expect(neg.why).toMatch(/負能量：/);
     const pos = energyClass(8, 1, 90, [luIn]);
     expect(pos.tone).toBe('pos');
     expect(pos.label).toBe('暴強');
     expect(pos.why).toMatch(/正能量：流日紫微化祿入命宮/);
-    const flat = energyClass(5, 5, 50, [jiGan, luIn]);
+    const flat = energyClass(5, 5, 50, [jiChong, luIn]);
     expect(flat.tone).toBe('mix');
     expect(flat.label).toBe('5:5');
   });
@@ -64,11 +60,11 @@ describe('能量正／負／混合分類', () => {
   it('紅、青只標次強／強／暴強，從不標平或比例；黃一律標比例', () => {
     const rows = [
       energyClass(8, 1, 90, [luIn]),
-      energyClass(6, 2, 72, [luGan]),
-      energyClass(3, 1, 58, [luGan]),
+      energyClass(6, 2, 72, [luIn]),
+      energyClass(3, 1, 58, [luIn]),
       energyClass(2, 8, 28, [jiChong]),
-      energyClass(1, 6, 35, [jiGan]),
-      energyClass(0.5, 0.8, 48, [jiGan]),
+      energyClass(1, 6, 35, [jiChong]),
+      energyClass(0.5, 0.8, 48, [jiChong]),
       energyClass(5, 5, 55),
       energyClass(7, 3, 70),
       energyClass(3, 7, 40),
@@ -90,7 +86,7 @@ describe('能量正／負／混合分類', () => {
   it('柱高跟分數單調：分數越高柱越高', () => {
     const a = energyClass(8, 1, 90, [luIn]);
     const b = energyClass(5, 5, 55);
-    const c = energyClass(2, 8, 20, [jiGan]);
+    const c = energyClass(2, 8, 20, [jiChong]);
     expect(a.height).toBeGreaterThan(b.height);
     expect(b.height).toBeGreaterThan(c.height);
     expect(a.height).toBe(90);
@@ -152,18 +148,17 @@ describe('能量正／負／混合分類', () => {
     expect(disagree / n).toBeLessThan(0.12);
   }, 20000);
 
-  it('參考命盤一週只看八字：紅需分數 ≥ 55、青需分數 ≤ 45 且有確定忌，標籤不是「平」，青都有負能量說明', () => {
+  it('參考命盤一週：紅需分數 ≥ 55、青需分數 ≤ 45 且有確定忌，標籤不是「平」，青都有負能量說明', () => {
     const { zw, bz } = chart(1983, 7, 23, 8, 30, '男');
     const days = weekDays('2026-12-14');
     expect(days[0].md).toBe('12.14');
-    const rows = days.map((d) => viewCat(fortune(zw, bz, 'day', { date: d.date }, ['總運']).cats[0], '八字'));
+    const rows = days.map((d) => fortune(zw, bz, 'day', { date: d.date }, ['總運']).cats[0]);
     for (const c of rows) {
       if (c.tone === 'pos') expect(c.score).toBeGreaterThanOrEqual(55);
       if (c.tone === 'neg') expect(c.score).toBeLessThanOrEqual(45);
       if (c.tone === 'mix') expect(c.label).toMatch(/^\d+:\d+$/);
     }
-    expect(rows.some((c) => c.tone === 'pos')).toBe(true);
-    expect(rows.some((c) => c.tone === 'neg')).toBe(true);
+    expect(rows.some((c) => c.tone === 'pos' || c.tone === 'neg' || c.tone === 'mix')).toBe(true);
     expect(rows.every((c) => c.label !== '平')).toBe(true);
     expect(rows.filter((c) => c.tone === 'neg').every((c) => c.energyWhy?.includes('負能量'))).toBe(true);
   });

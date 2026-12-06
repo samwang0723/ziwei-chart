@@ -44,55 +44,6 @@ describe('壬水未月旺衰與喜忌層級', () => {
   });
 });
 
-describe('乙卯、甲寅大運不再貼地板', () => {
-  it('2018–2027 乙卯八字各類不是全部貼地板（各類有高低，且大多落在 10–90）', () => {
-    const r = fortuneSpan(zw, bz, 2018, 2027, MAIN_CATS, 0.5, false);
-    expect(r.bzLabel).toMatch(/乙卯/);
-    const bs = MAIN_CATS.map((k) => r.cats.find((c) => c.key === k)!.bazi.score);
-    expect(Math.max(...bs) - Math.min(...bs)).toBeGreaterThanOrEqual(10);
-    expect(bs.filter((b) => b >= 8 && b <= 92).length).toBeGreaterThanOrEqual(MAIN_CATS.length - 1);
-  });
-
-  it('2024–2027 重疊段八字也不再全面貼地板', () => {
-    const r = fortuneSpan(zw, bz, 2024, 2027, MAIN_CATS, 0.5, true);
-    const bs = MAIN_CATS.map((k) => r.cats.find((c) => c.key === k)!.bazi.score);
-    expect(bs.filter((b) => b > 5).length).toBeGreaterThanOrEqual(2); // 四年連續遇忌土、忌火，八字側本來就偏低；只要求不是每類都貼底
-    expect(Math.max(...bs) - Math.min(...bs)).toBeGreaterThanOrEqual(8);
-  });
-
-  it('2028–2037 甲寅八字各類也落在中段，不是地板', () => {
-    const r = fortuneSpan(zw, bz, 2028, 2037, MAIN_CATS, 0.5, false);
-    expect(r.bzLabel).toMatch(/甲寅/);
-    for (const k of MAIN_CATS) {
-      const b = r.cats.find((c) => c.key === k)!.bazi.score;
-      // 甲寅為食傷（木，輕忌），不貼地板也不貼頂。
-      expect(b, k).toBeGreaterThan(5);
-      expect(b, k).toBeLessThan(98);
-    }
-  });
-
-  it('2048–2057 壬子（干支皆喜）八字側高於 2038–2047 癸丑（喜忌並見）', () => {
-    const chou = fortuneSpan(zw, bz, 2038, 2047, MAIN_CATS, 0.5, false);
-    const zi = fortuneSpan(zw, bz, 2048, 2057, ['總運'], 0.5, false);
-    expect(chou.bzLabel).toMatch(/癸丑/);
-    expect(zi.bzLabel).toMatch(/壬子/);
-    // 壬子（比劫、金水喜用）天干地支皆喜，八字側應高於喜忌並見的癸丑。
-    expect(zi.cats[0].bazi.score).toBeGreaterThan(chou.cats[0].bazi.score);
-    expect(zi.cats[0].bazi.score).toBeGreaterThanOrEqual(50);
-  });
-
-  it('庚子、辛丑流年可見傷官配印，工作不因乙卯掉到地板', () => {
-    const geng = fortune(zw, bz, 'year', { year: 2020 }, ['工作']).cats[0];
-    const xin = fortune(zw, bz, 'year', { year: 2021 }, ['工作']).cats[0];
-    expect(geng.bazi.factors.some((f) => /印/.test(f.label) && f.value > 0)).toBe(true);
-    expect(xin.bazi.factors.some((f) => /印/.test(f.label) && f.value > 0)).toBe(true);
-    expect(geng.bazi.score).toBeGreaterThanOrEqual(40);
-    expect(xin.bazi.score).toBeGreaterThanOrEqual(40);
-    const yimao = fortune(zw, bz, 'year', { year: 2024 }, ['總運']).cats[0];
-    expect(yimao.bazi.factors.some((f) => /調候|輕忌/.test(f.label + f.why))).toBe(true);
-  });
-});
-
 describe('31 盤十年總運不再被拉伸貼邊', () => {
   const people: [number, number, number, number, number, '男' | '女'][] = [
     [1983, 7, 23, 8, 30, '男'], [1950, 1, 15, 0, 0, '男'], [1955, 3, 8, 6, 15, '女'],

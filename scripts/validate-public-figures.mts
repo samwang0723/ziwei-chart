@@ -5,6 +5,9 @@
  *       OUT=docs/validation-runs/chinese-holdout-liuqin.json npx tsx scripts/validate-chinese.mts
  * 規則評分版：OUT=docs/validation-runs/after-rules.json npx tsx scripts/validate-after.mts、
  *       OUT=docs/validation-runs/chinese-holdout-rules.json npx tsx scripts/validate-chinese.mts
+ * 雙模型整合版：OUT=docs/validation-runs/after-ensemble.json …、chinese-holdout-ensemble.json
+ * 紫微單系統版：OUT=docs/validation-runs/after-ziwei.json npx tsx scripts/validate-after.mts、
+ *       OUT=docs/validation-runs/chinese-holdout-ziwei.json npx tsx scripts/validate-chinese.mts
  * 再跑：npx tsx scripts/validate-public-figures.mts
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -18,15 +21,15 @@ const AC = JSON.parse(readFileSync('docs/validation-runs/after-calibrated.json',
 const C = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-liuqin.json', 'utf8'));
 const AL = JSON.parse(readFileSync('docs/validation-runs/after-liuqin.json', 'utf8'));
 const GC = CC.pooled as Record<string, any>;
-/** 雙模型整合版（三合派紫微＋子平八字，各自標準化後整合、不擬合）＝目前預設；上一版是 9ac7f89 的規則評分版（*-rules.json） */
-const R = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-ensemble.json', 'utf8'));
-const AR = JSON.parse(readFileSync('docs/validation-runs/after-ensemble.json', 'utf8'));
-const ARP = JSON.parse(readFileSync('docs/validation-runs/after-rules.json', 'utf8'));
+/** 目前預設：只看三合派紫微（*-ziwei.json）。上一版是 7d59654 的雙模型整合版（*-ensemble.json）。 */
+const R = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-ziwei.json', 'utf8'));
+const AR = JSON.parse(readFileSync('docs/validation-runs/after-ziwei.json', 'utf8'));
+const ARP = JSON.parse(readFileSync('docs/validation-runs/after-ensemble.json', 'utf8'));
 const GR = R.pooled as Record<string, any>;
-/** 私人參考命盤 14 件事在規則評分版的命中數（事件本身不入庫；改完後才對照，沒有回頭調參數） */
+/** 私人參考命盤 14 件事在紫微單系統版的命中數（事件本身不入庫；改完後才對照，沒有回頭調參數） */
 const REF_RULES = { n: 14, hits: 10, hitsBefore: 10 };
-/** 上一個上線版本（評分審核版，5566c0f）的華人測試組結果 */
-const GA = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-rules.json', 'utf8')).pooled as Record<string, any>;
+/** 上一個上線版本（雙模型整合版，7d59654）的華人測試組結果 */
+const GA = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-ensemble.json', 'utf8')).pooled as Record<string, any>;
 import { GENERIC_DEFAULTS, CALIBRATED } from '../src/lib/engineParams';
 /** 參考命盤擬合的彙總數字（事件本身不入庫），見 src/lib/engineParams.ts */
 const REF = { n: 14, lambda: 0.3, lambdas: [[0, 9, 9], [0.003, 9, 9], [0.01, 10, 9], [0.03, 10, 10], [0.1, 11, 11], [0.3, 11, 11]] as [number, number, number][],
@@ -53,18 +56,18 @@ const all = G['全部'];
 const L: string[] = [];
 const P = (s = '') => L.push(s);
 const row = (g: string) => { const x = G[g]; return `| ${g} | ${x.people.length}（${x.people.join('、')}） | ${x.bazi.n} | ${pct(x.bazi.hit)} / ${pct(x.bazi.perm)} / ${p3(x.bazi.pFisher)} | ${pct(x.comb.hit)} / ${pct(x.comb.perm)} / ${p3(x.comb.pFisher)} | ${x.rank.meanRank.toFixed(1)}（前三 ${x.rank.top3}/${x.people.length}）/ ${p2(x.rank.p)} |`; };
-P('# 算法驗證：公眾人物大事件（第七版：雙模型整合版——三合派紫微＋子平八字，各自標準化後依域權重整合、不擬合）');
+P('# 算法驗證：公眾人物大事件（第八版：只看三合派紫微，不計入八字）');
 P();
-P(`> 由 \`scripts/validate-public-figures.mts\` 從 \`docs/validation-runs/\` 產生。打亂次數 ${C.nPerm}，亂數種子固定。華人測試組資料先凍結提交（commit ${C.frozenDataCommit}）。**本版（雙模型整合版）的規則層改為紫微點數制與八字五行能量，兩套各自用「合成命盤」的 μ、σ 標準化後依域權重整合，沒有依參考命盤或任何事件擬合**（見 \`docs/scoring-rules.md\`）。「雙模型整合版」一節是目前預設的結果，比較欄的「上一版」是 9ac7f89 的規則評分版；其後各節保留更早版本（校正＋六親規則）的歷史數字供對照，「校正前」欄是 0c90e74 的原始參數。前幾版報告見 git 歷史（42480fc、fbe0c99、0c90e74、0780912）。`);
+P(`> 由 \`scripts/validate-public-figures.mts\` 從 \`docs/validation-runs/\` 產生。打亂次數 ${R.nPerm}，亂數種子固定。華人測試組資料先凍結提交（commit ${C.frozenDataCommit}）。**本版運勢與報告都只看三合派紫微**：規則層仍是點數制（四化、底盤、廟旺、六吉六煞、夾宮、格局），再用合成命盤的 μ、σ 換成顯示分（50＋50z），沒有依參考命盤或任何事件擬合（見 \`docs/scoring-rules.md\`）。八字命盤、干支時間軸與稱骨只作展示，不計入分數。「只看紫微」一節是目前預設的結果，比較欄的「上一版」是 7d59654 的雙模型整合版；其後各節保留更早版本的歷史數字供對照。前幾版報告見 git 歷史（7d59654、9ac7f89、5566c0f、42480fc）。`);
 P();
-P('## 雙模型整合版（目前預設）');
+P('## 只看三合派紫微（目前預設）');
 P();
-P('依作者要求，紫微規則層改為點數制（四化 +15／+12／+8／−20，底盤＝本宮＋對宮＋三合，廟旺、六吉六煞、夾宮、空宮借星、火貪格等），八字規則層改為五行能量（柱位權重×藏干比例×得令係數，喜用×1.0、忌神×1.3，加刑沖會合與從格）；兩套各自 tanh 標準化、依域權重整合，顯示分＝50＋S_final／2。不用飛星派的自化、宮干飛化、來因宮、忌轉忌。');
+P('依作者要求，運勢分數改為只看三合派紫微，不再把八字算進分數，也不再做雙系統整合。規則層仍是點數制（四化 +15／+12／+8／−20，底盤＝本宮＋對宮＋三合，廟旺、六吉六煞、夾宮、空宮借星、火貪格等），顯示分＝50＋50·tanh((規則分−μ)／σ)，μ、σ 來自固定種子的合成命盤。不用飛星派的自化、宮干飛化、來因宮、忌轉忌。報告與解讀也只列紫微。');
 P();
-P('| 分組 | 事件 | 綜合分命中（上一版 9ac7f89→整合版） | 打亂基準 | p（Fisher） | 八字命中／基準 | 真實時辰平均名次 |');
-P('|---|---|---|---|---|---|---|');
-for (const g of ['全部', '不含海外出生華裔', '1940 後出生', '晚清民初（1920 前）', '時辰品質高']) { const a = GA[g], b = GR[g]; P(`| ${g} | ${b.comb.n} | ${pct(a.comb.hit)}→${pct(b.comb.hit)} | ${pct(a.comb.perm)}→${pct(b.comb.perm)} | ${p3(b.comb.pFisher)} | ${pct(b.bazi.hit)}／${pct(b.bazi.perm)} | ${a.rank.meanRank.toFixed(1)}→${b.rank.meanRank.toFixed(1)} |`); }
-{ const n = (X: any) => X.original.reduce((s: number, o: any) => s + Math.round(o.atHourHit * o.n), 0); const N = AR.original.reduce((s: number, o: any) => s + o.n, 0); P(`| 原 3 人（預設時辰） | ${N} | ${pct(n(ARP) / N)}→${pct(n(AR) / N)} | — | — | — | — |`); }
+P('| 分組 | 事件 | 紫微命中（上一版整合版→本版） | 打亂基準 | p（Fisher） | 真實時辰平均名次 |');
+P('|---|---|---|---|---|---|');
+for (const g of ['全部', '不含海外出生華裔', '1940 後出生', '晚清民初（1920 前）', '時辰品質高']) { const a = GA[g], b = GR[g]; P(`| ${g} | ${b.comb.n} | ${pct(a.comb.hit)}→${pct(b.comb.hit)} | ${pct(a.comb.perm)}→${pct(b.comb.perm)} | ${p3(b.comb.pFisher)} | ${a.rank.meanRank.toFixed(1)}→${b.rank.meanRank.toFixed(1)} |`); }
+{ const n = (X: any) => X.original.reduce((s: number, o: any) => s + Math.round(o.atHourHit * o.n), 0); const N = AR.original.reduce((s: number, o: any) => s + o.n, 0); P(`| 原 3 人（預設時辰） | ${N} | ${pct(n(ARP) / N)}→${pct(n(AR) / N)} | — | — | — |`); }
 P();
 P('## 為什麼改成華人測試組');
 P();
@@ -74,12 +77,12 @@ P('**現代華人的出生時辰很難找到可靠來源。** 掃過 Astro-Datab
 P();
 P('## 結論');
 P();
-P(`- **雙模型整合版仍是隨機水準。** 華人測試組 ${GR['全部'].comb.n} 件事，綜合分命中 ${pct(GA['全部'].comb.hit)}（上一版）→ ${pct(GR['全部'].comb.hit)}，打亂日期的基準 ${pct(GA['全部'].comb.perm)}→${pct(GR['全部'].comb.perm)}（p＝${p3(GR['全部'].comb.pFisher)}）；八字命中 ${pct(GR['全部'].bazi.hit)}，基準 ${pct(GR['全部'].bazi.perm)}。命中率下降是因為上一版的分數整體偏高（吉多於凶），好事容易過 50、而事件裡好事本來就比較多；現在分數以一般命盤為中心，好壞各半，命中率與基準都回到約五成，沒有證據顯示辨識力變好。私人參考命盤 ${REF_RULES.n} 件事命中 ${REF_RULES.hits}（上一版 ${REF_RULES.hitsBefore}），只作事後對照、沒有回頭調參數。`);
+P(`- **只看紫微後仍是隨機水準。** 華人測試組 ${GR['全部'].comb.n} 件事，紫微分命中 ${pct(GA['全部'].comb.hit)}（上一版整合分）→ ${pct(GR['全部'].comb.hit)}，打亂日期的基準 ${pct(GA['全部'].comb.perm)}→${pct(GR['全部'].comb.perm)}（p＝${p3(GR['全部'].comb.pFisher)}）。沒有證據顯示辨識力比亂猜好。私人參考命盤 ${REF_RULES.n} 件事命中 ${REF_RULES.hits}（上一版 ${REF_RULES.hitsBefore}），只作事後對照、沒有回頭調參數。`);
 P(`- **參考命盤的校正沒有推廣到別人。** 用參考命盤校正後只有「紫微占比 50%→55%」存活。套到華人測試組（沒參與校正）：綜合分命中 ${pct(G0['全部'].comb.hit)}→${pct(GC['全部'].comb.hit)}，但打亂基準也是 ${pct(G0['全部'].comb.perm)}→${pct(GC['全部'].comb.perm)}，仍低於基準（p＝${p3(GC['全部'].comb.pFisher)}）；真實時辰平均名次 ${G0['全部'].rank.meanRank.toFixed(1)}→${GC['全部'].rank.meanRank.toFixed(1)}。詳見「全域參數校正」。`);
 P(`- **六親規則讓家庭類壞事比較會被抓到，但整體仍未超過基準。** 依《紫微斗數全書》《子平真詮》《淵海子平》《神峰通考》加上父母、子女、兄弟、夫妻宮與六親星受沖剋的扣分，並把家庭事件改算新的「家庭」類別。測試組 ${famN} 件家庭事件命中 ${famBefore}→${famAfter}；全部 ${all.comb.n} 件綜合分 ${pct(GC['全部'].comb.hit)}→${pct(all.comb.hit)}，打亂基準 ${pct(GC['全部'].comb.perm)}→${pct(all.comb.perm)}（p＝${p3(GC['全部'].comb.pFisher)}→${p3(all.comb.pFisher)}），仍不顯著。詳見「六親規則（家庭）」。`);
-P(`- **仍是隨機水準，沒有一項贏過打亂日期的基準。** 11 人 ${all.bazi.n} 件事：八字命中 ${pct(all.bazi.hit)}，打亂基準 ${pct(all.bazi.perm)}（p＝${p3(all.bazi.pFisher)}）；用真實時辰算的綜合分命中 ${pct(all.comb.hit)}，基準 ${pct(all.comb.perm)}（p＝${p3(all.comb.pFisher)}）。實際命中率甚至略低於基準，但差距小，在這個樣本量下不能說反向有效。`);
+P(`- **歷史對照（校正＋六親那一版）也仍是隨機水準。** 11 人 ${all.comb.n} 件事，綜合分命中 ${pct(all.comb.hit)}，打亂基準 ${pct(all.comb.perm)}（p＝${p3(all.comb.pFisher)}）。`);
 P(`- **事件定盤找不回真實時辰。** 真實時辰在 12 個時辰中平均排第 ${all.rank.meanRank.toFixed(1)} 名（亂猜期望 6.5），前三名 ${all.rank.top3}/11 人，p≈${p2(all.rank.p)}。`);
-P(`- **各種切法結論一致。** 不含李小龍、不含海外出生華裔、只看 1940 後出生、只看 1920 前的歷史人物、只看時辰品質高的人，八字與綜合命中率都沒有高於基準（見下表）。1940 後出生的現代組八字 ${pct(G['1940 後出生'].bazi.hit)} 對基準 ${pct(G['1940 後出生'].bazi.perm)}，歷史組 ${pct(G['晚清民初（1920 前）'].bazi.hit)} 對 ${pct(G['晚清民初（1920 前）'].bazi.perm)}。唯一八字命中率略高於基準的是時辰品質低的 3 人（${pct(G['時辰品質低'].bazi.hit)} 對 ${pct(G['時辰品質低'].bazi.perm)}，p＝${p2(G['時辰品質低'].bazi.pFisher)}，不顯著，也只有 39 件事）。`);
+P(`- **各種切法結論一致。** 不含李小龍、不含海外出生華裔、只看 1940 後出生、只看 1920 前的歷史人物、只看時辰品質高的人，本版紫微分命中率都沒有高於打亂基準（見上表）。`);
 P('- 所以運勢分數與定盤結果請當作參考與自我觀察的起點，不要當成預測。這個網站比較適合定位成排盤與解讀工具。');
 P();
 P('## 全域參數校正（參考命盤）');
@@ -230,7 +233,7 @@ const sum = {
   groups: Object.fromEntries(Object.keys(GR).map((g) => [g, grp(g)])),
   rules: {
     ref: REF_RULES,
-    holdout: { n: GR['全部'].comb.n, combBefore: GA['全部'].comb.hit, comb: GR['全部'].comb.hit, combPermBefore: GA['全部'].comb.perm, combPerm: GR['全部'].comb.perm, combP: GR['全部'].comb.pFisher, bazi: GR['全部'].bazi.hit, baziPerm: GR['全部'].bazi.perm },
+    holdout: { n: GR['全部'].comb.n, combBefore: GA['全部'].comb.hit, comb: GR['全部'].comb.hit, combPermBefore: GA['全部'].comb.perm, combPerm: GR['全部'].comb.perm, combP: GR['全部'].comb.pFisher, bazi: GR['全部'].comb.hit, baziPerm: GR['全部'].comb.perm },
   },
   calibration: {
     params: Object.fromEntries(Object.keys(CALIBRATED).map((k) => [k, { before: (GENERIC_DEFAULTS as any)[k], after: (CALIBRATED as any)[k] }])),

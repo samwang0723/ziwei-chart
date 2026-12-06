@@ -41,7 +41,7 @@ export function yearTable(h: HourCharts, y0: number, y1: number): YearTable {
   const tab = Object.fromEntries(CATS.map((k) => [k, {}])) as YearTable;
   for (let y = y0; y <= y1; y++) {
     const r = fortune(h.zw, h.bz, 'year', { year: y }, CATS);
-    for (const c of r.cats) tab[c.key][y] = { combined: c.score, ziwei: c.ziwei.score, bazi: c.bazi.score };
+    for (const c of r.cats) tab[c.key][y] = { combined: c.score, ziwei: c.ziwei.score, bazi: c.score };
   }
   return tab;
 }

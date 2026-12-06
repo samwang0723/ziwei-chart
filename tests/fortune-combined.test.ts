@@ -37,41 +37,22 @@ describe('喜用與大運年份', () => {
 });
 
 describe('綜合評分', () => {
-  it('標題分數為紫微、八字各半加權（固定 0.5，不擬合）', () => {
-    const r = fortune(zw, bz, 'year', { year: 2026, weight: DEFAULT_WEIGHT }, ['工作']);
-    const x = r.cats[0];
-    expect(Math.abs(x.score - combineScore(x.ziwei.score, x.bazi.score, 0.5))).toBeLessThanOrEqual(1);
-    expect(x.weight).toBe(0.5);
-  });
-  it('權重 0 等於純八字，權重 1 等於純紫微', () => {
-    const z = fortune(zw, bz, 'year', { year: 2026, weight: 1 }, ['財運']).cats[0];
-    const b = fortune(zw, bz, 'year', { year: 2026, weight: 0 }, ['財運']).cats[0];
-    expect(z.score).toBe(z.ziwei.score);
-    expect(b.score).toBe(b.bazi.score);
-  });
   it('單一因子不超過 FACTOR_CAP', () => {
     const r = fortune(zw, bz, 'decade', { decadeIndex: zw.palaces.find((p) => p.decadal[0] === 52)!.index }, ['總運', '工作', '財運', '愛情', '健康']);
     const all: Factor[] = r.cats.flatMap((c) => c.factors);
     expect(all.length).toBeGreaterThan(0);
-    for (const f of all) expect(Math.abs(f.value), f.label).toBeLessThanOrEqual((f.side === '八字' ? FACTOR_CAP_BY_SIDE.bazi : FACTOR_CAP_BY_SIDE.ziwei) + 1e-9);
+    for (const f of all) expect(Math.abs(f.value), f.label).toBeLessThanOrEqual(FACTOR_CAP_BY_SIDE.ziwei + 1e-9);
   });
   it('clampFactor 只裁切超過 ±3.5 的因子，化忌原值可完整入列', () => {
     expect(clampFactor({ label: 'x', value: -3.5, why: '' }).value).toBe(-3.5);
     expect(clampFactor({ label: 'x', value: -4, why: '' }).value).toBe(-FACTOR_CAP);
     expect(clampFactor({ label: 'x', value: 5, why: '' }).value).toBe(FACTOR_CAP);
-    // 紫微上限 40 點、八字 6：化忌 −20 點可完整入列
+    // 紫微上限 40 點：化忌 −20 點可完整入列
     expect(clampFactor({ label: 'x', value: -20, why: '' }, FACTOR_CAP_BY_SIDE.ziwei).value).toBe(-20);
     expect(clampFactor({ label: 'x', value: -50, why: '' }, FACTOR_CAP_BY_SIDE.ziwei).value).toBe(-40);
     const s = scoreFromFactors([{ label: '化忌', value: -20, why: '' }]);
     expect(s.neg).toBeCloseTo(4, 5);
     expect(s.score).toBeGreaterThan(5);
-  });
-  it('相差逾 20 分時有白話說明，否則沒有', () => {
-    const far = fortune(zw, bz, 'year', { year: 2026, weight: 0.5 }, ['總運', '工作', '財運', '愛情', '健康']);
-    for (const c of far.cats) {
-      if (Math.abs(c.ziwei.score - c.bazi.score) > 20) expect(c.diverge, c.key).toMatch(/兩邊差比較大/);
-      else expect(c.diverge).toBeUndefined();
-    }
   });
 });
 
@@ -94,7 +75,7 @@ describe('十年運：大限與大運切法不同', () => {
     expect(r.years).toEqual(Array.from({ length: 10 }, (_, i) => 2034 + i));
     const yearly = r.years!.map((y) => fortune(zw, bz, 'year', { year: y, weight: 0.5 }, ['總運']).cats[0]);
     const t = r.cats[0];
-    expect(Math.abs(t.score - finalizePair(t.ziwei.score, t.bazi.score, 0.5).score)).toBeLessThanOrEqual(1);
+    expect(Math.abs(t.score - finalizePair(t.ziwei.score, t.score, 0.5).score)).toBeLessThanOrEqual(1);
     expect(t.factors.some((f) => /十年結構/.test(f.label))).toBe(true);
     expect(t.score).toBeGreaterThanOrEqual(5);
     expect(t.score).toBeLessThanOrEqual(98);
@@ -114,18 +95,7 @@ describe('十年運：大限與大運切法不同', () => {
     const r = fortune(zw, bz, 'decade', { decadeIndex: dalim.index }, ['總運', '工作', '財運', '愛情']);
     expect(r.cats[0].score).toBeGreaterThanOrEqual(15);
     expect(r.cats[0].score).toBeLessThanOrEqual(90);
-    expect(r.cats[0].blendNote || r.cats[0].summary).toMatch(/結構.*各年|吉、凶分開/);
-  });
-
-  it('癸丑、甲寅大運的八字側皆在中段（喜忌並見不會被算成大好）', () => {
-    const yin = fortuneSpan(zw, bz, 2028, 2037, ['總運', '工作', '財運', '愛情'], 0.5, false);
-    const chou = fortuneSpan(zw, bz, 2038, 2047, ['總運', '工作', '財運', '愛情'], 0.5, false);
-    expect(chou.bzLabel).toMatch(/癸丑/);
-    expect(yin.bzLabel).toMatch(/甲寅/);
-    // 癸（比劫，喜）丑（官殺，忌）屬喜忌並見，固定規則下為中段，不貼地板也不貼頂。
-    expect(chou.cats[0].bazi.score).toBeGreaterThanOrEqual(30);
-    expect(chou.cats[0].bazi.score).toBeLessThanOrEqual(75);
-    expect(yin.cats[0].bazi.score).toBeGreaterThanOrEqual(25);
+    expect(r.cats[0].blendNote || r.cats[0].summary).toMatch(/結構.*各年|吉、凶分開|六成|四成|大限/);
   });
 });
 
@@ -141,16 +111,15 @@ describe('與報告趨勢圖同一引擎', () => {
       Array.from({ length: 12 }, (_, i) => fortune(zw, bz, 'month', { year: 2027, lunarMonth: i + 1 }, ['總運', '工作', '財運', '愛情', '健康'])));
     expect(trends[0].points[2].score).toBe(direct.cats[0].score);
   });
-  it('大限報告標題不再寫成大運，並列出與八字大運的重疊', () => {
+  it('大限報告只看紫微，標題不再寫成大運', () => {
     const dalim = ziweiDecades(zw).find((d) => d.startYear === 2034)!;
     const rep = decadeReport(zw, bz, dalim.index);
     expect(rep.title).toBe('大限報告');
-    expect(rep.subtitle).toMatch(/八字大運/);
-    const overlap = rep.sections.find((s) => s.title.includes('八字大運'));
-    expect(overlap).toBeTruthy();
-    expect(overlap!.paras!.some((p) => String(p.label).includes('癸丑'))).toBe(true);
-    expect(overlap!.paras!.some((p) => String(p.label).includes('甲寅'))).toBe(true);
+    expect(rep.subtitle).toBe('紫微大限運勢');
+    expect(rep.sections.some((s) => s.title.includes('八字'))).toBe(false);
+    expect(rep.schools).toHaveLength(1);
     const totals = rep.sections.filter((s) => s.title.startsWith('總運：'));
-    expect(totals[0].title).toMatch(/紫微 \d+・八字 \d+/);
+    expect(totals[0].title).toMatch(/總運：/);
+    expect(totals[0].title).not.toMatch(/八字/);
   });
 });
