@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { lazy, Suspense } from 'preact/compat';
 import type { Profile } from '../lib/input';
 import { normalizeBirth } from '../lib/input';
@@ -50,8 +50,25 @@ const update = (np: Profile) => setProfiles(profiles.map((x) => (x.id === np.id 
   const eventYears = new Set(p.events.map((e) => Number(e.date.split('-')[0])));
   const life = useMemo(() => lifeOf(p), [p]);
 
+  const chromeRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = chromeRef.current;
+    if (!el) return;
+    const apply = () => {
+      const h = Math.round(el.getBoundingClientRect().height);
+      document.documentElement.style.setProperty('--chrome-h', `${h}px`);
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    window.addEventListener('resize', apply);
+    window.visualViewport?.addEventListener('resize', apply);
+    return () => { ro.disconnect(); window.removeEventListener('resize', apply); window.visualViewport?.removeEventListener('resize', apply); };
+  }, []);
+
   return <div class="app">
-    <header class="top noprint">
+    <div class="chrome noprint" ref={chromeRef}>
+    <header class="top">
       <div class="brand"><LogoMark size={28} /><span>紫微八字</span></div>
       <select class="psel" value={p.id} onChange={(e: any) => setCur(e.target.value)}>{profiles.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
       <IconBtn label="編輯命盤" onClick={() => setEditing(p)}><IconEdit /></IconBtn>
@@ -62,7 +79,8 @@ const update = (np: Profile) => setProfiles(profiles.map((x) => (x.id === np.id 
         {profiles.length > 1 && <button class="danger" onClick={() => { if (confirm(`刪除「${p.name}」？`)) { const rest = profiles.filter((x) => x.id !== p.id); setProfiles(rest); setCur(rest[0].id); } }}>刪除此命盤</button>}
       </div></details>
     </header>
-    <nav class="tabs noprint">{TABS.map((t) => <button key={t} class={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</nav>
+    <nav class="tabs">{TABS.map((t) => <button key={t} class={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</nav>
+    </div>
     <main>
       <Suspense fallback={fallback}>
         {tab === '運勢' && <FortuneView c={zw} bz={bz} onEnter={enter} life={life} />}

@@ -1,4 +1,4 @@
-:root{--bg:#f7f1e8;--card:#fffdf9;--ink:#3a2a22;--mute:#8a776a;--line:#e3d6c6;--acc:#b5452b;--lu:#d4380d;--quan:#7c3aed;--ke:#0e7490;--ji:#1d4ed8;--pos:#e0533d;--neg:#2a9d8f;--mix:#e6a700;
+:root{--chrome-h:96px;--bg:#f7f1e8;--card:#fffdf9;--ink:#3a2a22;--mute:#8a776a;--line:#e3d6c6;--acc:#b5452b;--lu:#d4380d;--quan:#7c3aed;--ke:#0e7490;--ji:#1d4ed8;--pos:#e0533d;--neg:#2a9d8f;--mix:#e6a700;
 --font:"Iansui","Noto Serif TC","Source Han Serif TC","PingFang TC","Noto Sans TC","Microsoft JhengHei",cursive,serif;
 font-family:var(--font);color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
 *,*::before,*::after{box-sizing:border-box;font-family:inherit}
@@ -7,13 +7,14 @@ body{margin:0}button{font:inherit;color:inherit;cursor:pointer;background:#fff;b
 button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}button.danger{color:#c0392b}a{color:var(--acc)}
 input,select{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);min-width:0}
 .app{max-width:1400px;margin:0 auto;padding-bottom:30px}
-.top{position:sticky;top:0;z-index:20;display:flex;gap:6px;align-items:center;padding:8px 10px;background:#54141c;color:#fff;padding-top:max(8px,env(safe-area-inset-top))}
+.chrome{position:sticky;top:0;z-index:30;background:#54141c;padding-top:env(safe-area-inset-top)}
+.top{display:flex;gap:6px;align-items:center;padding:8px 10px;background:#54141c;color:#fff}
 .top button{background:transparent;color:#fff;border-color:rgba(255,255,255,.35);padding:4px 10px}
 .brand{font-weight:700;white-space:nowrap}.psel{flex:1;max-width:320px;padding:5px}
 .more{position:relative}.more summary{list-style:none;cursor:pointer;padding:4px 10px;border:1px solid rgba(255,255,255,.35);border-radius:8px}.more summary::-webkit-details-marker{display:none}
 .menu{position:absolute;right:0;top:110%;background:#fff;color:var(--ink);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.2);display:flex;flex-direction:column;min-width:150px;padding:6px;gap:4px}
 .menu button,.btnlike{color:var(--ink)!important;border:none;text-align:left;padding:8px;border-radius:6px;cursor:pointer;background:#fff}.menu .danger{color:#c0392b!important}
-.tabs{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:46px;z-index:15}
+.tabs{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line)}
 .tabs button{flex:1;border:none;border-radius:0;background:none;padding:10px 12px;white-space:nowrap;border-bottom:3px solid transparent;color:var(--mute)}
 .tabs button.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:700}
 main{padding:8px}.loading{padding:40px 16px;text-align:center;color:var(--mute)}footer{text-align:center;color:var(--mute);font-size:12px;padding:16px}
@@ -60,7 +61,7 @@ main{padding:8px}.loading{padding:40px 16px;text-align:center;color:var(--mute)}
 .evdot{position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;background:#e11d48}
 .tl-layers{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;align-items:center}.legend{color:var(--mute)}.legend .hua{margin:0 1px;font-size:11px;padding:0 3px}
 .zwlayout.split{display:grid;grid-template-columns:minmax(0,900px) minmax(360px,1fr);gap:12px;align-items:start}
-.side{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;position:sticky;top:100px;max-height:calc(100vh - 110px);overflow:auto}.side-h{display:flex;justify-content:space-between;align-items:center}.side-h h2{margin:0;font-size:18px}
+.side{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;position:sticky;top:calc(var(--chrome-h) + 8px);max-height:calc(100vh - var(--chrome-h) - 16px);overflow:auto}.side-h{display:flex;justify-content:space-between;align-items:center}.side-h h2{margin:0;font-size:18px}
 /* ===== sheet ===== */
 .sheet-bg{position:fixed;inset:0;background:rgba(30,20,10,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:760px;max-height:88vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;animation:up .2s ease}
@@ -144,7 +145,7 @@ button.enter{display:block;width:100%;margin:8px 0;background:linear-gradient(90
 .seg{display:flex}.seg button{flex:1;border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .btns{display:flex;gap:8px;justify-content:flex-end}.about li{margin-bottom:6px;line-height:1.6}.about .model li{font-size:14px}
 /* ===== print ===== */
-@media print{*{font-family:var(--font)!important}.noprint,.top,.tabs,footer,.ftabs{display:none!important}body,:root{background:#fff}main{padding:0}
+@media print{*{font-family:var(--font)!important}.noprint,.chrome,.top,.tabs,footer,.ftabs{display:none!important}body,:root{background:#fff}main{padding:0}
 .sec{break-inside:avoid-page;border-color:#ccc}.report-hero{-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#000}.cite{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .sheet-bg{position:static;background:none}.sheet{max-height:none;box-shadow:none}.sheet-body{overflow:visible}.board{break-inside:avoid}}
 .rc-y{font-size:12px;opacity:.9;margin-top:2px}
@@ -238,7 +239,8 @@ button.enter{display:block;width:100%;margin:8px 0;background:linear-gradient(90
 .trends{margin:10px 0}
 .trend-nav{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
 .trend-nav button{border-radius:999px;padding:8px 16px;min-height:40px;white-space:nowrap;background:#fffdf9;border:1px solid var(--line);color:var(--acc);font-weight:700}
-.trend-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 12px 12px;margin:12px 0;scroll-margin-top:100px}
+.trend-card,.sec,main > *[id],#trend-總運,#trend-工作,#trend-財運,#trend-愛情,#trend-健康{scroll-margin-top:calc(var(--chrome-h) + 8px)}
+.trend-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 12px 12px;margin:12px 0}
 .trend-title{margin:0 0 6px;font-size:18px;text-align:center}
 .energy-head{display:block;width:fit-content;margin:4px auto 6px;padding:6px 16px;border-radius:999px;font-weight:700;font-size:15px;border:1px solid}
 .energy-head.pos{color:#b8321f;background:#fdeceb;border-color:#f3c3bc}
