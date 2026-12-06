@@ -104,6 +104,13 @@ describe('能量正／負／混合分類', () => {
     expect(monthAxisLabels(1)).toEqual([0]);
   });
 
+  it('桌機繪圖區夠寬時橫軸刻度更密', () => {
+    expect(monthAxisLabels(30, 800)).toEqual([0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 29]);
+    expect(monthAxisLabels(30, 400).length).toBeGreaterThan(monthAxisLabels(30).length);
+    expect(monthAxisLabels(30, 400)[0]).toBe(0);
+    expect(monthAxisLabels(30, 400).at(-1)).toBe(29);
+  });
+
   it('典型月份裡紅、青、黃都有合理比例', () => {
     const people = [
       chart(1983, 7, 23, 8, 30, '男'),

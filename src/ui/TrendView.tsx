@@ -4,43 +4,44 @@ import { HEALTH_DISCLAIMER } from '../lib/life';
 import type { CatTrend, MonthPoint } from '../lib/trend';
 import { TREND_DISCLAIMER } from '../lib/trend';
 import { splinePath } from '../lib/spline';
-
-const W = 360, H = 216, ML = 36, MR = 36, MT = 16, MB = 36;
-const PW = W - ML - MR, PH = H - MT - MB;
-const xOf = (i: number) => ML + (PW * i) / 11;
-const yOf = (v: number) => MT + PH * (1 - Math.max(0, Math.min(12, v)) / 12);
-const spline = (pts: { x: number; y: number }[]) => splinePath(pts, (y) => Math.max(MT, Math.min(MT + PH, y)));
+import { trendChartBox } from './chartLayout';
+import { useChartWidth } from './useChartSize';
 
 export function TrendChart({ t, uid }: { t: CatTrend; uid: string }) {
+  const [wrapRef, width] = useChartWidth();
+  const box = trendChartBox(width);
+  const { W, H, ML, MR, MT, MB, PW, PH, font, axisFont, markFont, stroke, dot, dotOn, halo } = box;
+  const xOf = (i: number) => ML + (PW * i) / 11;
+  const yOf = (v: number) => MT + PH * (1 - Math.max(0, Math.min(12, v)) / 12);
   const bestSet = new Set(t.best.map((b) => b.m)), worstSet = new Set(t.worst.map((b) => b.m));
   const [sel, setSel] = useState<number>(t.best[0]?.m ?? 1);
   const pts = t.points.map((p, i) => ({ x: xOf(i), y: yOf(p.v) }));
-  const line = spline(pts);
+  const line = splinePath(pts, (y) => Math.max(MT, Math.min(MT + PH, y)));
   const area = `${line} L${pts[11].x.toFixed(1)},${(MT + PH).toFixed(1)} L${pts[0].x.toFixed(1)},${(MT + PH).toFixed(1)} Z`;
   const cur = t.points.find((p) => p.m === sel) as MonthPoint;
-  return <div class="trend-chart">
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${t.title}：${t.points.map((p) => `${p.label}${p.v}`).join('，')}`} style={{ fontFamily: 'Iansui, cursive, serif' }}>
+  return <div class="trend-chart" ref={wrapRef}>
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${t.title}：${t.points.map((p) => `${p.label}${p.v}`).join('，')}`} style={{ fontFamily: 'Iansui, cursive, serif', width: '100%', height: `${H}px` }}>
       <defs><linearGradient id={`g-${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b5452b" stop-opacity=".22" /><stop offset="1" stop-color="#b5452b" stop-opacity="0" /></linearGradient></defs>
       {[0, 2, 4, 6, 8, 10, 12].map((v) => <g key={v}>
         <line x1={ML} x2={W - MR} y1={yOf(v)} y2={yOf(v)} stroke={v === 6 ? '#d9c8b4' : '#eee6dc'} stroke-width="1" stroke-dasharray={v === 6 ? '4 3' : undefined} />
-        <text x={ML - 6} y={yOf(v) + 3.5} text-anchor="end" font-size="10" fill="#8a776a">{v}</text>
+        <text x={ML - 6} y={yOf(v) + 3.5} text-anchor="end" font-size={font} fill="#8a776a">{v}</text>
       </g>)}
       <path d={area} fill={`url(#g-${uid})`} />
-      <path d={line} fill="none" stroke="#b5452b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <path d={line} fill="none" stroke="#b5452b" stroke-width={stroke} stroke-linecap="round" stroke-linejoin="round" />
       {t.points.map((p, i) => {
         const isBest = bestSet.has(p.m), isWorst = worstSet.has(p.m), on = p.m === sel;
         const col = isBest ? '#e0533d' : isWorst ? '#2a9d8f' : '#b5452b';
         const lab = p.v.toFixed(1);
-        const ty = yOf(p.v) + (isWorst ? 15 : -8);
+        const ty = yOf(p.v) + (isWorst ? markFont + 5 : -(markFont - 1));
         return <g key={p.m} onClick={() => setSel(p.m)} style={{ cursor: 'pointer' }}>
           <circle cx={pts[i].x} cy={pts[i].y} r="13" fill="transparent" />
-          {on && <circle cx={pts[i].x} cy={pts[i].y} r="8" fill={col} opacity=".18" />}
-          <circle cx={pts[i].x} cy={pts[i].y} r={on ? 4.6 : 3.8} fill={isBest || isWorst ? col : '#fff'} stroke={col} stroke-width="2" />
-          {(isBest || isWorst || on) && <text x={pts[i].x} y={ty} text-anchor="middle" font-size="10" font-weight="700" fill={col}>{lab}</text>}
-          <text x={pts[i].x} y={H - MB + 16} text-anchor="middle" font-size="11" fill={on ? '#b5452b' : '#6a574b'} font-weight={on ? 700 : 400}>{p.label}</text>
+          {on && <circle cx={pts[i].x} cy={pts[i].y} r={halo} fill={col} opacity=".18" />}
+          <circle cx={pts[i].x} cy={pts[i].y} r={on ? dotOn : dot} fill={isBest || isWorst ? col : '#fff'} stroke={col} stroke-width="2" />
+          {(isBest || isWorst || on) && <text x={pts[i].x} y={ty} text-anchor="middle" font-size={markFont} font-weight="700" fill={col}>{lab}</text>}
+          <text x={pts[i].x} y={H - MB + axisFont + 5} text-anchor="middle" font-size={axisFont} fill={on ? '#b5452b' : '#6a574b'} font-weight={on ? 700 : 400}>{p.label}</text>
         </g>;
       })}
-      <text x={ML} y={H - 4} font-size="9.5" fill="#8a776a">農曆月份</text>
+      <text x={ML} y={H - 4} font-size={font} fill="#8a776a">農曆月份</text>
     </svg>
     <div class="trend-legend"><span><i style={{ background: '#e0533d' }} />最順的月份</span><span><i style={{ background: '#2a9d8f' }} />最弱的月份</span><span>縱軸 0–12（6 為中間）</span></div>
     <div class="trend-read" aria-live="polite"><b>農曆{cur.label}</b>・{cur.gz}月 <span class="tr-score">{cur.v.toFixed(1)}<small> / 12</small></span> <span class="tr-rate">{cur.rating}</span><br /><small>{cur.range.text}</small></div>
