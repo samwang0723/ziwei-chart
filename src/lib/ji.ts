@@ -9,7 +9,7 @@ import type { Factor } from './fortune';
 import type { Cite } from './analysis/types';
 import {
   JI_PALACE, JI_STRENGTH, JI_MULT_MIN, JI_MULT_MAX, JI_LAYER, JI_OFFSET, JI_SELF, JI_HUI,
-  JI_GOOD_STARS, JI_CITES, JI_STAR_FLAVOR,
+  JI_GOOD_STARS, JI_CITES, JI_STAR_FLAVOR, LU_JI_RELIEF, jiSeverityOf, shengNianJiPoints, JI_TO_POINTS,
 } from '../kb/sihuaJi';
 /** 評分流派：紫微採三合派。 */
 const SCORE_SCHOOL: string = '三合';
@@ -82,6 +82,70 @@ export function starNuance(c: ZChart, star: string, atP: ZPalace, bright: string
 
 type Hit = { layer: string; star: string; hua: string; at: number };
 
+
+const MOVING = new Set(['大限', '流年', '流月', '流日']);
+
+function sanfangSi(i: number): number[] {
+  return [i, (i + 6) % 12, (i + 4) % 12, (i + 8) % 12];
+}
+
+function mainStarsMiaoWang(c: ZChart, natalIdx: number): boolean {
+  const p = c.palaces[natalIdx];
+  const majors = p.major.length ? p.major : c.palaces[opposite(natalIdx)].major;
+  return majors.some((s) => s.brightness === '廟' || s.brightness === '旺');
+}
+
+export type LuJiRelief = { apply: boolean; reasons: string[]; skippedSameSha: boolean };
+
+/** 本宮或三方四正是否有疊祿、大限化祿、流年化祿或祿存，且本宮主星廟旺。 */
+export function luJiRelief(c: ZChart, natalIdx: number, layers: JiLayer[], layerName: string, jiAt: number, shaWithLu: boolean): LuJiRelief {
+  const reasons: string[] = [];
+  if (!mainStarsMiaoWang(c, natalIdx)) return { apply: false, reasons, skippedSameSha: false };
+  const sf = sanfangSi(natalIdx);
+  const loc = starLocator(c);
+  const inSf = (star: string | undefined) => star != null && loc[star] != null && sf.includes(loc[star]!);
+  const stems: { name: string; stem: string }[] = layers.map((L) => ({ name: L.name, stem: L.stem }));
+  if (!stems.some((s) => s.name === '生年')) stems.push({ name: '生年', stem: c.yearStem });
+  const luCount: Record<string, number> = {};
+  const luWhere: Record<string, number | undefined> = {};
+  for (const s of stems) {
+    const star = SIHUA[s.stem]?.[0];
+    if (!star) continue;
+    luCount[star] = (luCount[star] || 0) + 1;
+    luWhere[star] = loc[star];
+  }
+  const stacked = Object.entries(luCount).some(([star, n]) => n >= 2 && inSf(star));
+  const dayunLu = stems.some((s) => s.name === '大限' && inSf(SIHUA[s.stem]?.[0]));
+  const yearLu = stems.some((s) => s.name === '流年' && inSf(SIHUA[s.stem]?.[0]));
+  const cun = sf.some((i) => [...c.palaces[i].major, ...c.palaces[i].minor, ...c.palaces[i].adj].some((s) => s.name === '祿存'));
+  if (stacked) reasons.push('三方四正見疊祿');
+  if (dayunLu) reasons.push('三方四正見大限化祿');
+  if (yearLu) reasons.push('三方四正見流年化祿');
+  if (cun) reasons.push('三方四正見祿存');
+  const forDayun = layerName === '大限';
+  const has = forDayun ? (stacked || dayunLu) : (stacked || dayunLu || yearLu || cun);
+  if (!has) return { apply: false, reasons: [], skippedSameSha: false };
+  // 祿權與忌同宮又見煞：這份祿不能用來解厄（橫發橫破）；若還有其他乾淨的祿／祿存，仍可減傷。
+  const luStarHere = Object.keys(luWhere).filter((star) => luWhere[star] === jiAt);
+  const onlySameSha = shaWithLu && luStarHere.length > 0 && !stacked && !cun && !(forDayun ? false : (dayunLu || yearLu) && !luStarHere.length);
+  // simpler: if the only qualifying lu is 同宮 with 忌+煞, skip
+  const otherClean = stacked || cun || (dayunLu && loc[SIHUA[stems.find((s) => s.name === '大限')?.stem ?? '']?.[0] ?? ''] !== jiAt) || (yearLu && loc[SIHUA[stems.find((s) => s.name === '流年')?.stem ?? '']?.[0] ?? ''] !== jiAt);
+  if (shaWithLu && !otherClean) return { apply: false, reasons, skippedSameSha: true };
+  return { apply: true, reasons, skippedSameSha: false };
+}
+
+/** 雙忌倍數只加在大限／流年／流月／流日；要有移動層的忌落到同一宮，或對沖已有忌的宮。 */
+export function jiStackMult(jiHits: { layer: string; at: number }[], at: number, layerName: string): { n: number; stack: number } {
+  if (!MOVING.has(layerName)) return { n: 1, stack: 1 };
+  const places = [at, opposite(at)];
+  const layersHit = new Set(jiHits.filter((x) => places.includes(x.at)).map((x) => x.layer));
+  const moving = [...layersHit].filter((l) => MOVING.has(l));
+  if (!moving.length) return { n: layersHit.size, stack: 1 };
+  const n = layersHit.size;
+  const stack = n >= 3 ? JI_OFFSET.三忌以上 : n >= 2 ? JI_OFFSET.雙忌 : 1;
+  return { n, stack };
+}
+
 export function jiFactors(c: ZChart, natalIdx: number, pn: string, palName: string, layers: JiLayer[]): Factor[] {
   const rule = JI_PALACE[pn];
   if (!rule) return [];
@@ -89,12 +153,15 @@ export function jiFactors(c: ZChart, natalIdx: number, pn: string, palName: stri
   const p = c.palaces[natalIdx];
   const opp = opposite(natalIdx);
   const huiSet = sanfang(natalIdx).slice(1, 3);
-  const all: JiLayer[] = layers.some((l) => l.name === '生年') ? layers : [...layers, { stem: c.yearStem, weight: 0.5, name: '生年' }];
+  const natalGiven = layers.some((l) => l.name === '生年');
+  const all: JiLayer[] = natalGiven ? layers : [...layers, { stem: c.yearStem, weight: 0.5, name: '生年' }];
   const hits: Hit[] = [];
   for (const L of all) SIHUA[L.stem].forEach((star, k) => { const at = loc[star]; if (at != null) hits.push({ layer: L.name, star, hua: HUA[k], at }); });
   const jiHits = hits.filter((h) => h.hua === '忌');
   const out: Factor[] = [];
   for (const L of all) {
+    // 年、月、日的生年忌改由底盤計 3～5 點；這裡仍用生年忌來判斷雙忌，但不重複計分。
+    if (L.name === '生年' && !natalGiven) continue;
     for (const h of jiHits.filter((x) => x.layer === L.name)) {
       const rel: '入' | '沖' | '會' | null = h.at === natalIdx ? '入' : h.at === opp ? '沖' : huiSet.includes(h.at) ? '會' : null;
       if (!rel) continue;
@@ -102,8 +169,9 @@ export function jiFactors(c: ZChart, natalIdx: number, pn: string, palName: stri
       const starObj = [...atP.major, ...atP.minor, ...atP.adj].find((s) => s.name === h.star);
       const bright = starObj?.brightness ?? '';
       const sM = JI_STRENGTH[bright] ?? 1;
+      const sev = jiSeverityOf(h.star);
       const nu = starNuance(c, h.star, atP, bright, pn);
-      const mult = clamp(sM * nu.mult, JI_MULT_MIN, JI_MULT_MAX);
+      const mult = clamp(sM * sev.severity * nu.mult, JI_MULT_MIN, JI_MULT_MAX);
       let neg = rel === '入' ? rule.in * mult : rel === '沖' ? rule.chong * mult : Math.min(0, rule.in * JI_HUI * mult);
       const pos = rel === '入' ? rule.eff * (2 - clamp(mult, 0.6, 1.3)) : 0;
       // 祿權科、吉星接應，煞星加重，雙忌疊加
@@ -124,34 +192,52 @@ export function jiFactors(c: ZChart, natalIdx: number, pn: string, palName: stri
       off = Math.min(off, JI_OFFSET.總上限);
       const amp = 1 + Math.min(shaN * JI_OFFSET.煞星每顆, JI_OFFSET.煞星上限);
       if (shaN > 0) notes.push(`同宮有煞星 ${shaN} 顆，忌遇煞更凶，負面加重`);
-      const nDouble = new Set(jiHits.filter((x) => x.at === h.at).map((x) => x.layer)).size;
-      const stack = nDouble >= 3 ? JI_OFFSET.三忌以上 : nDouble === 2 ? JI_OFFSET.雙忌 : 1;
-      if (nDouble >= 2) notes.push(`${nDouble} 個忌落在同一宮（${nDouble === 2 ? '雙忌' : '忌疊忌'}），份量加重`);
+      const { n: nDouble, stack } = jiStackMult(jiHits, h.at, L.name);
+      if (stack > 1) notes.push(`${nDouble} 個忌同宮或對沖（${nDouble >= 3 ? '忌疊忌' : '雙忌'}），大限／流年（流月）份量加重；單獨的生年忌不加這個倍數`);
+      const shaWithLu = ((has('祿') || has('權')) && shaN > 0);
+      const relief = luJiRelief(c, natalIdx, all, L.name, h.at, shaWithLu);
+      if (relief.apply) {
+        if (has('祿') && !shaWithLu) { off = Math.max(0, off - JI_OFFSET.祿同宮); notes.push('已改用祿忌同見減傷，不再另減同宮化祿 35%'); }
+        off = Math.min(off, JI_OFFSET.總上限);
+      }
       neg = neg * (1 - off) * amp * stack;
+      if (relief.apply) {
+        neg *= LU_JI_RELIEF;
+        notes.push(`祿忌交戰／帶祿見忌（${relief.reasons.join('、')}，本宮主星廟旺）：過程煩、節奏被打亂，但能拿回成果，化忌扣分 ×${LU_JI_RELIEF}`);
+      }
       const lw = jiLayerWeight(L.name, L.weight);
-      const value = r2((neg + pos) * lw);
+      let value = r2((neg + pos) * lw);
+      if (L.name === '生年') value = r2(shengNianJiPoints(h.star) / JI_TO_POINTS);
       if (Math.abs(value) < 0.02) continue;
       // 白話
       const tw = TIME_WORD[L.name] ?? '';
       const lead = rel === '入' ? rule.inText : rel === '沖' ? rule.chongText : `忌落在三合宮，間接牽動${rule.topic}，影響不大`;
-      const tag = rel === '沖' ? '偏波動' : rel === '會' ? '輕微牽動' : pos >= Math.abs(neg) ? (rule.tone === 'save' ? '偏收藏' : '偏投入') : (rule.tone === 'save' && pos >= Math.abs(neg) * 0.5 ? '偏收藏' : '偏壓力');
-      const flavor = JI_STAR_FLAVOR[h.star] ? `；${h.star}忌${JI_STAR_FLAVOR[h.star]}` : '';
+      const tag = relief.apply ? '高波動／勞而有獲' : rel === '沖' ? '偏波動' : rel === '會' ? '輕微牽動' : L.name === '生年' ? '常駐執念' : pos >= Math.abs(neg) ? (rule.tone === 'save' ? '偏收藏' : '偏投入') : (rule.tone === 'save' && pos >= Math.abs(neg) * 0.5 ? '偏收藏' : '偏壓力');
+      const flavor = `；${h.star}化忌偏${sev.meaning}`;
       const extra = [
         ...(bright && sM < 1 ? [`${h.star}${bright}，力量足、影響較輕`] : []),
         ...(bright && sM > 1 ? [`${h.star}${bright}，力量弱、影響較大`] : []),
-        ...(nDouble >= 2 ? ['同一處疊到不只一個忌，份量加重'] : []),
-        ...(off >= 0.25 ? ['有祿權接應，一邊辛苦一邊有收穫'] : []),
+        ...(relief.apply ? ['祿忌交戰／帶祿見忌：過程煩、節奏被打亂，但能拿回成果'] : []),
+        ...(L.name === '生年' ? ['這是常駐的執念與在意，不是突發的災難'] : []),
+        ...(stack > 1 ? ['同一處或對宮疊到大限／流年忌，份量加重'] : []),
+        ...(!relief.apply && off >= 0.25 ? ['有祿權接應，一邊辛苦一邊有收穫'] : []),
         ...(shaN > 0 ? ['又遇煞星，要多留意'] : []),
       ];
-      const plain = `〔${tag}〕${tw}${lead}${rel === '入' ? flavor : ''}${extra.length ? '；' + extra.join('；') : ''}。`;
-      const snip = rel === '入'
+      const plain = `〔${tag}〕${tw}${L.name === '生年' ? '生年化忌是常駐的執念與在意，不是突發的災難' : lead}${flavor}${extra.length ? '；' + extra.join('；') : ''}。`;
+      const snip = relief.apply
+        ? { caution: '過程會煩、節奏容易被打亂', tip: '這是祿忌交戰、勞而有獲：先穩住步調，再把能拿回的成果收下' }
+        : L.name === '生年'
+        ? { caution: `${h.star}生年化忌是常駐的執念與在意，不是突發災難`, tip: '被大限忌或流年忌疊上時再提高警覺' }
+        : rel === '入'
         ? (value >= 0.1 ? { good: rule.inSnip.good, tip: rule.inSnip.tip } : value > -0.6 ? { good: rule.inSnip.good, caution: rule.inSnip.caution, tip: rule.inSnip.tip } : { caution: rule.inSnip.caution, tip: rule.inSnip.tip })
         : rel === '沖' ? { caution: rule.chongSnip.caution, tip: rule.chongSnip.tip }
         : { caution: `三合宮也有牽動，${rule.topic}多留點心就好` };
       const strengthCite = ['廟', '旺'].includes(bright) ? JI_CITES.廟 : ['陷', '不'].includes(bright) ? JI_CITES.陷 : null;
       const finalCites = [...(strengthCite ? [strengthCite] : []), ...cites].filter((x, i, a) => a.findIndex((y) => y.text === x.text) === i).slice(0, 3);
       const relWhy = rel === '入' ? `正落${palName}（原局${p.name}位）` : rel === '沖' ? `落在${palName}的對宮（原局${atP.name}位），形成忌沖` : `落在${palName}的三合宮（原局${atP.name}位），間接影響`;
-      const calc = `算法：${rel === '入' ? `入 ${rule.in}${pos ? ` ＋ 投入 ${r2(pos)}` : ''}` : rel === '沖' ? `沖 ${rule.chong}` : `會 ${r2(rule.in * JI_HUI)}`} × 星曜強度 ${r2(mult)}（${h.star}${bright || '無廟陷資料'}${nu.mult !== 1 ? `、特例 ×${r2(nu.mult)}` : ''}）${off ? `，接應 −${Math.round(off * 100)}%` : ''}${amp > 1 ? `，煞星 +${Math.round((amp - 1) * 100)}%` : ''}${stack > 1 ? `，疊忌 ×${stack}` : ''}，層級 ×${r2(lw)}（${L.name}）。`;
+      const calc = L.name === '生年'
+        ? `算法：單獨生年忌（常駐執念）依星性 ${h.star} ×${sev.severity}，扣 ${-shengNianJiPoints(h.star)} 點。`
+        : `算法：${rel === '入' ? `入 ${rule.in}${pos ? ` ＋ 投入 ${r2(pos)}` : ''}` : rel === '沖' ? `沖 ${rule.chong}` : `會 ${r2(rule.in * JI_HUI)}`} × 星曜強度 ${r2(mult)}（${h.star}${bright || '無廟陷資料'}、星性 ×${sev.severity}${sM !== 1 ? `、廟旺 ×${sM}` : ''}${nu.mult !== 1 ? `、特例 ×${r2(nu.mult)}` : ''}）${off ? `，接應 −${Math.round(off * 100)}%` : ''}${amp > 1 ? `，煞星 +${Math.round((amp - 1) * 100)}%` : ''}${stack > 1 ? `，疊忌 ×${stack}` : ''}${relief.apply ? `，祿忌同見 ×${LU_JI_RELIEF}` : ''}，層級 ×${r2(lw)}（${L.name}）。`;
       out.push({
         label: `${L.name}${h.star}化忌${rel}${palName}`, value,
         why: `${L.name}天干${L.stem}使${h.star}化忌，${relWhy}。${notes.length ? notes.join('；') + '。' : ''}${calc}`,

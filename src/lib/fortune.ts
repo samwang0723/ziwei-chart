@@ -28,6 +28,7 @@ export { HEALTH_DISCLAIMER };
 /** 家庭（六親）分數的提醒 */
 export const FAMILY_NOTE = '家庭分數看本命與運限的父母、子女、兄弟宮（依《紫微斗數全書》）。這是宮位與星曜的提醒，不是對家人的預測。';
 import { jiFactors } from './ji';
+import { shengNianJiPoints, jiSeverityOf, JI_TO_POINTS } from '../kb/sihuaJi';
 import { ENGINE } from './engineParams';
 import { ZW_UNIT, factorMag } from './factorMag';
 export { ZW_UNIT, factorMag };
@@ -298,7 +299,7 @@ interface Layer { stem: string; weight: number; name: string; stars?: any[][]; p
  * 夾宮加減、空宮借對宮主星 ×0.75；火貪格另加分（並讓火鈴減免到 0.3）。沒有飛星，也不看「忌轉忌」。
  */
 /** 舊「化忌規則表」是以約 −1.6 為標準，換算成 −20 */
-export const ZW_JI = 12.5;
+export const ZW_JI = JI_TO_POINTS;
 const ZW_LEVEL: Record<string, number> = { 廟: 1.2, 旺: 1.0, 得: 0.8, 利: 0.6, 平: 0.5, 不: 0.3, 陷: 0.1 };
 const zwLevel = (b: string) => ZW_LEVEL[b] ?? 0.5;
 const allStars = (p: ZChart['palaces'][number]) => [...p.major, ...p.minor, ...p.adj];
@@ -401,7 +402,17 @@ function sanheBase(c: ZChart, i: number, palName: string, cat: CatKey, layers: L
     if (s.birthHua === '祿') f.push({ label: `生年${s.name}化祿（底盤）`, value: 7.5, why: '原局生年化祿在此，先天有福（+15 的一半）。', side: '紫微' });
     if (s.birthHua === '權') f.push({ label: `生年${s.name}化權（底盤）`, value: 6, why: '生年化權坐本宮，先天有掌握力（+12 的一半）。', side: '紫微' });
     if (s.birthHua === '科') f.push({ label: `生年${s.name}化科（底盤）`, value: 4, why: '生年化科坐本宮，先天有名聲、貴人（+8 的一半）。', side: '紫微' });
-    if (s.birthHua === '忌') f.push({ label: `生年${s.name}化忌（底盤）`, value: -10, why: '生年化忌坐本宮，先天在此較執著、多牽絆。算法：底盤生年忌 −10 點（化忌 −20 的一半）。', side: '紫微', plain: `〔底盤〕${s.name}生年化忌坐${palName}：這方面一向比較在意、容易牽掛，遇到流年再引動時要多留心。` });
+    if (s.birthHua === '忌') {
+      const pts = shengNianJiPoints(s.name);
+      const sev = jiSeverityOf(s.name);
+      f.push({
+        label: `生年${s.name}化忌（底盤）`, value: pts,
+        why: `生年化忌坐本宮，是常駐的執念與在意，不是突發的災難。${s.name}化忌偏${sev.meaning}。算法：底盤生年忌依星性 ×${sev.severity}，扣 ${-pts} 點（介於 3～5，不再用 −10）。唯有被大限忌或流年忌疊上或對沖時，才對大限／流年那一條加重。`,
+        side: '紫微',
+        plain: `〔常駐執念〕${s.name}生年化忌坐${palName}：這是常駐的執念與在意，不是突發的災難，偏${sev.meaning}；被大限忌或流年忌疊上時再提高警覺。`,
+        snip: { caution: `${s.name}生年化忌是常駐的執念與在意，不是突發災難`, tip: '被大限忌或流年忌疊上時再提高警覺' },
+      });
+    }
   }
   if (cat === '總運' && palName.endsWith('命宮')) {
     const inSf = (n: string) => sf.some((k) => P[k].major.some((s) => s.name === n));

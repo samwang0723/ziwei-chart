@@ -61,7 +61,7 @@ describe('化忌依情況評分：星曜廟旺陷', () => {
     const temple = val('廟'), plain = val('平'), fallen = val('陷');
     expect(JI_STRENGTH.廟).toBeLessThan(JI_STRENGTH.旺); expect(JI_STRENGTH.陷).toBeGreaterThan(JI_STRENGTH.平);
     expect(temple).toBeGreaterThan(plain); expect(plain).toBeGreaterThan(fallen);
-    expect(temple - fallen).toBeGreaterThan(0.8);
+    expect(temple - fallen).toBeGreaterThan(0.35);
   });
   it('忌沖也隨強度變化：陷時罰得比廟時重', () => {
     const at = loc(zw, '武曲'); const opp = (at + 6) % 12;
@@ -102,8 +102,12 @@ describe('化忌依情況評分：祿忌、雙忌', () => {
     const f = findLuJi();
     expect(f, '樣本盤應能找到祿忌同宮組合').toBeTruthy();
     const { jiStem, luStem, at } = f!;
-    const solo = jiFactors(zw, at, '疾厄', '流疾厄', [L(jiStem)]).find((x) => x.label.startsWith('流年') && /化忌入/.test(x.label))!;
-    const both = jiFactors(zw, at, '疾厄', '流疾厄', [L(jiStem), L(luStem, '大限', 0.5)]).find((x) => x.label.startsWith('流年') && /化忌入/.test(x.label))!;
+    // 把本宮主星改為「平」，只測同宮化祿減 35%，不走祿忌同見（那條要主星廟旺）
+    const c = clone(zw);
+    const mains = c.palaces[at].major.length ? c.palaces[at].major : c.palaces[(at + 6) % 12].major;
+    for (const s of mains) s.brightness = '平';
+    const solo = jiFactors(c, at, '疾厄', '流疾厄', [L(jiStem)]).find((x) => x.label.startsWith('流年') && /化忌入/.test(x.label))!;
+    const both = jiFactors(c, at, '疾厄', '流疾厄', [L(jiStem), L(luStem, '大限', 0.5)]).find((x) => x.label.startsWith('流年') && /化忌入/.test(x.label))!;
     expect(both.value).toBeGreaterThan(solo.value);
     expect(solo.value).toBeLessThan(0);
     // 疾厄 eff = 0.1，負面部分 × 0.65，容許投入加成的誤差
@@ -147,8 +151,10 @@ describe('化忌依情況評分：層級權重', () => {
     expect(jiLayerWeight('流年', 0.5)).toBeLessThan(jiLayerWeight('流年', 1));
     const at = loc(zw, '武曲');
     const abs = (name: string, w: number) => Math.abs(jiFactors({ ...zw, yearStem: '甲' }, at, '疾厄', '流疾厄', [L('壬', name, w)]).find((x) => x.label === `${name}武曲化忌入流疾厄`)!.value);
-    expect(abs('流年', 1)).toBeGreaterThan(abs('大限', 0.5));
-    expect(abs('大限', 0.5)).toBeGreaterThan(abs('生年', 0.5));
+    // 生年改為固定 3～5 點（規則單位／12.5），一定比流年、大限輕
+    expect(abs('生年', 0.5)).toBeLessThan(abs('流年', 1));
+    expect(abs('生年', 0.5)).toBeLessThan(abs('大限', 0.5));
+    expect(abs('流年', 1) / abs('大限', 0.5)).toBeGreaterThan(0.7); // 允許流年因祿忌同見多打一折
   });
 });
 
@@ -191,9 +197,9 @@ describe('化忌白話與依據', () => {
     const y = fortune(zw, bz, 'year', { year: 2032 }, ['工作']).cats[0];
     const f = y.factors.find((x) => x.label === '流年武曲化忌入流官祿')!;
     expect(f).toBeTruthy();
-    expect(f.plain).toMatch(/^〔偏(投入|壓力|收藏)〕今年對工作特別放不下、想做出成績，壓力來自自我要求，不一定是壞事/);
-    expect(f.plain).toMatch(/武曲忌/);
-    expect(f.value).toBeGreaterThan(-1.5);
+    expect(f.plain).toMatch(/^〔(偏(投入|壓力|收藏)|高波動／勞而有獲)〕今年對工作特別放不下、想做出成績，壓力來自自我要求，不一定是壞事/);
+    expect(f.plain).toMatch(/武曲化忌/);
+    expect(f.value).toBeGreaterThan(-15);
   });
   it('每年每個化忌因子都有白話一行（抽 2020–2045 的工作／財運／愛情）', () => {
     let n = 0;

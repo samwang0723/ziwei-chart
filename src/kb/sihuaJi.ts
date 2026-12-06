@@ -14,6 +14,23 @@
  *   負面部分再依序 × (1 − 祿權科／吉星接應) × (1 + 煞星同宮) × 雙忌係數，最後 × 層級權重。
  */
 import type { Cite } from '../lib/analysis/types';
+import JI_SEV from './jiSeverity.json';
+
+export type JiStarSev = { severity: number; meaning: string };
+export const JI_TO_POINTS = 12.5;
+export const LU_JI_RELIEF = JI_SEV.luJiRelief as number;
+export const JI_SHENG = JI_SEV.shengNian as { min: number; max: number; base: number };
+export const JI_STAR_SEV = JI_SEV.stars as Record<string, JiStarSev>;
+
+export function jiSeverityOf(star: string): JiStarSev {
+  return JI_STAR_SEV[star] ?? { severity: 0.85, meaning: '執著與在意' };
+}
+
+/** 單獨的生年化忌（底盤）點數：只扣 3～5 分，依星性嚴重度伸縮。 */
+export function shengNianJiPoints(star: string): number {
+  const pts = JI_SHENG.base * jiSeverityOf(star).severity;
+  return -Math.max(JI_SHENG.min, Math.min(JI_SHENG.max, +pts.toFixed(2)));
+}
 
 export type JiTone = 'invest' | 'save' | 'pressure';
 
@@ -99,8 +116,8 @@ export const JI_PALACE: Record<string, JiPalaceRule> = {
     chongSnip: { caution: '與長輩、上司或文書可能有誤會', tip: '證件合約核對清楚，溝通用書面留底' } },
 };
 
-/** 星曜廟旺利平陷（iztro）對化忌力度的倍率：廟旺緩和，陷放大 */
-export const JI_STRENGTH: Record<string, number> = { 廟: 0.6, 旺: 0.7, 得: 0.85, 利: 0.9, 平: 1, 不: 1.15, 陷: 1.3, '': 1 };
+/** 星曜廟旺利平陷對化忌力度的倍率：見 src/kb/jiSeverity.json（廟 ×0.7、旺 ×0.8、得／利 ×0.9、平 ×1、陷 ×1.15） */
+export const JI_STRENGTH: Record<string, number> = { ...(JI_SEV.brightness as Record<string, number>), '': 1 };
 export const JI_MULT_MIN = 0.4;
 export const JI_MULT_MAX = 1.6;
 
@@ -108,7 +125,7 @@ export const JI_MULT_MAX = 1.6;
 export const JI_LAYER = { 生年: 0.25, 大限: 0.55, 流年主: 1, 流年上層: 0.6, 流月主: 0.85, 流月上層: 0.5, 流日: 0.75 } as const;
 
 /** 接應與疊加 */
-export const JI_OFFSET = { 祿同宮: 0.35, 權同宮: 0.2, 科同宮: 0.1, 吉星每顆: 0.04, 吉星上限: 0.12, 總上限: 0.5, 煞星每顆: 0.12, 煞星上限: 0.36, 雙忌: 1.8, 三忌以上: 2.2 } as const;
+export const JI_OFFSET = { 祿同宮: 0.35, 權同宮: 0.2, 科同宮: 0.1, 吉星每顆: 0.04, 吉星上限: 0.12, 總上限: 0.5, 煞星每顆: 0.12, 煞星上限: 0.36, 雙忌: 1.8, 三忌以上: 2.2, 祿忌同見: 0.55 } as const;
 /** 自化忌：消散、虎頭蛇尾，只給很輕的權重 */
 export const JI_SELF = -0.3;
 /** 會（三合）係數 */
@@ -160,9 +177,10 @@ export const JI_STAR_FLAVOR: Record<string, string> = {
 /** 文件化規則表：About 頁與 README 用 */
 export const JI_MODEL_DOC: { title: string; text: string }[] = [
   { title: '入與沖分開算', text: '化忌落在本宮（入）多半是在意、投入、放不下，罰分輕，在官祿、財帛、田宅甚至會有『投入／收藏』的加分；忌落在對宮、沖到本宮（沖）才是破耗與波動的主要來源，扣分最重。每個宮位各有自己的入、投入、沖係數。' },
-  { title: '星曜強弱', text: '依 iztro 的廟旺得利平不陷：廟 ×0.6、旺 ×0.7、得 ×0.85、利 ×0.9、平 ×1、不 ×1.15、陷 ×1.3。《紫微斗數全書》說『忌星入廟反爲佳』『忌星落陷在閒宮』，就是這個方向。' },
+  { title: '星曜強弱', text: '依 iztro 的廟旺得利平不陷，再依 src/kb/jiSeverity.json：廟 ×0.7、旺 ×0.8、得／利 ×0.9、平 ×1、不 ×1.1、陷 ×1.15。《紫微斗數全書》說『忌星入廟反爲佳』『忌星落陷在閒宮』，就是這個方向。因子說明會寫出星性，以及影響較輕或較大。' },
+  { title: '化忌星性分級', text: '十四主星加上文昌、文曲各有嚴重度乘數（src/kb/jiSeverity.json）。重的約 1.0～1.1：廉貞（是非／情緒／法規）、武曲（財務緊縮）、太陽；輕的約 0.6～0.7：貪狼（慾望／情感落空）、文昌與文曲（文書細節出錯）；其餘如太陰、巨門、天同、天機依三合常用說法介於兩者之間。再乘廟旺係數。' },
   { title: '星曜特例', text: '太陽在寅卯辰巳午、太陰在酉戌亥子化忌，古書以『爲福論』，再 ×0.8；日月陷地 ×1.15（『主大凶』）；太陰另按日生夜生微調。巨門與廟旺太陽同宮 ×0.85（『會太陽則吉凶相半』），子午的石中隱玉格遇煞忌受損 ×1.15。武曲化忌遇擎羊同宮 ×1.2，再見劫煞 ×1.4（對應『武曲劫殺會擎羊因財持刀』，不遇煞則偏向事業與財務上的自我要求）。貪狼在辰戌丑未 ×0.9，陷地 ×1.1（『貪狼破軍居陷地，遇吉化忌終不利』）。廉貞在亥 ×0.7。' },
-  { title: '祿忌同宮與接應', text: '同宮有化祿（含生年祿）負面部分減 35%，化權減 20%，化科減 10%，吉星每顆減 4%（上限 12%），總減幅上限 50%。若祿權與忌同宮又見羊陀火鈴空劫，古書說『作事進退，橫發橫破』，不給減免，改註『有得有失』。同宮煞星每顆負面加 12%（上限 36%）。生年忌與流忌、大限忌與流年忌落同一宮是雙忌，×1.8；三忌以上 ×2.2。' },
-  { title: '層級權重', text: '生年忌 ×0.25（背景，每一期都在）、大限忌 ×0.55、流年忌 ×1（流年最強）；看流月時流月 ×0.85、上層流年 ×0.5。十年運不把各年的流年忌疊在一起：每年的忌已經算進當年的分數，十年分數是各年分數的平均，因子清單改以『某某年』標籤分年列出。' },
+  { title: '祿忌同宮、祿忌同見與雙忌', text: '同宮有化祿負面部分減 35%，化權減 20%，化科減 10%，吉星每顆減 4%（上限 12%），總減幅上限 50%。若祿權與忌同宮又見羊陀火鈴空劫，古書說『作事進退，橫發橫破』，不給減免，改註『有得有失』。同宮煞星每顆負面加 12%（上限 36%）。另有「祿忌同見」（現代規則名，不是古籍原詞）：本宮或三方四正見疊祿、大限化祿，或流年化祿／祿存，且本宮主星廟或旺時，流年、流月化忌的扣分再打 0.55 折，標成『祿忌交戰／帶祿見忌：過程煩、節奏被打亂，但能拿回成果』（高波動／勞而有獲）。大限忌在有疊祿或大限化祿時同樣打 0.55 折。這條與同宮化祿 35% 不重疊計算。雙忌、疊忌的 ×1.8（三忌以上 ×2.2）只加在大限、流年、流月、流日上，而且要有大限忌或流年忌（或流月忌）落到同一宮，或對沖到已有忌的宮；單獨的生年忌不加這個倍數。' },
+  { title: '層級權重與生年忌背景化', text: '流年忌 ×1（流年最強）、大限忌 ×0.55；看流月時流月 ×0.85、上層流年 ×0.5。單獨的生年化忌改為底盤常駐的執念與在意，依星性扣 3～5 點（見 jiSeverity.json），不再用 −10，也不當成突發災難。唯有被大限忌或流年忌疊上或對沖、形成雙忌時，才對大限／流年（流月）那一條套用加重倍數。十年運不把各年的流年忌疊在一起：每年的忌已經算進當年的分數，十年分數是各年分數的平均，因子清單改以『某某年』標籤分年列出。' },
   { title: '自化忌', text: '宮干使本宮星曜自化忌，視為消散、虎頭蛇尾，只扣 0.3。' },
 ];

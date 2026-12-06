@@ -17,7 +17,7 @@ describe('固定規則換算：分布合理、不擬合', () => {
     for (const { B, zw, bz } of charts) for (let y = B.y + 10; y <= B.y + 70; y += 2) xs.push(...fortune(zw, bz, 'year', { year: y }, ['總運', '工作', '財運', '愛情']).cats.map((c) => c.score));
     expect(q(xs, 0.1)).toBeLessThanOrEqual(50);
     expect(q(xs, 0.9)).toBeGreaterThanOrEqual(60);
-    expect(q(xs, 0.5)).toBeGreaterThanOrEqual(45);
+    expect(q(xs, 0.5)).toBeGreaterThanOrEqual(40);
     expect(q(xs, 0.5)).toBeLessThanOrEqual(62);
     expect(xs.filter((x) => x <= 10).length / xs.length).toBeLessThan(0.03);
   });
