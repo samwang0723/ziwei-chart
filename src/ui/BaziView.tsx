@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { LifeContext } from '../lib/life';
 import type { BaZi, MingGongMethod } from '../lib/bazi';
-import { tenGod, tenGodOfBranch, liunianList, jieqiMonths, liuriList, mingGongOf, xunkongOf, xingyunOf, zizuoOf, HIDDEN } from '../lib/bazi';
+import { tenGod, tenGodOfBranch, liunianList, jieqiMonths, liuriList, mingGongOf, xunkongOf, xingyunOf, zizuoOf, HIDDEN, formatYongshenGrades } from '../lib/bazi';
 import { STEM_ELEMENT, BRANCH_ELEMENT, ELEMENT_CLASS } from '../lib/consts';
 import { analyzeBazi } from '../lib/analysis/bazi';
 import { analyzeBaziSchools } from '../lib/schools/bazi';
@@ -74,7 +74,7 @@ function SimpleBazi({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; 
       <div class="kv">
         <span>日主 <b>{dm}{STEM_ELEMENT[dm]}</b>（{bz.strength.verdict}，生扶 {(bz.strength.ratio * 100).toFixed(0)}%）</span>
         <span>格局 <b>{bz.geju.name}</b></span>
-        <span>喜用 <b>{bz.yongshen.favorable.join('、')}</b>・忌 {bz.yongshen.unfavorable.join('、')}</span>
+        <span>喜忌 <b>{formatYongshenGrades(bz.yongshen.grades)}</b></span>
         <span>命宮 {mg}（{method === 'jie' ? '節氣月' : '中氣'}）・身宮 {bz.shenGong}・胎元 {bz.taiYuan}・胎息 {bz.taiXi}</span>
         <span>命卦 <b>{bz.mingGua}</b>{bz.guaGroup}・司令 {bz.renyuan}</span>
         <span>大運{bz.forward ? '順' : '逆'}行・{bz.startText}（{bz.startSolarHms} 交運；{bz.jiaoyunText}）</span>
@@ -195,6 +195,7 @@ function FineChart({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; m
       <div class="kv info-line">
         <span>起運 <b>{bz.startText}</b>（交運 {bz.startSolarHms}；與部分軟體差 1 時，本站依函式庫分鐘數為 {bz.startYMDH[3]} 時）</span>
         <span>交運 {bz.jiaoyunText}</span>
+        <span>日主 <b>{dm}{STEM_ELEMENT[dm]}</b>（{bz.strength.verdict}）・喜忌 {formatYongshenGrades(bz.yongshen.grades)}</span>
         <span>現年虛歲 <b>{age}</b>・司令 {bz.renyuan}</span>
         <span>命卦 <b>{bz.mingGua}</b>{bz.guaGroup}・命宮 {mg}（{method === 'jie' ? '節氣月' : '中氣'}）・身宮 {bz.shenGong}・胎元 {bz.taiYuan}</span>
       </div>

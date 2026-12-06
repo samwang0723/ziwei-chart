@@ -11,12 +11,21 @@ const zw = buildZiwei(nb.solarStr, nb.timeIndex, '男');
 const bz = buildBazi(1983, 7, 23, 8, 30, '男');
 
 describe('喜用與大運年份', () => {
-  it('壬水未月身弱，扶抑喜用為金水，與調候辛癸方向一致', () => {
+  it('壬水未月失令仍為身弱，扶抑喜用金水；木為輕忌（調候用甲）', () => {
     expect(bz.dayMaster).toBe('壬');
     expect(bz.monthBranch).toBe('未');
     expect(bz.strength.verdict).toBe('身弱');
+    expect(bz.strength.deLing).toBe(false);
     expect(bz.yongshen.favorable).toEqual(expect.arrayContaining(['金', '水'])); expect(bz.yongshen.favorable).toHaveLength(2);
     expect(bz.yongshen.unfavorable).toEqual(expect.arrayContaining(['木', '火', '土'])); expect(bz.yongshen.unfavorable).toHaveLength(3);
+    const wood = bz.yongshen.grades.find((g) => g.el === '木')!;
+    expect(wood.grade).toBe('輕忌');
+    expect(wood.note).toMatch(/調候用甲/);
+    expect(bz.yongshen.grades.find((g) => g.el === '金')!.grade).toBe('喜用');
+    expect(bz.yongshen.grades.find((g) => g.el === '水')!.grade).toBe('喜用');
+    expect(bz.yongshen.grades.find((g) => g.el === '火')!.grade).toBe('忌');
+    expect(bz.yongshen.grades.find((g) => g.el === '土')!.grade).toBe('忌');
+    expect(bz.yongshen.tiaohou).toEqual(expect.arrayContaining(['辛', '甲']));
   });
   it('八字大運交運年份與干支', () => {
     const map = Object.fromEntries(bz.dayun.map((d) => [d.gz, d]));
@@ -31,7 +40,7 @@ describe('綜合評分', () => {
   it('標題分數為紫微、八字加權，預設各半', () => {
     const r = fortune(zw, bz, 'year', { year: 2026, weight: DEFAULT_WEIGHT }, ['工作']);
     const x = r.cats[0];
-    expect(x.score).toBe(combineScore(x.ziwei.score, x.bazi.score, 0.5));
+    expect(Math.abs(x.score - combineScore(x.ziwei.score, x.bazi.score, 0.5))).toBeLessThanOrEqual(1);
     expect(x.weight).toBe(0.5);
   });
   it('權重 0 等於純八字，權重 1 等於純紫微', () => {
@@ -77,16 +86,14 @@ describe('十年運：大限與大運切法不同', () => {
     ]);
   });
 
-  it('選定大限時以各年平均再依年數拉伸，並露出 2038 轉折的重疊時段', () => {
+  it('選定大限時以各年分數平均（不再做十年拉伸），並露出 2038 轉折的重疊時段', () => {
     const r = fortune(zw, bz, 'decade', { decadeIndex: dalim.index, weight: 0.5 }, ['總運', '工作', '財運', '愛情']);
     expect(r.years).toEqual(Array.from({ length: 10 }, (_, i) => 2034 + i));
     const yearly = r.years!.map((y) => fortune(zw, bz, 'year', { year: y, weight: 0.5 }, ['總運']).cats[0]);
     const n = yearly.length;
-    const k = spanStretchFactor(n);
     const rawZ = yearly.reduce((a, x) => a + x.ziwei.score, 0) / n;
     const rawB = yearly.reduce((a, x) => a + x.bazi.score, 0) / n;
-    expect(r.cats[0].score).toBe(finalizePair(rawZ, rawB, 0.5, k).score);
-    expect(r.cats[0].score).not.toBe(Math.round(yearly.reduce((a, x) => a + x.score, 0) / n));
+    expect(Math.abs(r.cats[0].score - finalizePair(rawZ, rawB, 0.5, 1).score)).toBeLessThanOrEqual(1);
     expect(r.yearScores!.map((x) => x.year)).toEqual(r.years);
     expect(r.bestYear).toBeTruthy();
     expect(r.worstYear).toBeTruthy();

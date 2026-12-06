@@ -73,7 +73,7 @@ describe('八字 (lunar-javascript) matches reference', () => {
   it('納音', () => expect(bz.pillars.map((p) => p.nayin)).toEqual(['大海水', '天上火', '桑柘木', '覆燈火']));
   it('地勢', () => expect(bz.pillars.map((p) => p.dishi)).toEqual(['臨官', '養', '帝旺', '墓']));
   it('空亡', () => expect(bz.pillars.map((p) => p.xunkong)).toEqual(['子丑', '子丑', '寅卯', '寅卯']));
-  it('日主壬水 身弱', () => { expect(bz.dayMaster).toBe('壬'); expect(bz.strength.verdict).toBe('身弱'); });
+  it('日主壬水 未月失令為身弱', () => { expect(bz.dayMaster).toBe('壬'); expect(bz.strength.verdict).toBe('身弱'); expect(bz.strength.deLing).toBe(false); });
   it('大運逆行 5年1個月8天起運', () => { expect(bz.forward).toBe(false); expect(bz.startYMDH.slice(0, 3)).toEqual([5, 1, 8]); });
   it('大運序列與歲數', () => {
     expect(bz.dayun.map((d) => d.gz)).toEqual(['戊午', '丁巳', '丙辰', '乙卯', '甲寅', '癸丑', '壬子', '辛亥', '庚戌', '己酉']);
@@ -121,7 +121,8 @@ describe('八字 (lunar-javascript) matches reference', () => {
     expect(th.yong).toEqual(['辛', '甲', '癸']);
     expect(bz.yongshen.favorable).toContain('金');
     expect(bz.yongshen.favorable).toContain('水');
-    expect(bz.yongshen.unfavorable).toContain('木'); // 扶抑身弱忌食傷木，調候卻取甲
+    expect(bz.yongshen.unfavorable).toContain('木'); // 扶抑仍列木為忌，層級則是輕忌（調候用甲）
+    expect(bz.yongshen.grades.find((g) => g.el === '木')?.grade).toBe('輕忌');
     const bun = analyzeBaziSchools(bz, { dayunGz: '乙卯', yearGz: '丁未' });
     expect(bun.schools.map((s) => s.id)).toEqual(['ziping', 'fuyi', 'tiao', 'mang', 'sanming']);
     expect(bun.compare.title).toBe('各派異同');

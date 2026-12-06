@@ -1,6 +1,7 @@
 import L from 'lunar-javascript';
 import { STEMS, BRANCHES, STEM_ELEMENT, BRANCH_ELEMENT } from './consts';
 import { toTw } from './zhTw';
+import { tiaohouOf } from './analysis/classics';
 import type { Gender } from './input';
 const { Solar } = L as any;
 
@@ -40,6 +41,18 @@ export interface Pillar { label: string; gan: string; zhi: string; gz: string; g
 export interface DaYun { index: number; gz: string; startYear: number; endYear: number; startAge: number; endAge: number; }
 export interface Relation { type: string; desc: string; members: string[]; }
 export interface ShenSha { name: string; pillars: string[]; basis: string; }
+export type YongGrade = '喜用' | '次喜' | '閒' | '輕忌' | '忌';
+export interface ElGrade { el: string; grade: YongGrade; note?: string }
+export const YONG_ELS = ['木', '火', '土', '金', '水'] as const;
+export const GRADE_STEM_W: Record<YongGrade, number> = { 喜用: 1.2, 次喜: 0.6, 閒: 0, 輕忌: -0.4, 忌: -1.2 };
+export const GRADE_HIDE_W: Record<YongGrade, number> = { 喜用: 1, 次喜: 0.5, 閒: 0, 輕忌: -0.35, 忌: -1 };
+export function formatYongshenGrades(grades: ElGrade[]): string {
+  return grades.map((g) => (g.note ? `${g.el}：${g.grade}（${g.note}）` : `${g.el}：${g.grade}`)).join('・');
+}
+export function elGradeOf(ys: { favorable: string[]; unfavorable: string[]; grades?: ElGrade[] }, el: string): ElGrade {
+  return ys.grades?.find((g) => g.el === el) ?? { el, grade: ys.favorable.includes(el) ? '喜用' : ys.unfavorable.includes(el) ? '忌' : '閒' };
+}
+
 export interface Strength { score: number; ratio: number; verdict: '身強' | '身弱' | '中和偏強' | '中和偏弱'; deLing: boolean; detail: { el: string; weight: number; group: string }[]; reasons: string[]; }
 export interface BaZi {
   pillars: Pillar[]; dayMaster: string; dmElement: string; gender: Gender;
@@ -47,7 +60,7 @@ export interface BaZi {
   forward: boolean; startText: string; startSolar: string; startSolarHms: string; jiaoyunText: string; startYMDH: [number, number, number, number];
   dayun: DaYun[]; xiaoyun: { year: number; age: number; gz: string }[]; strength: Strength; relations: Relation[]; shensha: ShenSha[];
   geju: { name: string; basis: string; chapter: string };
-  yongshen: { favorable: string[]; unfavorable: string[]; useGroup: string; reasons: string[] };
+  yongshen: { favorable: string[]; unfavorable: string[]; useGroup: string; reasons: string[]; grades: ElGrade[]; tiaohou: string[] };
   birthYear: number; lunarMonth: number; monthBranch: string; solar: { y: number; m: number; d: number; h: number; mi: number };
 }
 
@@ -263,7 +276,8 @@ export function buildBazi(y: number, m: number, d: number, h: number, mi: number
   const startSol = yun.getStartSolar();
   const strength = calcStrength(pillars, dm);
   const geju = calcGeju(pillars, dm);
-  const yongshen = calcYongshen(strength, dm, pillars);
+  const lunarMonth = Math.abs(lunar.getMonth());
+  const yongshen = calcYongshen(strength, dm, pillars, lunarMonth);
   const gua = calcMingGua(y, m, d, h, mi, gender);
   const [sy, sm, sd, sh] = startYMDH;
   const hms: string = startSol.toYmdHms();
@@ -273,7 +287,7 @@ export function buildBazi(y: number, m: number, d: number, h: number, mi: number
     forward: yun.isForward(), startText: `${sy}年${sm}月${sd}日${sh}時上大運`,
     startSolar: startSol.toYmd(), startSolarHms: hms.length >= 16 ? hms.slice(0, 16) : hms,
     jiaoyunText: formatJiaoyun(startSol), startYMDH, dayun, xiaoyun, strength, relations: calcRelations(pillars), shensha: calcShensha(pillars),
-    mingGua: gua.name, guaGroup: gua.group, renyuan: calcRenyuan(lunar), geju, yongshen, birthYear: y, lunarMonth: Math.abs(lunar.getMonth()), monthBranch: pillars[1].zhi, solar: { y, m, d, h, mi },
+    mingGua: gua.name, guaGroup: gua.group, renyuan: calcRenyuan(lunar), geju, yongshen, birthYear: y, lunarMonth, monthBranch: pillars[1].zhi, solar: { y, m, d, h, mi },
   };
 }
 
@@ -291,9 +305,20 @@ export function calcStrength(pillars: Pillar[], dm: string): Strength {
   const ratio = support / total;
   const mg = groupOfElement(dm, BRANCH_ELEMENT[pillars[1].zhi]);
   const deLing = mg === '比劫' || mg === '印';
-  const verdict = ratio >= 0.55 ? '身強' : ratio >= 0.47 ? '中和偏強' : ratio >= 0.4 ? '中和偏弱' : '身弱';
+  const verdict: Strength['verdict'] = ratio >= 0.55 ? '身強' : ratio >= 0.47 ? '中和偏強' : ratio >= 0.4 ? '中和偏弱' : '身弱';
+  const zhis = pillars.map((p) => p.zhi);
+  const has = (z: string) => zhis.includes(z);
+  const combos: string[] = [];
+  for (const [a, b, c, el] of [['申', '子', '辰', '水'], ['亥', '卯', '未', '木'], ['寅', '午', '戌', '火'], ['巳', '酉', '丑', '金']] as [string, string, string, string][]) {
+    const n = [a, b, c].filter(has).length;
+    if (n >= 2) combos.push(n === 3 ? `${a}${b}${c}三合${el}` : `${[a, b, c].filter(has).join('')}半合${el}`);
+  }
+  for (const [a, b, el] of [['亥', '子', '水'], ['寅', '卯', '木'], ['巳', '午', '火'], ['申', '酉', '金']] as [string, string, string][]) {
+    if (has(a) && has(b)) combos.push(`${a}${b}半會${el}`);
+  }
   const reasons = [
     `月令${pillars[1].zhi}屬${BRANCH_ELEMENT[pillars[1].zhi]}，對日主${dm}${STEM_ELEMENT[dm]}而言是「${mg}」，${deLing ? '得令' : '失令'}。`,
+    `日支${pillars[2].zhi}為${changsheng(dm, pillars[2].zhi)}，年支${pillars[0].zhi}為${changsheng(dm, pillars[0].zhi)}${combos.length ? `；另見${combos.join('、')}` : ''}。`,
     `全局生扶（印、比劫）力量約 ${support.toFixed(1)}，剋洩耗（官殺、食傷、財）約 ${(total - support).toFixed(1)}，生扶比例 ${(ratio * 100).toFixed(0)}%。`,
   ];
   return { score: support - (total - support), ratio, verdict, deLing, detail, reasons };
@@ -313,7 +338,23 @@ export function calcGeju(pillars: Pillar[], dm: string) {
   return { name, basis: `${basis}，對日主${dm}為${god}，故為${name}。`, chapter: god === '劫財' && yinyang(dm) === '陽' ? '四十三、論陽刃' : ZP_CHAPTER[god] };
 }
 
-export function calcYongshen(s: Strength, dm: string, pillars: Pillar[]) {
+export function buildYongGrades(dm: string, favorable: string[], unfavorable: string[], lunarMonth?: number): { grades: ElGrade[]; tiaohou: string[] } {
+  const tiaohou = lunarMonth ? (tiaohouOf(dm, lunarMonth)?.yong ?? []) : [];
+  const grades: ElGrade[] = YONG_ELS.map((el) => {
+    const tiaoStems = tiaohou.filter((st) => STEM_ELEMENT[st] === el);
+    if (favorable.includes(el)) {
+      return { el, grade: '喜用' as const, note: tiaoStems.length ? `兼調候用${tiaoStems.join('')}` : undefined };
+    }
+    if (unfavorable.includes(el) && tiaoStems.length) {
+      return { el, grade: '輕忌' as const, note: `調候用${tiaoStems.join('')}` };
+    }
+    if (unfavorable.includes(el)) return { el, grade: '忌' as const };
+    return { el, grade: '閒' as const, note: tiaoStems.length ? `調候用${tiaoStems.join('')}` : undefined };
+  });
+  return { grades, tiaohou };
+}
+
+export function calcYongshen(s: Strength, dm: string, pillars: Pillar[], lunarMonth?: number) {
   const by: Record<string, number> = { 比劫: 0, 印: 0, 食傷: 0, 財: 0, 官殺: 0 };
   s.detail.forEach((d) => (by[d.group] += d.weight));
   const reasons: string[] = [];
@@ -332,9 +373,17 @@ export function calcYongshen(s: Strength, dm: string, pillars: Pillar[]) {
   }
   const all = ['比劫', '印', '食傷', '財', '官殺'];
   const unfav = all.filter((g) => !fav.includes(g));
-  reasons.push(`五行換算：喜 ${fav.map((g) => `${g}（${elementOfGroup(dm, g)}）`).join('、')}；忌 ${unfav.map((g) => `${g}（${elementOfGroup(dm, g)}）`).join('、')}。`);
-  reasons.push('此為扶抑法的簡化推算，實際取用仍需參酌調候（見《窮通寶鑑》）與格局成敗（見《子平真詮》），請視為參考起點而非定論。');
-  return { favorable: fav.map((g) => elementOfGroup(dm, g)), unfavorable: unfav.map((g) => elementOfGroup(dm, g)), useGroup, reasons };
+  const favorable = fav.map((g) => elementOfGroup(dm, g));
+  const unfavorable = unfav.map((g) => elementOfGroup(dm, g));
+  const { grades, tiaohou } = buildYongGrades(dm, favorable, unfavorable, lunarMonth);
+  reasons.push(`五行換算：扶抑喜 ${fav.map((g) => `${g}（${elementOfGroup(dm, g)}）`).join('、')}；忌 ${unfav.map((g) => `${g}（${elementOfGroup(dm, g)}）`).join('、')}。`);
+  if (tiaohou.length) {
+    reasons.push(`調候用神為${tiaohou.join('、')}。喜忌改採層級（喜用／次喜／閒／輕忌／忌）：${formatYongshenGrades(grades)}。調候所取的天干不按純忌滿扣。`);
+  } else {
+    reasons.push(`喜忌層級：${formatYongshenGrades(grades)}。`);
+  }
+  reasons.push('此為扶抑法的簡化推算，並以《窮通寶鑑》調候用神修正層級，實際取用仍需參酌格局成敗（見《子平真詮》），請視為參考起點而非定論。');
+  return { favorable, unfavorable, useGroup, reasons, grades, tiaohou };
 }
 
 // ---------- 合沖刑害 ----------

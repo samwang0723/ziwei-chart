@@ -12,8 +12,9 @@
  *     流馬 +0.3（出行 +1）、流鸞／流喜 +1（愛情）。
  *  D. 原局底盤：主星廟旺 +0.6、落陷 −0.6；六吉每顆 +0.3；六煞每顆 −0.5；生年忌 −0.8、生年祿 +0.8。
  *
- * 八字側（本期干支對喜忌與十神；流年層的大運與流年同權，作為十年底色）：
- *  E. 天干屬喜用 +1.2、屬忌 −1.2；地支按藏干比例計分（本氣／中氣／餘氣），不以本氣五行一概而論。
+ * 八字側（本期干支對喜忌與十神；流年層的大運權重 0.55，作為十年底色，避免與流年疊加兩次滿扣）：
+ *  E. 喜忌分層級（喜用／次喜／閒／輕忌／忌），天干喜用 +1.2、忌 −1.2、輕忌約 −0.4；調候用神（如夏月壬水之甲）不按純忌滿扣，改為中性略喜。
+ *     身弱見傷官／食傷，若原局或流年有印或比劫，再減輕（傷官配印）。地支按藏干比例計分。
  *     類別十神：工作看官殺／印／食傷，財運看財／比劫／食傷，
  *     愛情看配偶星（男財女官）與桃花、日支沖合，
  *     健康看印／食傷／官殺、五行喜忌與藏象（木肝膽筋、火心血目、土脾胃、
@@ -31,8 +32,8 @@
  *  避免一顆化忌主導，同時不再把總運平均成一灘水。
  *  分數落在 5–98，只有真正極端才靠近兩端。
  *
- * 十年運：先算各年已校正的綜合分，再取加權平均（預設各年等權），
- * 並依年數做額外拉伸（十年約 DECADE_STRETCH），讓一生各段大限能拉開到約 30–85。
+ * 十年運：先算各年已校正的綜合分，再取平均（預設各年等權），不再做十年拉伸，
+ * 以免一段略差的大運被按到地板。若整段平均已飽和在極低分、又沒有多項獨立重罰，會抬回中低段。
  * 畫面上標出最好與最弱的年份。重疊時段（大限 × 大運）仍列成時間軸，
  * 避免把換運年份（例如 2038）平均進整段大限而看不見轉折。
  *
@@ -47,7 +48,7 @@ import type { ZChart } from './ziwei';
 import { horoscope, starLocator, opposite, sanfang, palaceIndexFrom } from './ziwei';
 import { SIHUA, HUA, LUCKY, SHA, STEM_ELEMENT, BRANCH_ELEMENT, BRANCHES } from './consts';
 import type { BaZi } from './bazi';
-import { tenGod, tenGodOfBranch, GOD_GROUP, ganzhiOf, HIDDEN } from './bazi';
+import { tenGod, tenGodOfBranch, GOD_GROUP, ganzhiOf, HIDDEN, elGradeOf, GRADE_STEM_W, GRADE_HIDE_W, groupOfElement } from './bazi';
 import { STARS } from '../kb/stars';
 import { HUA_CITE } from '../kb/sihua';
 import type { Cite } from './analysis/types';
@@ -357,6 +358,44 @@ function palaceFactors(c: ZChart, natalIdx: number, palName: string, cat: CatKey
   return f;
 }
 
+function periodHasSupport(bz: BaZi, gzs: { gz: string }[]): boolean {
+  const yin = elOf(bz.dayMaster, '印'), peer = elOf(bz.dayMaster, '比劫');
+  const els: string[] = [];
+  for (const p of bz.pillars) els.push(STEM_ELEMENT[p.gan], BRANCH_ELEMENT[p.zhi], ...p.hidden.map((s) => STEM_ELEMENT[s]));
+  for (const { gz } of gzs) {
+    const g = gz[0], z = gz[1];
+    els.push(STEM_ELEMENT[g], BRANCH_ELEMENT[z], ...(HIDDEN[z] || []).map((s) => STEM_ELEMENT[s]));
+  }
+  return els.includes(yin) || els.includes(peer);
+}
+function softenShiShang(bz: BaZi, el: string, grade: string, value: number, gzs: { gz: string }[]): { value: number; extra: string } {
+  if (grade !== '輕忌' || groupOfElement(bz.dayMaster, el) !== '食傷' || bz.strength.ratio >= 0.47 || !periodHasSupport(bz, gzs)) {
+    return { value, extra: '' };
+  }
+  return { value: value * 0.45, extra: '；身弱見食傷本為輕洩，但原局或流年有印／比劫可配印或生身，扣分再減輕' };
+}
+function polarizeStem(bz: BaZi, stem: string, gzs: { gz: string }[]): { value: number; grade: string; why: string } {
+  const el = STEM_ELEMENT[stem];
+  const g = elGradeOf(bz.yongshen, el);
+  // 調候用神只有在扶抑上偏忌時才改成中性略喜；本身已是喜用的辛、癸保持喜用分。
+  if (bz.yongshen.tiaohou?.includes(stem) && g.grade !== '喜用' && g.grade !== '次喜') {
+    return { value: 0.25, grade: '調候用神', why: `${stem}為調候用神（${el}），雖扶抑上不是主喜，仍作中性略喜，不按忌神滿扣。` };
+  }
+  const soft = softenShiShang(bz, el, g.grade, GRADE_STEM_W[g.grade], gzs);
+  const tiao = bz.yongshen.tiaohou?.includes(stem) ? '（兼調候用神）' : '';
+  return { value: soft.value, grade: g.grade, why: `屬${g.grade}${g.note ? `（${g.note}）` : ''}${tiao}。${soft.extra}` };
+}
+function polarizeHidden(bz: BaZi, stem: string, gzs: { gz: string }[]): { value: number; grade: string; why: string } {
+  const el = STEM_ELEMENT[stem];
+  const g = elGradeOf(bz.yongshen, el);
+  if (bz.yongshen.tiaohou?.includes(stem) && g.grade !== '喜用' && g.grade !== '次喜') {
+    return { value: 0.1, grade: '調候用神', why: `所藏${stem}為調候用神，不按忌神滿扣。` };
+  }
+  const soft = softenShiShang(bz, el, g.grade, GRADE_HIDE_W[g.grade], gzs);
+  const tiao = bz.yongshen.tiaohou?.includes(stem) ? '（兼調候用神）' : '';
+  return { value: soft.value, grade: g.grade, why: `屬${g.grade}${g.note ? `（${g.note}）` : ''}${tiao}。${soft.extra}` };
+}
+
 function baziFactors(bz: BaZi, gzs: { gz: string; name: string; weight: number }[], cat: CatKey): Factor[] {
   const f: Factor[] = []; const dm = bz.dayMaster; const fav = (el: string) => bz.yongshen.favorable.includes(el);
   const dayZhi = bz.pillars[2].zhi;
@@ -371,17 +410,19 @@ function baziFactors(bz: BaZi, gzs: { gz: string; name: string; weight: number }
     const groups = [gg, zg, ...hidAll.map((s) => GOD_GROUP[tenGod(dm, s)])];
     const has = (x: string) => groups.includes(x);
     if (cat === '總運') {
-      f.push({ side: '八字', label: `${name}${g}（${tenGod(dm, g)}）`, value: (fav(STEM_ELEMENT[g]) ? 1.2 : -1.2) * w, why: `${name}天干${g}屬${STEM_ELEMENT[g]}，為日主${dm}的${tenGod(dm, g)}，屬${fav(STEM_ELEMENT[g]) ? '喜用' : '忌神'}。` });
+      const st = polarizeStem(bz, g, gzs);
+      f.push({ side: '八字', label: `${name}${g}（${tenGod(dm, g)}，${st.grade}）`, value: st.value * w, why: `${name}天干${g}屬${STEM_ELEMENT[g]}，為日主${dm}的${tenGod(dm, g)}，${st.why}` });
       const ws = hidAll.length === 1 ? [1.2] : hidAll.length === 2 ? [0.8, 0.4] : [0.7, 0.35, 0.15];
       hidAll.forEach((s, k) => {
         const el = STEM_ELEMENT[s], god = tenGod(dm, s), tag = k === 0 ? `本氣${s}` : `藏${s}`;
-        f.push({ side: '八字', label: `${name}${z}${tag}（${god}）`, value: (fav(el) ? 1 : -1) * ws[k] * w, why: `${name}地支${z}${k === 0 ? '本氣' : '所藏'}${s}屬${el}，為${god}，屬${fav(el) ? '喜用' : '忌神'}。地支按藏干比例計分，不以本氣五行一概而論。` });
+        const hd = polarizeHidden(bz, s, gzs);
+        f.push({ side: '八字', label: `${name}${z}${tag}（${god}，${hd.grade}）`, value: hd.value * ws[k] * w, why: `${name}地支${z}${k === 0 ? '本氣' : '所藏'}${s}屬${el}，為${god}，${hd.why}地支按藏干比例計分，不以本氣五行一概而論。` });
       });
     }
     if (cat === '工作') {
       if (has('官殺')) f.push({ side: '八字', label: `${name}見官殺`, value: (fav(STEM_ELEMENT[g]) || fav(BRANCH_ELEMENT[z]) ? 1 : -0.6) * w, why: `官殺代表職位與壓力；對本命為${fav(elOf(dm, '官殺')) ? '喜，主得職權' : '忌，主壓力、責任加重'}。` });
       if (has('印')) f.push({ side: '八字', label: `${name}見印星`, value: 0.6 * w, why: '印星代表貴人、資格、上司支持。' });
-      if (has('食傷') && !has('官殺')) f.push({ side: '八字', label: `${name}見食傷`, value: 0.3 * w, why: '食傷利表現與創意，但食傷剋官，注意與上司意見不合。' });
+      if (has('食傷')) f.push({ side: '八字', label: `${name}見食傷`, value: (has('官殺') ? 0.25 : 0.65) * w, why: has('官殺') ? '食傷剋官，職位上容易意見不合，但技能與表達仍用得上。' : '食傷主技能、表達與創意，工作上是把本事做出來，不一定是壞事。' });
     }
     if (cat === '財運') {
       if (has('財')) f.push({ side: '八字', label: `${name}見財星`, value: (fav(elOf(dm, '財')) ? 1.5 : 0.5) * w, why: `財星透出／坐支，${fav(elOf(dm, '財')) ? '為喜，主進財' : '有財可見，但對身弱者是「財多身弱」，求財辛苦'}。` });
@@ -399,28 +440,35 @@ function baziFactors(bz: BaZi, gzs: { gz: string; name: string; weight: number }
     if (cat === '健康') {
       const el = STEM_ELEMENT[g];
       if (has('印')) f.push({ side: '八字', label: `${name}見印星`, value: (fav(elOf(dm, '印')) ? 0.8 : 0.3) * w, why: '印星主身體資源與休養；印為喜時較能養身，為忌時容易思慮過重。' });
-      if (has('食傷')) f.push({ side: '八字', label: `${name}見食傷`, value: (fav(elOf(dm, '食傷')) ? 0.2 : -0.8) * w, why: '食傷主洩氣與勞心勞力，為忌時較耗神，需顧作息。' });
+      if (has('食傷')) {
+        const sg = elGradeOf(bz.yongshen, elOf(dm, '食傷')).grade;
+        const sv = sg === '喜用' || sg === '次喜' ? 0.2 : sg === '閒' ? 0 : sg === '輕忌' ? -0.25 : -0.8;
+        const soft = softenShiShang(bz, elOf(dm, '食傷'), sg, sv, gzs);
+        f.push({ side: '八字', label: `${name}見食傷`, value: soft.value * w, why: `食傷主洩氣與勞心勞力，五行屬${sg}。${soft.extra}` });
+      }
       if (has('官殺')) f.push({ side: '八字', label: `${name}見官殺`, value: (fav(elOf(dm, '官殺')) ? 0.2 : -0.5) * w, why: '官殺主壓力，壓力過大時身體也容易緊繃。' });
       const organ = ORGAN[el];
       const lifeEl = LIFESTYLE[el];
-      const favEl = fav(el);
+      const stH = polarizeStem(bz, g, gzs);
+      const gW = stH.grade === '調候用神' ? 0.1 : stH.value >= 0 ? 0.3 * (stH.value / 1.2) : Math.max(-0.35, stH.value * 0.3);
       f.push({
-        side: '八字', label: `${name}${g}屬${el}（${favEl ? '喜用' : '忌神'}）`,
-        value: (favEl ? 0.3 : -0.35) * w,
-        why: `${name}天干${g}屬${el}，對日主為${favEl ? '喜用' : '忌神'}。依傳統五行藏象，${el}對應${organ}；這只是保養傾向，不是診斷或預測疾病。`,
-        snip: favEl
+        side: '八字', label: `${name}${g}屬${el}（${stH.grade}）`,
+        value: gW * w,
+        why: `${name}天干${g}屬${el}，對日主為${stH.grade}。依傳統五行藏象，${el}對應${organ}；這只是保養傾向，不是診斷或預測疾病。`,
+        snip: stH.value >= 0
           ? { good: `${el}氣較得用，${organ}這塊相對有休養的本錢`, tip: lifeEl.tip }
           : { caution: `${el}氣偏旺或偏耗時，${lifeEl.watch}`, tip: lifeEl.tip },
       });
       const bel = BRANCH_ELEMENT[z];
       if (bel && bel !== el) {
-        const favB = fav(bel);
+        const bg = elGradeOf(bz.yongshen, bel);
         const lifeB = LIFESTYLE[bel];
+        const bW = bg.grade === '喜用' || bg.grade === '次喜' ? 0.18 : bg.grade === '閒' || bg.grade === '輕忌' ? (bg.grade === '輕忌' ? -0.1 : 0) : -0.22;
         f.push({
-          side: '八字', label: `${name}${z}屬${bel}（${favB ? '喜用' : '忌神'}）`,
-          value: (favB ? 0.18 : -0.22) * w,
-          why: `${name}地支${z}屬${bel}，對日主為${favB ? '喜用' : '忌神'}。${bel}對應${ORGAN[bel]}，宜從作息與飲食上留意，不是疾病預測。`,
-          snip: favB
+          side: '八字', label: `${name}${z}屬${bel}（${bg.grade}${bg.note ? `，${bg.note}` : ''}）`,
+          value: bW * w,
+          why: `${name}地支${z}屬${bel}，對日主為${bg.grade}${bg.note ? `（${bg.note}）` : ''}。${bel}對應${ORGAN[bel]}，宜從作息與飲食上留意，不是疾病預測。`,
+          snip: bW >= 0
             ? { good: `地支${bel}氣較得用，${ORGAN[bel]}相對較有休養空間`, tip: lifeB.tip }
             : { caution: `地支${bel}氣較擾或偏耗時，${lifeB.watch}`, tip: lifeB.tip },
         });
@@ -541,14 +589,26 @@ function yearTag(ys: number[], n: number): string {
   return ys.length >= n ? `（每年）` : `（${ys.length} 年有）`;
 }
 
+/** 十年分就是各年分數的平均。已校正的年分再做 2.7 倍拉伸，會把 32 分按到地板 5。 */
+function unsaturateDecade(mean: number, list: CatResult[], side: 'ziwei' | 'bazi'): number {
+  const s = Math.round(mean);
+  if (s > 22) return s;
+  const labels = new Set<string>();
+  for (const x of list) {
+    for (const f of x[side].factors) {
+      if (f.value <= -1) labels.add(f.label.replace(/（[^）]*）/g, ''));
+    }
+  }
+  // 真有好幾項彼此獨立的重罰，且多數年份已接近地板，才保留低分；否則視為校正飽和，抬回中低段。
+  if (labels.size >= 3 && list.filter((x) => x[side].score <= 12).length >= Math.ceil(list.length * 0.7)) return Math.max(12, s);
+  return Math.max(s, 28);
+}
 function avgCat(key: CatKey, list: CatResult[], weight: number, yrs?: number[], life?: LifeContext): CatResult {
   const n = list.length || 1;
-  const k = spanStretchFactor(n);
   const rawC = list.reduce((a, x) => a + x.score, 0) / n;
-  const rawZ = list.reduce((a, x) => a + x.ziwei.score, 0) / n;
-  const rawB = list.reduce((a, x) => a + x.bazi.score, 0) / n;
-  const fin = finalizePair(rawZ, rawB, weight, k);
-  // finalizePair stretches both sides with k; raw yearly scores are already combine-stretched, so this is the extra span stretch.
+  const rawZ = unsaturateDecade(list.reduce((a, x) => a + x.ziwei.score, 0) / n, list, 'ziwei');
+  const rawB = unsaturateDecade(list.reduce((a, x) => a + x.bazi.score, 0) / n, list, 'bazi');
+  const fin = finalizePair(rawZ, rawB, weight, 1);
   const score = fin.score, zwS = fin.ziwei, bzS = fin.bazi;
   const pos = +(list.reduce((a, x) => a + x.pos, 0) / n).toFixed(2);
   const neg = +(list.reduce((a, x) => a + x.neg, 0) / n).toFixed(2);
@@ -578,11 +638,11 @@ function avgCat(key: CatKey, list: CatResult[], weight: number, yrs?: number[], 
     const tw = ys.length === 1 ? `${ys[0]}年` : ys.length >= n ? '這段期間每年' : '這幾年';
     return { ...f, label: f.label + yearTag(ys, n), years: ys, plain: f.plain?.replace(/^(〔[^〕]*〕)今年/, `$1${tw}`) };
   });
-  const summary = `這段期間共 ${n} 年，標題分數是各年綜合分的平均再略為拉開，讓十年之間的高低還看得出差異。主要影響：${factors.slice(0, 3).map((x) => x.label).join('、') || '各年流年起伏為主'}。`;
+  const summary = `這段期間共 ${n} 年，標題分數是各年綜合分的平均，不再另外拉伸。主要影響：${factors.slice(0, 3).map((x) => x.label).join('、') || '各年流年起伏為主'}。`;
   const ziwei: SideScore = { score: zwS, pos: zp, neg: zn, factors: factors.filter((f) => f.side !== '八字') };
   const bazi: SideScore = { score: bzS, pos: bp, neg: bn, factors: factors.filter((f) => f.side === '八字') };
   const plain = plainFromFactors(factors, key, { rating: ratingOf(score), life });
-  const blendNote = key === '總運' ? `分數為區間內各年已校正綜合分的平均，再依 ${n} 年做拉伸（避免十年平均糊成中段）。拉伸前平均約 ${Math.round(rawC)}，紫微 ${Math.round(rawZ)}、八字 ${Math.round(rawB)}；拉伸後綜合 ${score}（紫微 ${zwS}・八字 ${bzS}）。` : undefined;
+  const blendNote = key === '總運' ? `分數為區間內各年已校正綜合分的平均（紫微 ${zwS}、八字 ${bzS}，綜合 ${score}）。不再另外做十年拉伸，以免一段略差的大運被按到地板。` : undefined;
   return { key, score, pos, neg, label: el.label, tone: el.tone, rating: ratingOf(score), factors, summary, plain, ziwei, bazi, weight, diverge: divergeText(zwS, bzS, factors), blendNote };
 }
 
@@ -650,7 +710,7 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
   const dayun = bz.dayun.find((d) => Y >= d.startYear && Y <= d.endYear);
   const gzs = kind === 'day' ? [{ gz: gzi.day, name: '流日', weight: 1 }, { gz: gzi.month, name: '流月', weight: 0.4 }]
     : kind === 'month' ? [{ gz: gzi.month, name: '流月', weight: 1 }, { gz: gzi.year, name: '流年', weight: 0.4 }]
-    : kind === 'year' ? [{ gz: gzi.year, name: '流年', weight: 1 }, ...(dayun ? [{ gz: dayun.gz, name: '大運', weight: 1 }] : [])]
+    : kind === 'year' ? [{ gz: gzi.year, name: '流年', weight: 1 }, ...(dayun ? [{ gz: dayun.gz, name: '大運', weight: 0.55 }] : [])]
     : dayun ? [{ gz: dayun.gz, name: '大運', weight: 1 }] : [];
   const mingIdx = sc.index;
   const want = cats;

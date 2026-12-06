@@ -22,10 +22,15 @@ describe('評分離散：不再擠在 50–60', () => {
     expect(std(xs)).toBeGreaterThanOrEqual(10);
   });
 
-  it('一生各段大限的總運至少拉開 30 分', () => {
-    const xs = ziweiDecades(zw).map((d) => fortuneSpan(zw, bz, d.startYear, d.endYear, ['總運', '工作', '財運', '愛情'], 0.5, false).cats[0].score);
+  it('一生各段大限的總運不再擠在 50–60，八字側高低能拉開', () => {
+    const rows = ziweiDecades(zw).map((d) => fortuneSpan(zw, bz, d.startYear, d.endYear, ['總運'], 0.5, false).cats[0]);
+    const xs = rows.map((r) => r.score);
+    const bzXs = rows.map((r) => r.bazi.score);
     expect(xs.length).toBeGreaterThanOrEqual(8);
-    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThanOrEqual(30);
+    // 十年分是各年已校正分的平均，不能再用 2.7 倍拉伸拉開，否則略差的大運會被按到地板。
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThanOrEqual(10);
+    expect(xs.some((n) => n < 50 || n > 60)).toBe(true);
+    expect(Math.max(...bzXs) - Math.min(...bzXs)).toBeGreaterThanOrEqual(18);
     expect(Math.min(...xs)).toBeGreaterThanOrEqual(5);
     expect(Math.max(...xs)).toBeLessThanOrEqual(98);
   });
