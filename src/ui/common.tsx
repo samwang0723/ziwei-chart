@@ -53,10 +53,10 @@ function Sec({ s, open }: { s: Section; open: boolean }) {
   const paras = s.paras.map((p, i) => <ParaView key={i} p={p} />);
   return <section class={`sec ${o ? 'open' : ''}`}>
     <h3 onClick={() => setO(!o)}><span>{s.title}</span><span class="chev" aria-hidden="true">{o ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}</span></h3>
-    {o && <>
+    {o && <div class="sec-body">
       {s.plain && <PlainBlock plain={s.plain} lead />}
       {(s.plain || factors) ? <details class="basis"><summary>命理依據</summary>{factors}{paras}</details> : paras}
-    </>}
+    </div>}
   </section>;
 }
 export function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: any; wide?: boolean }) {

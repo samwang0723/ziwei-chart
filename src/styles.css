@@ -71,7 +71,11 @@ main{padding:8px}.loading{padding:40px 16px;text-align:center;color:var(--mute)}
 .sheet-body{overflow:auto;padding:10px 12px calc(16px + env(safe-area-inset-bottom))}button.x{border:none;background:none;font-size:18px;color:var(--mute)}
 /* ===== sections ===== */
 .sec{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0;overflow:hidden}
-.sec h3{margin:0;padding:10px 12px;font-size:15.5px;display:flex;justify-content:space-between;cursor:pointer;background:#fbf3e7}
+.sec h3{margin:0;padding:10px 14px;font-size:15.5px;display:flex;justify-content:space-between;cursor:pointer;background:#fbf3e7}
+.sec-body{padding:12px 14px 14px}
+.sec-body .para{padding-left:0;padding-right:0}
+.sec-body .plain-block{margin:0 0 12px}
+.sec-body .basis{margin:4px 0 0}
 .para{padding:8px 12px;border-top:1px solid #f1e8dc;line-height:1.75;font-size:14.5px}.para p{margin:0 0 4px}
 .para-label{font-weight:700;color:var(--acc);margin-bottom:2px}.tone-good .para-label{color:var(--pos)}.tone-bad .para-label{color:var(--neg)}
 .tone-good{border-left:3px solid var(--pos)}.tone-bad{border-left:3px solid var(--neg)}.tone-mixed{border-left:3px solid var(--mix)}
@@ -91,7 +95,7 @@ main{padding:8px}.loading{padding:40px 16px;text-align:center;color:var(--mute)}
 .donuts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;justify-items:center;margin:8px 0}.donuts.nine{grid-template-columns:repeat(3,1fr)}.donuts.five{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 6px}.donuts.five .donut-wrap{flex:0 0 30%;max-width:33%}@media (min-width:560px){.donuts.five{display:grid;grid-template-columns:repeat(5,1fr)}.donuts.five .donut-wrap{flex:unset;max-width:none}}
 @media(min-width:700px){.donuts.nine{grid-template-columns:repeat(9,1fr)}}
 .donut{text-align:center}.donut-label{font-size:13px;font-weight:700;margin-top:-2px}
-.catcard{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;background:#fff}
+.catcard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:6px 0;background:#fff}
 .catcard.t-pos{border-left:4px solid var(--pos)}.catcard.t-neg{border-left:4px solid var(--neg)}.catcard.t-mix{border-left:4px solid var(--mix)}
 .cc-h{display:flex;gap:8px;align-items:center;cursor:pointer;flex-wrap:wrap}.cc-t{font-weight:700}.cc-r{color:var(--mute);font-size:13px}.cc-h .chev{margin-left:auto;color:var(--acc);font-size:12.5px}
 .cc-s{margin:4px 0;line-height:1.6;font-size:14px}
@@ -175,6 +179,13 @@ button.enter{display:block;width:100%;margin:8px 0;background:linear-gradient(90
 .ysel-years button b{font-variant-numeric:tabular-nums}
 
 .rc-go{display:flex;align-items:center;gap:2px;justify-content:flex-end}
+
+.more-old{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:0 14px 14px}
+.more-old>summary{padding:10px 0;font-weight:700;cursor:pointer;list-style:none;display:flex;align-items:center;min-height:44px;color:var(--acc)}
+.more-old>summary::-webkit-details-marker{display:none}
+.more-old>summary::before{content:"";width:0;height:0;border-left:5px solid var(--acc);border-top:4px solid transparent;border-bottom:4px solid transparent;margin-right:8px}
+.more-old[open]>summary::before{transform:rotate(90deg)}
+.more-old .sec{margin:8px 0 0}
 
 /* ===== schools ===== */
 .school-tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;-webkit-overflow-scrolling:touch}
