@@ -331,3 +331,35 @@ header.top .icon-btn:hover,header.top .icon-btn:focus-visible{background:rgba(25
 .pfp .pfp-ev li{display:flex;gap:6px;align-items:baseline;font-size:12.5px;line-height:1.55;padding:3px 0;border-bottom:1px dashed var(--line)}
 .pfp .pfp-ev .evd{flex:none;color:var(--mute);min-width:74px}.pfp .pfp-ev .evc{flex:none}.pfp .pfp-ev .evn a{margin-left:2px;font-size:11px}
 .about .valid-table{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0}.about .valid-table th,.about .valid-table td{border-bottom:1px solid var(--line);padding:4px 3px;text-align:left}
+
+/* ===== 稱骨 ===== */
+.chenggu{padding:14px 14px 12px}
+.chenggu-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.chenggu-head h3{margin:0}
+.chenggu-tag{font-size:11.5px;color:#8a1f2b;background:#f8efe4;border:1px solid #e6d3b6;border-radius:999px;padding:1px 8px;letter-spacing:.06em}
+.chenggu-lunar{margin:4px 0 8px;color:var(--mute);font-size:13px;line-height:1.6}
+.chenggu-hero{text-align:center;padding:8px 0 4px}
+.chenggu-total{font-size:40px;font-weight:800;color:#8a1f2b;letter-spacing:.12em;line-height:1.15}
+.chenggu-subtitle{margin-top:4px;font-size:16px;color:#6a3a28}
+.chenggu-scale{display:flex;align-items:center;gap:8px;margin:10px 4px 14px}
+.chenggu-scale-l{font-size:11px;color:var(--mute);flex:none}
+.chenggu-scale-track{position:relative;flex:1;height:8px;border-radius:99px;background:linear-gradient(90deg,#d7c4a6,#e8c16a 55%,#c9a227);box-shadow:inset 0 0 0 1px #e3d6c6}
+.chenggu-scale-mark{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#8a1f2b;border:2px solid #f6e7b2;box-shadow:0 0 0 1px #8a1f2b;transform:translate(-50%,-50%)}
+.chenggu-parts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 12px}
+@media(min-width:700px){.chenggu-parts{grid-template-columns:repeat(4,1fr)}.chenggu-total{font-size:48px}}
+.chenggu-part{background:#fbf3e7;border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:center}
+.chenggu-part-l{font-size:11px;color:var(--mute)}
+.chenggu-part-k{font-size:16px;font-weight:700;margin:2px 0}
+.chenggu-part-w{font-size:14px;color:#8a1f2b;font-weight:700}
+.chenggu-seg{margin:4px 0 6px;justify-content:center}
+.chenggu-seg-note{margin:0 0 10px;font-size:12.5px;color:var(--mute);line-height:1.6}
+.chenggu-poem-block h4,.chenggu-plain h4{margin:0 0 6px;font-size:14px;color:var(--acc)}
+.chenggu-poem{margin:0 0 12px;padding:12px 14px;background:#fff8ee;border:1px solid #ead9bf;border-radius:12px;text-align:center;font-size:17px;line-height:1.95}
+.chenggu-poem p{margin:0}
+.chenggu-plain{margin:0 0 10px}
+.chenggu-plain p{margin:0;font-size:15px;line-height:1.8}
+.chenggu-caution{margin:8px 0 6px}
+.chenggu-method{margin-top:4px;font-size:13px;color:#5a4636}
+.chenggu-method summary{cursor:pointer;color:var(--acc)}
+.chenggu-method ul{margin:6px 0 0;padding-left:1.2em;line-height:1.75}
+.chenggu-method li{margin:4px 0}

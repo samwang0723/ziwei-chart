@@ -9,6 +9,7 @@ import type { LifeContext } from '../lib/life';
 import { loadFortuneWeight, saveFortuneWeight, loadFortuneDetail, saveFortuneDetail, detailCaption, type DetailMode } from '../lib/fortune';
 import { WeightBar } from './FortuneView';
 import { IconChevronLeft, IconChevronRight, IconPrinter, IconShare, IconBtn } from './icons';
+import { ChengguCard } from './ChengguView';
 
 const CARDS = [
   { id: 'natal', title: '先天報告', sub: '先天命盤分析', g: 'linear-gradient(135deg,#ff9a8b,#ff6a88 55%,#ff99ac)' },
@@ -73,6 +74,7 @@ export function ReportsView({ c, bz, name, life }: { c: ZChart; bz: BaZi; name: 
       <StarBadge star={all[x.id].star} />
       <div class="rc-t">{x.title}</div><div class="rc-s">{x.sub}</div><div class="rc-y">{x.id === 'thisyear' ? year : x.id === 'nextyear' ? year + 1 : x.id === 'decade' ? `${c.palaces[curDecade].decadal[0]}–${c.palaces[curDecade].decadal[1]}歲` : ''}</div><div class="rc-go">查看 <IconChevronRight size={16} /></div>
     </button>)}</div>
+    <ChengguCard bz={bz} />
   </div>;
 }
 function share(r: Report) {
