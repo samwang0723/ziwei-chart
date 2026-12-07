@@ -74,6 +74,7 @@ export function BaziAnalysis({ bz, nowYear }: { bz: BaZi; nowYear: number }) {
       <p class="ba-q">問：{rep.kong.question}</p>
       <p>{rep.kong.conclusion}</p>
       <ul>{rep.kong.points.map((p) => <li key={p.h}><b>{p.h}：</b>{p.t}</li>)}</ul>
+      <p class="ba-end"><b>{rep.kong.ending.split('。')[0]}。</b>{rep.kong.ending.split('。').slice(1).join('。')}</p>
     </section>
 
     <section class="ba-sec">
@@ -94,6 +95,18 @@ export function BaziAnalysis({ bz, nowYear }: { bz: BaZi; nowYear: number }) {
     <section class="ba-sec">
       <h4>三、前後五年大運流年走勢（{rows[0].year}–{rows[rows.length - 1].year}）</h4>
       <p>{rep.years.intro}</p>
+      {rep.dayunStructures.length ? <div class="ba-dy-list">
+        {rep.dayunStructures.map((d) => <article key={d.gz + d.startYear} class={`ba-dy ${d.isCurrent ? 'now' : ''}`}>
+          <h5>{d.isCurrent ? '當步' : ''}{d.gz}大運（{d.startYear}–{d.endYear}，{d.startAge}–{d.endAge}歲）</h5>
+          <ul>
+            <li><b>基調：</b>{d.基調}</li>
+            <li><b>主題：</b>{d.主題}</li>
+            <li><b>節奏參考：</b>{d.節奏參考}</li>
+            <li><b>應期：</b>{d.應期}</li>
+          </ul>
+          <p class="note">上五年看天干、下五年看地支，只是參考刻度，不是鐵律。</p>
+        </article>)}
+      </div> : null}
       <TrendChart rows={rows} sel={sel} onSel={setSel} />
       <div class="menc-read ba-read" aria-live="polite">
         <b>{cur.year}</b> <Gz gz={cur.gz} />（{cur.dayunLabel}{cur.dayun}）

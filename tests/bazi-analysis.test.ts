@@ -91,10 +91,29 @@ describe('命書各段', () => {
     expect(rep.natal[0].t).toContain('壬子日（元劫）');
     expect(rep.natal[1].t).toContain('正官格');
     expect(rep.topics).toHaveLength(7);
-    expect(rep.kong.points.map((p) => p.h)).toEqual(['大運一般不論空亡', '忌神逢空反而是好事', '喜神逢旺、逢合可解空']);
+    const kh = rep.kong.points.map((p) => p.h);
+    expect(kh).toEqual(['虛而不實、勢微非絕', '逢空看忌喜', '沖空、合空、填實（民俗說法）']);
+    expect(rep.kong.points[2].t).toContain('民俗');
+    expect(rep.kong.ending).toContain('空亡是提示，不是定局');
+    expect(rep.kong.conclusion).toContain('勢微非絕');
+    expect(rep.kong.conclusion).not.toMatch(/接下來\d+年一場空[^：]*$/);
+    expect(rep.dayunStructures.map((d) => d.gz)).toEqual(['乙卯', '甲寅']);
+    const yibo = rep.dayunStructures[0];
+    expect(yibo.基調).toMatch(/刑|害|三合/);
+    expect(yibo.基調).toContain('貫穿整十年');
+    expect(yibo.主題).toContain('傷官');
+    expect(yibo.主題).toMatch(/通根|虛浮/);
+    expect(yibo.節奏參考).toContain('參考刻度');
+    expect(yibo.節奏參考).toContain('非鐵律');
+    expect(yibo.應期).toMatch(/2026|2025/);
+    expect(JSON.stringify(rep.dayunStructures)).not.toMatch(/風水|擺設|財位|床頭/);
     expect(rep.years.intro).toContain('乙卯大運');
     expect(rep.years.intro).toContain('2028交入甲寅大運');
     expect(rep.questions[0]).toContain('2026丙午');
+    const y22 = rep.years.rows.find((r) => r.year === 2022)!;
+    expect(y22.trend).toContain('勢微而非絕');
+    expect(y22.trend).toContain('填實');
+    expect(y22.score).toBe(59.7);
   });
   const births: [number, number, number, number, number, '男' | '女'][] = [
     [1990, 2, 10, 14, 0, '女'], [1975, 11, 3, 22, 15, '男'], [2001, 9, 9, 5, 10, '女'], [2020, 3, 1, 12, 0, '女'], [1948, 12, 31, 23, 30, '男'],

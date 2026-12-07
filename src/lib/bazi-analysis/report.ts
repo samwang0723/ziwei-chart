@@ -7,6 +7,7 @@ import { tenGod, tenGodOfBranch, GOD_GROUP, elementOfGroup, changsheng, HIDDEN, 
 import { STEM_ELEMENT, BRANCH_ELEMENT } from '../consts';
 import { deriveChart, elementsVisible, KE, SHENG, type DerivedChart } from './chart';
 import { evaluateYear, scoreLabel, LIUHE_MAP, CHONG_MAP, HAI_MAP, type YearEval, type Element } from './score';
+import { buildDayunStructures, type DayunStructure } from './dayun';
 
 
 /** 吉凶分對應的畫面標籤。平分又有沖或害（變動值 ≥ 15）時寫「平中帶動」，對應範例 2023 的用語。 */
@@ -43,10 +44,11 @@ export interface YearRow {
 }
 export interface BaziReport {
   disclaimer: string;
-  kong: { question: string; runs: { gz: string; startYear: number; hitDay: boolean; hitYear: boolean }[]; conclusion: string; points: Para[] };
+  kong: { question: string; runs: { gz: string; startYear: number; hitDay: boolean; hitYear: boolean }[]; conclusion: string; points: Para[]; ending: string };
   natal: Para[];
   topics: Para[];
   years: { intro: string; rows: YearRow[] };
+  dayunStructures: DayunStructure[];
   advice: Para[];
   questions: string[];
   chart: DerivedChart;
@@ -146,6 +148,10 @@ function trendFor(bz: BaZi, ch: DerivedChart, year: number, gz: string, ev: Year
     if (x1 && !x2) s.push(`但地支${gz[1]}為忌，後勁需顧`);
     else if (!x1 && x2) s.push(`地支${gz[1]}為喜用，根基尚穩`);
   }
+  if (ch.kongWang.includes(gz[1])) {
+    if (ev.parts.hasInteraction) s.push(`地支${gz[1]}本是日柱空亡，今年有沖合害相見，勢微而非絕`);
+    else s.push(`地支${gz[1]}落日柱空亡，勢微而非絕（計分仍依原式打折；民俗有「填實」之說，本站不改分數）`);
+  }
   if (ch.tiaohouGan.includes(gz[0])) s.push(`調候用神${gz[0]}${STEM_ELEMENT[gz[0]]}透出`);
   const end = LABEL_END[label];
   if (end && !s.some((t) => t.includes(end) || (label === '平中帶動' && t.includes('靠專業輸出站穩')))) s.push(end);
@@ -187,7 +193,7 @@ export function buildBaziReport(bz: BaZi, nowYear: number): BaziReport {
   const nextDy = bz.dayun.find((d) => d.startYear > nowYear && d.startYear <= nowYear + 5);
   const dyDesc = (d: DaYun) => {
     const g = tenGod(dm, d.gz[0]); const el = STEM_ELEMENT[d.gz[0]];
-    const kong = ch.kongWang.includes(d.gz[1]) ? (isXi(ch, BRANCH_ELEMENT[d.gz[1]]) ? '，逢空亡助力打折' : '，逢空亡減輕折損') : '';
+    const kong = ch.kongWang.includes(d.gz[1]) ? (isXi(ch, BRANCH_ELEMENT[d.gz[1]]) ? '，地支逢空，勢微而非絕，喜用需靠實務補強' : '，地支逢空，勢微而非絕，忌神較虛') : '';
     const tiao = ch.tiaohouGan.includes(d.gz[0]) && !isXi(ch, el) ? `，但${d.gz[0]}${el}有調候之用` : '';
     return `${d.gz}大運（${g}，${el}${isXi(ch, el) ? '喜用' : '忌神'}${kong}${tiao}）`;
   };
@@ -200,28 +206,37 @@ export function buildBaziReport(bz: BaZi, nowYear: number): BaziReport {
   const runs = bz.dayun.slice(ci, ci + 4).map((d) => ({ gz: d.gz, startYear: d.startYear, hitDay: ch.kongWang.includes(d.gz[1]), hitYear: ch.yearKong.includes(d.gz[1]) }));
   const dayHits = runs.filter((r) => r.hitDay);
   const yearOnly = runs.filter((r) => r.hitYear && !r.hitDay);
-  const kongPoints: Para[] = [{ h: '大運一般不論空亡', t: '空亡主要看原局，其次流年；大運看的是十年五行氣勢，不以空亡論成敗。' }];
-  if (dayHits.length) {
-    const el = BRANCH_ELEMENT[dayHits[0].gz[1]]; const g = grp(el);
-    const gzs = dayHits.map((r) => r.gz).join('／');
-    kongPoints.push(isXi(ch, el)
-      ? { h: '喜神逢空力量打折', t: `喜用${favEls.join('')}、忌${jiEls.join('')}；${gzs}${el}運（喜用${g}）落日柱空亡，助力要靠流年沖合引動才落實。` }
-      : { h: '忌神逢空反而是好事', t: `喜用${favEls.join('')}、忌${jiEls.join('')}；${gzs}${el}運（忌神${g}）落日柱空亡，空掉部分${KONG_HARM[g]}。` });
+  const kongPoints: Para[] = [
+    { h: '虛而不實、勢微非絕', t: '空是力量虛而不實，不是歸零。「落空者，勢微而非絕」——仍有宮位意涵，只是較難穩固落地，像風口燭火，搖曳並非熄滅。' },
+  ];
+  const xiHits = dayHits.filter((r) => isXi(ch, BRANCH_ELEMENT[r.gz[1]]));
+  const jiHits = dayHits.filter((r) => !isXi(ch, BRANCH_ELEMENT[r.gz[1]]));
+  let xiJi = `原則是「逢空看忌喜」：喜用${favEls.join('')}、忌${jiEls.join('')}。落空的是忌神，反有把壞的架空之意；落空的是喜用，才需要在現實裡多補強。`;
+  if (jiHits.length) {
+    const el = BRANCH_ELEMENT[jiHits[0].gz[1]]; const g = grp(el);
+    xiJi += `${jiHits.map((r) => r.gz).join('／')}${el}運（忌神${g}）落日柱空亡，空掉部分${KONG_HARM[g]}，這是好事，但力量只是較虛，不是完全沒有。`;
+  }
+  if (xiHits.length) {
+    const el = BRANCH_ELEMENT[xiHits[0].gz[1]]; const g = grp(el);
+    xiJi += `${xiHits.map((r) => r.gz).join('／')}${el}運（喜用${g}）落日柱空亡，助力較虛，要靠實務一步步做實，不能當成自動兌現。`;
   }
   if (yearOnly.length) {
     const el = STEM_ELEMENT[yearOnly[0].gz[0]];
     const elCombos = combos.filter((c) => c.el === el).map((c) => c.text);
     const strong = vis[el] >= 3 || elCombos.length > 0;
-    kongPoints.push({ h: '喜神逢旺、逢合可解空', t: `${yearOnly.map((r) => r.gz).join('／')}僅年柱空亡，影響小${strong ? `；原局${el}旺${elCombos.length ? `（${join(elCombos)}）` : ''}，旺不為空、合能解空，${el}運${isXi(ch, el) ? '喜用依然實際助力' : '也照常起作用'}` : ''}。` });
+    xiJi += `${yearOnly.map((r) => r.gz).join('／')}只是年柱空亡，對日主本人影響更輕${strong ? `；原局${el}旺${elCombos.length ? `（${join(elCombos)}）` : ''}，勢本來就不弱` : ''}。`;
   }
+  kongPoints.push({ h: '逢空看忌喜', t: xiJi });
+  kongPoints.push({ h: '沖空、合空、填實（民俗說法）', t: '傳統還有「沖空、合空、填實」三種變化：大運或流年帶來與空亡地支相沖或相合的干支時，空亡的力量可能在特定時間被激活或改變作用；同一空亡在不同歲運的感受可以完全不同。這是民俗文化說法，用來觀察變化，不是保證。另：流年地支本身就是空亡、又沒有沖害合時，本站計分仍依原式把地支分打五折（勢微）；即使民俗稱該年「填實」，也不改分數，只在文字標明勢微而非絕。' });
   const anyHit = runs.some((r) => r.hitDay || r.hitYear);
   const kong = {
-    question: '大運走到空亡，是不是接下來就「一場空」？',
+    question: '空亡是不是等於「一場空」、什麼都沒有？',
     runs,
     conclusion: anyHit
-      ? `日柱${P[2].gz}空亡（${ch.kongWang.join('')}）、年柱${P[0].gz}空亡（${ch.yearKong.join('')}）。接下來大運${runs.map((r) => `${r.gz}（${r.startYear}）`).join('、')}中，${runs.filter((r) => r.hitDay || r.hitYear).map((r) => `${r.gz}落${r.hitDay ? '日柱' : '年柱'}空亡`).join('、')}，但這不代表接下來${runs.length * 10}年一場空：`
-      : `日柱${P[2].gz}空亡（${ch.kongWang.join('')}）、年柱${P[0].gz}空亡（${ch.yearKong.join('')}）。接下來四步大運都不落空亡，這個顧慮可以放下；以下是空亡的一般看法：`,
+      ? `日柱${P[2].gz}空亡（${ch.kongWang.join('')}）、年柱${P[0].gz}空亡（${ch.yearKong.join('')}）。接下來大運${runs.map((r) => `${r.gz}（${r.startYear}）`).join('、')}中，${runs.filter((r) => r.hitDay || r.hitYear).map((r) => `${r.gz}落${r.hitDay ? '日柱' : '年柱'}空亡`).join('、')}。空亡是「虛而不實、勢微非絕」，不是歸零，更不是接下來${runs.length * 10}年什麼都沒有：`
+      : `日柱${P[2].gz}空亡（${ch.kongWang.join('')}）、年柱${P[0].gz}空亡（${ch.yearKong.join('')}）。接下來四步大運都不落空亡；空亡仍是「虛而不實、勢微非絕」，下面是一般看法：`,
     points: kongPoints,
+    ending: '空亡是提示，不是定局。它告訴你哪個方向需要多花心思、踏實經營，不是把路關死。',
   };
 
   // ---------- 1 命盤技法 ----------
@@ -361,7 +376,9 @@ export function buildBaziReport(bz: BaZi, nowYear: number): BaziReport {
     '特定現實選擇評估：換工作、置產、投資、進修的時機點。',
   ];
 
-  return { disclaimer: DISCLAIMER, kong, natal, topics, years: { intro, rows }, advice, questions, chart: ch };
+  const dayunStructures = buildDayunStructures(bz, ch, rows[0]?.year ?? nowYear - 5, rows[rows.length - 1]?.year ?? nowYear + 5, nowYear);
+
+  return { disclaimer: DISCLAIMER, kong, natal, topics, years: { intro, rows }, dayunStructures, advice, questions, chart: ch };
 }
 
 export { CHONG_MAP, HAI_MAP, LIUHE_MAP };
