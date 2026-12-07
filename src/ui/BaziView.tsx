@@ -8,6 +8,7 @@ import { loadMingGongMethod, saveMingGongMethod } from './store';
 import { IconChevronDown, IconChevronUp } from './icons';
 import { ChengguCard } from './ChengguView';
 import { useCenterSelected } from './scrollRow';
+import { BaziAnalysis } from './BaziAnalysis';
 
 const short = (g: string) => ({ 比肩: '比', 劫財: '劫', 食神: '食', 傷官: '傷', 偏財: '才', 正財: '財', 七殺: '殺', 正官: '官', 偏印: '梟', 正印: '印', 日主: '主' } as any)[g] || g;
 
@@ -49,6 +50,7 @@ export function BaziView({ bz, nowYear, life }: { bz: BaZi; nowYear: number; lif
     </div>
     {mode === 'fine' ? <FineChart bz={bz} nowYear={nowYear} method={method} life={life} /> : <SimpleBazi bz={bz} nowYear={nowYear} method={method} life={life} />}
     <ChengguCard bz={bz} />
+    <BaziAnalysis bz={bz} nowYear={nowYear} />
   </div>;
 }
 

@@ -1,0 +1,123 @@
+/**
+ * 流年吉凶分：使用者提供的 Python `evaluate_year` / `calc_pillar_score` 逐行移植。
+ * 係數在 src/kb/baziAnalysis.json 的 score 段，固定不調。
+ * 與原式唯一差別：沖、害、三合改用完整表（六沖、六害、四個三合），
+ * 原式只列了它那張盤用得到的幾組；三合成「忌神局」時給對稱扣分（見 docs/bazi-analysis.md）。
+ */
+import KB from '../../kb/baziAnalysis.json';
+import { STEM_ELEMENT, BRANCH_ELEMENT } from '../consts';
+
+export type Element = '木' | '火' | '土' | '金' | '水';
+export interface AnalysisChart {
+  /** 原局四支（年、月、日、時） */
+  natalZhi: string[];
+  dayZhi: string;
+  /** 日柱旬空 */
+  kongWang: string[];
+  /** 調候用神天干 */
+  tiaohouGan: string[];
+  /** 五行喜忌分，-20..+20 */
+  wuxingScore: Record<Element, number>;
+}
+export interface YearEval {
+  流年: string;
+  大運: string;
+  吉凶分: number;
+  變動值: number;
+  關鍵標籤: string[];
+  /** 拆解，方便畫面解釋 */
+  parts: { dayun: number; year: number; interaction: number; tiaohou: number; hasInteraction: boolean };
+  hits: { kind: '沖' | '害' | '三合'; with: string; dayZhi?: boolean; element?: string; xi?: boolean }[];
+}
+
+const S = KB.score;
+const pairMap = (pairs: string[][]) => {
+  const m: Record<string, string> = {};
+  for (const [a, b] of pairs) { m[a] = b; m[b] = a; }
+  return m;
+};
+export const CHONG_MAP = pairMap(KB.chong);
+export const HAI_MAP = pairMap(KB.hai);
+export const LIUHE_MAP = pairMap(KB.liuhe);
+export const SANHE = KB.sanhe as [string, string, string, string][];
+
+/** 對齊 Python round(x, 1)：依二進位實值取最近，剛好一半時取偶數。 */
+export function round1(x: number): number {
+  // 真正的「剛好一半」只會出現在 x 為 1/4 的倍數（.25／.75）；其餘交給 toFixed（依二進位實值取最近）
+  if (Number.isInteger(x * 4) && !Number.isInteger(x * 2)) {
+    const f = Math.floor(x * 10);
+    return (f % 2 === 0 ? f : f + 1) / 10;
+  }
+  return Number(x.toFixed(1));
+}
+
+export function calcPillarScore(gan: string, zhi: string, chart: AnalysisChart, hasChongOrHe = false): number {
+  const ganScore = chart.wuxingScore[STEM_ELEMENT[gan] as Element];
+  const zhiScore = chart.wuxingScore[BRANCH_ELEMENT[zhi] as Element];
+  const k = chart.kongWang.includes(zhi) && !hasChongOrHe ? S.kongWangK : 1.0;
+  return S.pillarGanW * ganScore + S.pillarZhiW * (zhiScore * k);
+}
+
+/** 流年三合：流年地支加上原局另外兩支湊成完整三合局。 */
+export function sanheOf(yZhi: string, natalZhi: string[]): { members: string; element: string } | null {
+  for (const [a, b, c, el] of SANHE) {
+    const g = [a, b, c];
+    if (!g.includes(yZhi)) continue;
+    if (g.filter((z) => z !== yZhi).every((z) => natalZhi.includes(z))) return { members: g.join(''), element: el };
+  }
+  return null;
+}
+
+export function evaluateYear(dyGan: string, dyZhi: string, yGan: string, yZhi: string, chart: AnalysisChart): YearEval {
+  let volatility = 0;
+  const tags: string[] = [];
+  const hits: YearEval['hits'] = [];
+  let interaction = 0;
+  let has = false;
+  const ws = chart.wuxingScore;
+
+  const chong = CHONG_MAP[yZhi];
+  if (chong && chart.natalZhi.includes(chong)) {
+    has = true; volatility += S.volChong;
+    if (chong === chart.dayZhi) {
+      interaction += ws[BRANCH_ELEMENT[yZhi] as Element] < 0 ? S.chongDayZhiJi : S.chongDayZhiOther;
+      tags.push('沖夫妻宮/根基動盪');
+      hits.push({ kind: '沖', with: chong, dayZhi: true });
+    } else {
+      interaction += S.chongOther;
+      tags.push('地支相沖');
+      hits.push({ kind: '沖', with: chong });
+    }
+  }
+  const hai = HAI_MAP[yZhi];
+  if (hai && chart.natalZhi.includes(hai)) {
+    has = true; volatility += S.volHai; interaction += S.hai;
+    tags.push('地支相害（留意人際/健康）');
+    hits.push({ kind: '害', with: hai, dayZhi: hai === chart.dayZhi });
+  }
+  const sh = sanheOf(yZhi, chart.natalZhi);
+  if (sh) {
+    has = true;
+    const xi = ws[sh.element as Element] >= 0;
+    interaction += xi ? S.sanheXi : S.sanheJi;
+    tags.push(`${sh.members}三合${xi ? '喜用局' : '忌神局'}`);
+    hits.push({ kind: '三合', with: sh.members, element: sh.element, xi });
+  }
+
+  const sDayun = calcPillarScore(dyGan, dyZhi, chart);
+  const sYear = calcPillarScore(yGan, yZhi, chart, has);
+  let sTiaohou = 0;
+  if (chart.tiaohouGan.includes(yGan)) { sTiaohou = S.tiaohou; tags.push(`透出調候用神(${yGan})`); }
+
+  const raw = S.base + S.dayunW * sDayun + S.yearW * sYear + interaction + sTiaohou;
+  const final = Math.max(S.min, Math.min(S.max, round1(raw)));
+  return {
+    流年: yGan + yZhi, 大運: dyGan + dyZhi, 吉凶分: final, 變動值: volatility, 關鍵標籤: tags,
+    parts: { dayun: round1(sDayun), year: round1(sYear), interaction, tiaohou: sTiaohou, hasInteraction: has },
+    hits,
+  };
+}
+
+export function scoreLabel(score: number): string {
+  return (KB.labels.find((l) => score >= l.min) ?? KB.labels[KB.labels.length - 1]).label;
+}
