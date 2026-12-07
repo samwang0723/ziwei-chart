@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { BaZi } from '../lib/bazi';
 import { buildBaziReport, type YearRow } from '../lib/bazi-analysis';
+import { kongQuotes, gejuQuotes, dayunQuotes, yearQuotes, rishiQuotes, type Quote, type RishiTable } from '../lib/bazi-analysis/gujian';
 import { STEM_ELEMENT, BRANCH_ELEMENT, ELEMENT_CLASS } from '../lib/consts';
 import { splinePath } from '../lib/spline';
 import { monthChartBox } from './chartLayout';
@@ -55,8 +56,31 @@ function TrendChart({ rows, sel, onSel }: { rows: YearRow[]; sel: number; onSel:
   </div>;
 }
 
-function Tags({ tags }: { tags: string[] }) {
-  return tags.length ? <span class="ba-tags">{tags.map((t) => <i key={t}>{t}</i>)}</span> : <span class="ba-none">—</span>;
+function Tags({ tags, extra = [] }: { tags: string[]; extra?: string[] }) {
+  return tags.length || extra.length
+    ? <span class="ba-tags">{tags.map((t) => <i key={t}>{t}</i>)}{extra.map((t) => <i key={t} class="ba-xtag">{t}</i>)}</span>
+    : <span class="ba-none">—</span>;
+}
+
+function Gujian({ quotes }: { quotes: Quote[] }) {
+  if (!quotes.length) return null;
+  return <div class="ba-gj">
+    <div class="ba-gj-h">古籍參照（三命通會）</div>
+    {quotes.map((x) => <figure key={x.text} class="ba-gj-q">
+      <blockquote>{x.tag ? <i class="ba-gj-tag">{x.tag}</i> : null}「{x.text}」</blockquote>
+      <figcaption>—— <a href={x.url} target="_blank" rel="noopener">《三命通會》{x.ref}</a></figcaption>
+      <p class="ba-gj-g"><b>本站解讀：</b>{x.gloss}</p>
+    </figure>)}
+    <div class="ba-gj-n">原文逐字摘錄，省略處以「……」標示；較嚇人的句子已略去。白話是本站自己的解讀，古書語氣偏絕對，僅供文化參考，不影響分數。</div>
+  </div>;
+}
+
+function Extras({ r, brief = false }: { r: YearRow; brief?: boolean }) {
+  return <div class="ba-ext">
+    <div class="ba-ov"><b>{r.overlay.scene}</b>：{r.overlay.text}。</div>
+    {r.kongLines.filter((t) => !brief || t.startsWith('流年')).map((t) => <div key={t} class="ba-kl">空亡：{t}</div>)}
+    {r.notes.map((t) => <div key={t} class="ba-nt">{t}</div>)}
+  </div>;
 }
 
 export function BaziAnalysis({ bz, nowYear }: { bz: BaZi; nowYear: number }) {
@@ -65,6 +89,12 @@ export function BaziAnalysis({ bz, nowYear }: { bz: BaZi; nowYear: number }) {
   const [sel, setSel] = useState(() => Math.max(0, rows.findIndex((r) => r.isNow)));
   const cur = rows[Math.min(sel, rows.length - 1)];
   const [showWs, setShowWs] = useState(false);
+  const [rishi, setRishi] = useState<RishiTable | null>(null);
+  useEffect(() => { let on = true; import('../kb/sanmingRishi.json').then((m) => { if (on) setRishi(m.default as unknown as RishiTable); }); return () => { on = false; }; }, []);
+  const gKong = useMemo(() => kongQuotes(rep.chart), [rep]);
+  const gNatal = useMemo(() => [...(rishi ? rishiQuotes(bz, rishi) : []), ...gejuQuotes(bz)], [bz, rishi]);
+  const gDayun = useMemo(() => dayunQuotes(), []);
+  const gYear = useMemo(() => yearQuotes(cur, rep.chart), [cur, rep]);
   return <div class="card ba">
     <h3>八字命書分析</h3>
     <p class="ba-disc">{rep.disclaimer}</p>
@@ -74,12 +104,14 @@ export function BaziAnalysis({ bz, nowYear }: { bz: BaZi; nowYear: number }) {
       <p class="ba-q">問：{rep.kong.question}</p>
       <p>{rep.kong.conclusion}</p>
       <ul>{rep.kong.points.map((p) => <li key={p.h}><b>{p.h}：</b>{p.t}</li>)}</ul>
+      <Gujian quotes={gKong} />
       <p class="ba-end"><b>{rep.kong.ending.split('。')[0]}。</b>{rep.kong.ending.split('。').slice(1).join('。')}</p>
     </section>
 
     <section class="ba-sec">
       <h4>一、命盤技法解讀</h4>
       <ul>{rep.natal.map((p) => <li key={p.h}><b>{p.h}：</b>{p.t}</li>)}</ul>
+      <Gujian quotes={gNatal} />
       <button type="button" class="linkish ba-ws-btn" aria-expanded={showWs} onClick={() => setShowWs(!showWs)}>{showWs ? '收起' : '看'}五行分怎麼算</button>
       {showWs && <div class="ba-ws">
         {rep.chart.derivation.map((d) => <div key={d.el}><b class={ELEMENT_CLASS[d.el]}>{d.el}</b>（{d.group}）<span class="ba-ws-n">{d.score > 0 ? '+' : ''}{d.score}</span>：{d.steps.join('；')}</div>)}
@@ -97,22 +129,29 @@ export function BaziAnalysis({ bz, nowYear }: { bz: BaZi; nowYear: number }) {
       <p>{rep.years.intro}</p>
       {rep.dayunStructures.length ? <div class="ba-dy-list">
         {rep.dayunStructures.map((d) => <article key={d.gz + d.startYear} class={`ba-dy ${d.isCurrent ? 'now' : ''}`}>
-          <h5>{d.isCurrent ? '當步' : ''}{d.gz}大運（{d.startYear}–{d.endYear}，{d.startAge}–{d.endAge}歲）</h5>
+          <h5>{d.isCurrent ? '當步' : ''}{d.gz}大運（{d.startYear}–{d.endYear}，{d.startAge}–{d.endAge}歲）{d.tags.length ? <Tags tags={[]} extra={d.tags} /> : null}</h5>
           <ul>
+            <li><b>人生階段：</b>{d.人生階段}</li>
             <li><b>基調：</b>{d.基調}</li>
             <li><b>主題：</b>{d.主題}</li>
             <li><b>節奏參考：</b>{d.節奏參考}</li>
+            <li><b>十神讀法：</b>{d.十神讀法}</li>
             <li><b>應期：</b>{d.應期}</li>
+            <li><b>轉折窗：</b>{d.轉折窗}</li>
+            <li><b>交脫期：</b>{d.交脫期}</li>
           </ul>
           <p class="note">上五年看天干、下五年看地支，只是參考刻度，不是鐵律。</p>
         </article>)}
       </div> : null}
+      <Gujian quotes={gDayun} />
       <TrendChart rows={rows} sel={sel} onSel={setSel} />
       <div class="menc-read ba-read" aria-live="polite">
         <b>{cur.year}</b> <Gz gz={cur.gz} />（{cur.dayunLabel}{cur.dayun}）
         <span class="mr-score">吉凶分 {cur.score}</span>
         <span class={`elabel t-${TONE[cur.label]}`}>{cur.label}</span>
         <span class="mr-ratio">變動值 {cur.vol}</span>
+        <Extras r={cur} />
+        <Gujian quotes={gYear} />
       </div>
       <div class="note ba-legend">線：吉凶分（0–100，60 為基準）；灰柱：變動值（沖 +30、害 +15）。點一下年份看細節。</div>
       <div class="ba-scroll">
@@ -126,7 +165,7 @@ export function BaziAnalysis({ bz, nowYear }: { bz: BaZi; nowYear: number }) {
             <td class="ba-trend">{r.trend}</td>
             <td class={`ba-num t-${TONE[r.label]}`}>{r.score}</td>
             <td class="ba-num">{r.vol}</td>
-            <td><Tags tags={r.tags} /></td>
+            <td><Tags tags={r.tags} extra={r.extraTags} /></td>
           </tr>)}</tbody>
         </table>
       </div>
@@ -137,7 +176,8 @@ export function BaziAnalysis({ bz, nowYear }: { bz: BaZi; nowYear: number }) {
         </div>
         <div class="ba-card-g">{r.godText}・{r.areas}</div>
         <div class="ba-card-t">{r.trend}</div>
-        {r.tags.length ? <Tags tags={r.tags} /> : null}
+        {r.tags.length || r.extraTags.length ? <Tags tags={r.tags} extra={r.extraTags} /> : null}
+        <Extras r={r} brief />
       </div>)}</div>
     </section>
 

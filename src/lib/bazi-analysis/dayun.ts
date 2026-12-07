@@ -7,11 +7,14 @@ import type { BaZi, DaYun } from '../bazi';
 import { tenGod, tenGodOfBranch, relationsBetween, HIDDEN, liunianList } from '../bazi';
 import { STEM_ELEMENT, BRANCH_ELEMENT } from '../consts';
 import type { DerivedChart } from './chart';
-import { evaluateYear, type Element } from './score';
+import { evaluateYear, kongEffect, CHONG_MAP, type Element, type KongEffect } from './score';
 
 const PILLAR = ['年柱', '月柱', '日柱', '時柱'];
 const PILLAR_GONG = ['長輩、根基', '父母、職場', '夫妻宮、身體', '子女、專案、居所'];
 const XIANG = KB.shishenXiang as Record<string, { upper: string; lower: string }>;
+const SHISHEN_DY = KB.shishenDayun as Record<string, { strong: string; weak: string }>;
+const GAN_HE: [string, string][] = [['甲', '己'], ['乙', '庚'], ['丙', '辛'], ['丁', '壬'], ['戊', '癸']];
+const ganHe = (a: string, b: string) => GAN_HE.some(([x, y]) => (a === x && b === y) || (a === y && b === x));
 
 export interface DayunStructure {
   gz: string;
@@ -25,6 +28,15 @@ export interface DayunStructure {
   主題: string;
   節奏參考: string;
   應期: string;
+  /** 第 5→6 年轉折窗：流年沖日支或合大運干的標記 */
+  轉折窗: string;
+  /** 前後各一年的交脫期提醒 */
+  交脫期: string;
+  人生階段: string;
+  十神讀法: string;
+  /** 大運地支逢空的標籤（忌神逢空／喜神逢空，含減損數字） */
+  tags: string[];
+  kong?: KongEffect;
 }
 
 const isXi = (ch: DerivedChart, el: string) => ch.wuxingScore[el as Element] > 0;
@@ -65,7 +77,7 @@ function baseTone(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
     }
   }
   const el = BRANCH_ELEMENT[z];
-  const kong = ch.kongWang.includes(z) ? `；地支落日柱空亡，勢微而非絕，${isXi(ch, el) ? '喜用力量較虛，要靠實務補強' : '忌神也比較架空，未必全程承壓'}` : '';
+  const kong = ch.kongWang.includes(z) ? `；地支落日柱空亡，勢微而非絕，${isXi(ch, el) ? '喜神逢空，助力打五折，要靠實務補強' : '忌神逢空，力量被明顯架空（地支分打兩成半），未必全程承壓'}` : '';
   return `${z}${el}（${xiWord(ch, el)}）與原局：${join(bits, '；')}。地支是這十年的根，這些作用可貫穿整十年，不必等到後五年才看${kong}。`;
 }
 
@@ -97,7 +109,7 @@ function paceOf(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
   const body = weak
     ? `日主${bz.strength.verdict}，上五年的外顯衝擊宜保守承接，下五年較有時間調整布局`
     : `日主${bz.strength.verdict}，上五年來得猛時較接得住，仍要看流年何時點火`;
-  return `若以參考刻度（非鐵律）來看：上五年（${dy.startYear}–${mid - 1}）偏天干${gGod}主導，外顯、來得快而銳，可見「${xiangG}」；下五年（${mid}–${dy.endYear}）偏地支主氣${zGod}，內在、來得慢而久，可見「${xiangZ}」。${arc}。${body}。真正應期仍看流年與大運、原局的強互動，不是平均切在第五年。`;
+  return `若以參考刻度（非鐵律）來看：上五年（${dy.startYear}–${mid - 1}）偏天干${gGod}主導，外顯、來得快而銳，可見「${xiangG}」，多半是「看得到但未落實」——消息、機會、形象、社交先動；下五年（${mid}–${dy.endYear}）偏地支主氣${zGod}，內在、來得慢而久，可見「${xiangZ}」，多半是「落地事件」——婚姻、房產搬家、慢性健康、六親，日支沖合傳統上也多應在後半。${arc}。${body}。真正應期仍看流年與大運、原局的強互動，不是平均切在第五年。`;
 }
 
 function yingqiOf(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
@@ -118,20 +130,106 @@ function yingqiOf(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
   return `這步大運主題較可能在流年與大運、原局發生強互動的年份顯現：${desc.join('、')}。跟「第幾年」關係不大。`;
 }
 
+function turnWindow(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
+  const a = dy.startYear + 4, b = dy.startYear + 5;
+  const dayZhi = bz.pillars[2].zhi;
+  const hits: string[] = [];
+  for (const y of [a, b]) {
+    if (y > dy.endYear) continue;
+    const gz = liunianList(y, 1, bz.birthYear)[0].gz;
+    const bits: string[] = [];
+    if (CHONG_MAP[gz[1]] === dayZhi) bits.push(`${gz[1]}${dayZhi}沖日支`);
+    if (ganHe(gz[0], dy.gz[0])) bits.push(`${gz[0]}${dy.gz[0]}合大運干`);
+    if (bits.length) hits.push(`${y}${gz}（${bits.join('、')}）`);
+  }
+  const head = `第 5→6 年（${a}–${b}）是這步大運前後半的轉折窗：流年若沖日支（${dayZhi}→${CHONG_MAP[dayZhi]}）或與大運干${dy.gz[0]}相合（${GAN_HE.find(([x, y]) => x === dy.gz[0] || y === dy.gz[0])!.filter((g) => g !== dy.gz[0])[0]}），本站會在該年標「轉折窗應期」。`;
+  return hits.length ? `${head}這步大運的窗內有：${hits.join('、')}，留意主題轉換。` : `${head}這步大運窗內沒有這類流年，轉折感不會特別集中在這兩年。`;
+}
+
+function handoverOf(dy: DaYun, bz: BaZi): string {
+  const next = bz.dayun.find((d) => d.startYear === dy.endYear + 1);
+  const inW = `${dy.startYear - 1}–${dy.startYear + 1}`;
+  const outW = next ? `${dy.endYear}–${dy.endYear + 2}（接${next.gz}大運）` : '';
+  return `換運前後一年是交脫期：舊運的氣未退、新運的氣未穩。入運交脫期 ${inW}${outW ? `；出運交脫期 ${outW}` : ''}，這幾年在年表上會標「交脫期」。建議：重大且不可逆的決定（離職創業、大額投資、搬遷結婚）盡量延到新運的第 2–3 年再定；健康檢查可提早做；交脫期的起伏多半來自交接，不等於新運的全貌。`;
+}
+
+function lifeStageOf(dy: DaYun, bz: BaZi): string {
+  const n = bz.dayun.findIndex((d) => d.startYear === dy.startYear) + 1;
+  const st = (KB.lifeStage as { max: number; name: string; text: string }[]).find((x) => n <= x.max)!;
+  return `這是第 ${n} 步大運（${dy.startAge}–${dy.endAge} 歲），${st.text}。`;
+}
+
+function shishenReading(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
+  const gG = tenGod(bz.dayMaster, dy.gz[0]), zG = tenGodOfBranch(bz.dayMaster, dy.gz[1]);
+  const side = ch.weak ? 'weak' : 'strong';
+  const who = `日主${bz.strength.verdict}`;
+  const el = (z: string) => xiWord(ch, z);
+  const gEl = STEM_ELEMENT[dy.gz[0]], zEl = BRANCH_ELEMENT[dy.gz[1]];
+  const gT = SHISHEN_DY[gG]?.[side], zT = SHISHEN_DY[zG]?.[side];
+  if (!gT) return '';
+  if (gG === zG) return `${who}：天干地支都是${gG}（${gEl === zEl ? `${gEl}${el(gEl)}` : `${gEl}${el(gEl)}、${zEl}${el(zEl)}`}）。${gT}。`;
+  return `${who}：天干${gG}（${gEl}${el(gEl)}）——${gT}；地支主氣${zG}（${zEl}${el(zEl)}）——${zT ?? ''}。`;
+}
+
 /** 與前後五年表重疊的大運（含當步與下一步），各自寫一份結構。 */
 export function buildDayunStructures(bz: BaZi, ch: DerivedChart, fromYear: number, toYear: number, nowYear: number): DayunStructure[] {
   const hit = bz.dayun.filter((d) => d.endYear >= fromYear && d.startYear <= toYear);
-  return hit.map((d) => ({
-    gz: d.gz,
-    startYear: d.startYear,
-    endYear: d.endYear,
-    startAge: d.startAge,
-    endAge: d.endAge,
-    midYear: d.startYear + 5,
-    isCurrent: nowYear >= d.startYear && nowYear <= d.endYear,
-    基調: baseTone(d, bz, ch),
-    主題: themeOf(d, bz, ch),
-    節奏參考: paceOf(d, bz, ch),
-    應期: yingqiOf(d, bz, ch),
-  }));
+  return hit.map((d) => {
+    const kong = kongEffect('大運', d.gz[1], ch, false);
+    return {
+      gz: d.gz,
+      startYear: d.startYear,
+      endYear: d.endYear,
+      startAge: d.startAge,
+      endAge: d.endAge,
+      midYear: d.startYear + 5,
+      isCurrent: nowYear >= d.startYear && nowYear <= d.endYear,
+      基調: baseTone(d, bz, ch),
+      主題: themeOf(d, bz, ch),
+      節奏參考: paceOf(d, bz, ch),
+      應期: yingqiOf(d, bz, ch),
+      轉折窗: turnWindow(d, bz, ch),
+      交脫期: handoverOf(d, bz),
+      人生階段: lifeStageOf(d, bz),
+      十神讀法: shishenReading(d, bz, ch),
+      tags: kong ? [kong.tag] : [],
+      kong: kong ?? undefined,
+    };
+  });
+}
+
+/** 年卡用：交脫期、轉折窗應期、大運×流年疊加情境。不影響任何分數。 */
+export interface YearExtra { tags: string[]; notes: string[]; overlay: { scene: string; text: string; key: string } }
+export function yearExtra(bz: BaZi, ch: DerivedChart, year: number, gz: string, ev: ReturnType<typeof evaluateYear>): YearExtra {
+  const tags: string[] = [];
+  const notes: string[] = [];
+  // 交脫期：每次換運的前一年、當年、後一年
+  for (const d of bz.dayun) {
+    const c = d.startYear;
+    if (year >= c - 1 && year <= c + 1) {
+      const prev = bz.dayun.find((x) => x.endYear === c - 1);
+      const when = year === c - 1 ? '換運前一年' : year === c ? '換運年' : '換運後一年';
+      if (!tags.includes('交脫期')) tags.push('交脫期');
+      notes.push(`交脫期（${when}，${prev ? prev.gz : '小運'}→${d.gz}）：重大且不可逆的決定盡量延到新運第 2–3 年再定，健康檢查可提早做；交脫的起伏不等於新運全貌。`);
+      break;
+    }
+  }
+  // 第 5→6 年轉折窗
+  const dayZhi = bz.pillars[2].zhi;
+  for (const d of bz.dayun) {
+    if (year !== d.startYear + 4 && year !== d.startYear + 5) continue;
+    if (year > d.endYear) continue;
+    const bits: string[] = [];
+    if (CHONG_MAP[gz[1]] === dayZhi) bits.push('沖日支');
+    if (ganHe(gz[0], d.gz[0])) bits.push('合大運干');
+    if (bits.length) { tags.push(`轉折窗應期（${bits.join('、')}）`); notes.push(`第 5→6 年轉折窗：流年${gz}${bits.join('、')}，${d.gz}大運的主題在這年容易轉換、落地，仍要看整體吉凶分。`); }
+  }
+  // 順逆：大運看地支加天干的底盤分（含空亡折扣）是否 ≥ 0；流年看吉凶分是否在「中平」(50) 以上。只用來選疊加情境的說法，不動任何分數。
+  const dy = ev.parts.dayun >= 0 ? '順' : '逆';
+  const yr = ev.吉凶分 >= 50 ? '順' : '逆';
+  const key = dy + yr;
+  const o = (KB.overlay as unknown as Record<string, [string, string]>)[key];
+  let text = o[1];
+  if (key === '逆逆' && ev.吉凶分 >= 42) text += `；不過這年吉凶分 ${ev.吉凶分} 只落在「${ev.吉凶分 >= 50 ? '中平' : '平'}」，屬偏輕的一種，不是凶`;
+  return { tags, notes, overlay: { scene: `${dy}運＋${yr}流年＝${o[0]}`, text, key } };
 }

@@ -1,21 +1,26 @@
 import { describe, it, expect } from 'vitest';
 import { buildBazi } from '../src/lib/bazi';
-import { deriveChart, evaluateYear, buildBaziReport, round1, scoreLabel, strengthLabel, sanheJiPenalty } from '../src/lib/bazi-analysis';
+import { deriveChart, evaluateYear, buildBaziReport, round1, scoreLabel, strengthLabel, sanheJiPenalty, kongWangK } from '../src/lib/bazi-analysis';
 
 // 1983-07-23 08:30 男（癸亥 己未 壬子 甲辰）——命主自己同意公開的範例盤
 const sam = () => buildBazi(1983, 7, 23, 8, 30, '男');
 
-/** 使用者原 Python（evaluate_year）以 python3 實跑的輸出，逐字釘住。 */
+/**
+ * 使用者 Python（evaluate_year）的輸出，逐字釘住。
+ * 原式空亡係數兩者都是 0.5；2026-12 依使用者「忌神逢空要明顯一點」改為忌神 0.25、喜神 0.5，
+ * 並把三合補成四個完整三合（忌神局按忌度比例扣）。下面的值是把 Python 同樣改過後，以 python3 重跑的結果
+ * （私有檔 sam_eval_t20c.py）。原式（0.5／0.5、只有申子辰）的舊值：2026 34.4、2027 41.5、2028 66.8、2031 74.5。
+ */
 const PY_CASES = [
-  { dy: '乙卯', y: '丙午', score: 34.4, vol: 30, tags: ['沖夫妻宮/根基動盪'] },
-  { dy: '乙卯', y: '丁未', score: 41.5, vol: 15, tags: ['地支相害（留意人際/健康）'] },
-  { dy: '甲寅', y: '戊申', score: 66.8, vol: 15, tags: ['地支相害（留意人際/健康）', '申子辰三合喜用局'] },
-  { dy: '甲寅', y: '辛亥', score: 74.5, vol: 0, tags: ['透出調候用神(辛)'] },
+  { dy: '乙卯', y: '丙午', score: 35.0, vol: 30, tags: ['沖夫妻宮/根基動盪'] },
+  { dy: '乙卯', y: '丁未', score: 42.1, vol: 15, tags: ['地支相害（留意人際/健康）'] },
+  { dy: '甲寅', y: '戊申', score: 67.4, vol: 15, tags: ['地支相害（留意人際/健康）', '申子辰三合喜用局'] },
+  { dy: '甲寅', y: '辛亥', score: 75.1, vol: 0, tags: ['透出調候用神(辛)'] },
 ];
-/** 同一支 Python 跑 2021–2031（大運 2018 乙卯、2028 甲寅）。2023 癸卯見下方說明。 */
+/** 同一支 Python 跑 2021–2031（大運 2018 乙卯、2028 甲寅）。 */
 const PY_TABLE: Record<number, [string, number, number]> = {
-  2021: ['辛丑', 57.6, 30], 2022: ['壬寅', 59.7, 0], 2023: ['癸卯', 51.9, 15], 2024: ['甲辰', 55.4, 0], 2025: ['乙巳', 43.3, 30],
-  2026: ['丙午', 34.4, 30], 2027: ['丁未', 41.5, 15], 2028: ['戊申', 66.8, 15], 2029: ['己酉', 60.8, 0], 2030: ['庚戌', 51.6, 30], 2031: ['辛亥', 74.5, 0],
+  2021: ['辛丑', 58.2, 30], 2022: ['壬寅', 61.2, 0], 2023: ['癸卯', 46.5, 15], 2024: ['甲辰', 56.0, 0], 2025: ['乙巳', 43.9, 30],
+  2026: ['丙午', 35.0, 30], 2027: ['丁未', 42.1, 15], 2028: ['戊申', 67.4, 15], 2029: ['己酉', 61.4, 0], 2030: ['庚戌', 52.2, 30], 2031: ['辛亥', 75.1, 0],
 };
 
 describe('八字命書：每張盤推導', () => {
@@ -51,13 +56,13 @@ describe('evaluate_year 移植', () => {
     expect(sanheJiPenalty(-20)).toBe(-12);
     expect(sanheJiPenalty(-15)).toBe(-9);
   });
-  it('2021–2031 與 Python 一致；唯 2023 癸卯因亥卯未三合（木輕忌）多扣 6，標成平中帶動', () => {
+  it('2021–2031 與（同樣改過的）Python 逐年一致，2023 也不再例外', () => {
     const rep = buildBaziReport(sam(), 2026);
     for (const r of rep.years.rows) {
       const [gz, sc, vol] = PY_TABLE[r.year];
       expect(r.gz).toBe(gz);
       expect(r.vol).toBe(vol);
-      expect(r.score).toBe(r.year === 2023 ? 45.9 : sc);
+      expect(r.score).toBe(sc);
     }
     const y = rep.years.rows.find((r) => r.year === 2023)!;
     expect(y.tags).toContain('亥卯未三合忌神局（輕忌）');
@@ -70,6 +75,35 @@ describe('evaluate_year 移植', () => {
     const y25 = rep.years.rows.find((r) => r.year === 2025)!;
     expect(y25.label).toBe('平中帶動');
     expect((y25.trend.match(/想法與變動增加/g) || []).length).toBe(1);
+  });
+  it('忌神三合按五行忌度比例扣分：木 −10 → −6', () => {
+    expect(sanheJiPenalty(-10)).toBe(-6);
+    expect(sanheJiPenalty(-18)).toBe(-10.8);
+    expect(sanheJiPenalty(-20)).toBe(-12);
+    expect(sanheJiPenalty(-15)).toBe(-9);
+  });
+  it('空亡係數：忌神 0.25、喜神 0.5；沖害合解空只限流年', () => {
+    const c = deriveChart(sam());
+    expect(kongWangK(-10)).toBe(0.25);
+    expect(kongWangK(18)).toBe(0.5);
+    // 2022 壬寅：寅落空亡，無沖害合 → 流年 −10×0.25；乙卯大運也落空 → −10×0.25
+    const e22 = evaluateYear('乙', '卯', '壬', '寅', c);
+    const k = Object.fromEntries(e22.kong.map((x) => [x.who, x]));
+    expect(k['流年'].cleared).toBe(false);
+    expect(k['流年'].before).toBe(-10);
+    expect(k['流年'].after).toBe(-2.5);
+    expect(k['流年'].effect).toBe(2.7); // 0.6×0.6×7.5
+    expect(k['流年'].tag).toBe('忌神逢空（減損 +2.7）');
+    expect(k['大運'].effect).toBe(1.8); // 0.4×0.6×7.5
+    expect(k['大運'].tag).toBe('大運忌神逢空（減損 +1.8）');
+    // 2023 癸卯：害＋三合 → 流年解空，只剩大運那一項
+    const e23 = evaluateYear('乙', '卯', '癸', '卯', c);
+    const y23 = e23.kong.find((x) => x.who === '流年')!;
+    expect(y23.cleared).toBe(true);
+    expect(y23.effect).toBe(0);
+    expect(y23.tag).toBe('忌神逢空・沖合解空');
+    // 關鍵標籤維持與 Python 同形，空亡標籤另列
+    expect(e22.關鍵標籤).toEqual([]);
   });
   it('round1 對齊 Python round', () => {
     expect(round1(0.25)).toBe(0.2);
@@ -113,7 +147,7 @@ describe('命書各段', () => {
     const y22 = rep.years.rows.find((r) => r.year === 2022)!;
     expect(y22.trend).toContain('勢微而非絕');
     expect(y22.trend).toContain('填實');
-    expect(y22.score).toBe(59.7);
+    expect(y22.score).toBe(61.2);
   });
   const births: [number, number, number, number, number, '男' | '女'][] = [
     [1990, 2, 10, 14, 0, '女'], [1975, 11, 3, 22, 15, '男'], [2001, 9, 9, 5, 10, '女'], [2020, 3, 1, 12, 0, '女'], [1948, 12, 31, 23, 30, '男'],
@@ -129,4 +163,56 @@ describe('命書各段', () => {
       expect(ws.every((v) => v >= -20 && v <= 20)).toBe(true);
     });
   }
+});
+
+describe('大運補充：節奏、交脫期、轉折窗、人生階段、疊加情境（不影響分數）', () => {
+  const rep = () => buildBaziReport(sam(), 2026);
+  const row = (y: number) => rep().years.rows.find((r) => r.year === y)!;
+  it('節奏參考：上五年看得到未落實、下五年落地事件，並保留非鐵律', () => {
+    const d = rep().dayunStructures[0];
+    expect(d.節奏參考).toContain('看得到但未落實');
+    expect(d.節奏參考).toContain('落地事件');
+    expect(d.節奏參考).toContain('非鐵律');
+  });
+  it('交脫期：換運前後各一年（2027–2029）標「交脫期」，其他年不標', () => {
+    for (const y of [2027, 2028, 2029]) { expect(row(y).extraTags).toContain('交脫期'); expect(row(y).notes.join('')).toContain('第 2–3 年'); }
+    for (const y of [2021, 2024, 2026, 2030, 2031]) expect(row(y).extraTags).not.toContain('交脫期');
+    expect(rep().dayunStructures[0].交脫期).toContain('2027–2029');
+    expect(rep().dayunStructures[0].交脫期).toContain('不等於新運的全貌');
+  });
+  it('第 5→6 年轉折窗：2022–2023 與 2032–2033 窗內沒有沖日支／合大運干，不亂標；有的盤會標', () => {
+    expect(rep().dayunStructures[0].轉折窗).toContain('2022–2023');
+    expect(rep().years.rows.some((r) => r.extraTags.some((t) => t.startsWith('轉折窗應期')))).toBe(false);
+    // 構造一個窗內有沖日支的盤：日支子，流年午（第 5 或 6 年）
+    let found = false;
+    for (let y = 1950; y < 2000 && !found; y++) {
+      const bz = buildBazi(y, 3, 3, 10, 0, '男');
+      if (bz.pillars[2].zhi !== '子' && bz.pillars[2].zhi !== '午') continue;
+      const r = buildBaziReport(bz, 2026);
+      if (r.years.rows.some((x) => x.extraTags.some((t) => t.startsWith('轉折窗應期')))) { found = true; expect(r.dayunStructures.some((d) => /窗內有/.test(d.轉折窗))).toBe(true); }
+    }
+    expect(found).toBe(true);
+  });
+  it('人生階段與十神大運（身弱）', () => {
+    const [a, b] = rep().dayunStructures;
+    expect(a.人生階段).toContain('第 4 步');
+    expect(a.人生階段).toContain('中年');
+    expect(b.人生階段).toContain('第 5 步');
+    expect(a.十神讀法).toContain('身弱逢傷官');
+    expect(b.十神讀法).toContain('身弱逢食神');
+  });
+  it('大運與流年疊加四種情境：命主大運偏逆，流年順＝喘息之年、逆＝大坎之年（偏輕時註明不是凶）', () => {
+    expect(row(2022).overlay.scene).toBe('逆運＋順流年＝喘息之年');
+    expect(row(2026).overlay.scene).toBe('逆運＋逆流年＝大坎之年');
+    expect(row(2023).overlay.text).toContain('偏輕');
+    expect(row(2026).overlay.text).not.toContain('偏輕');
+    expect(new Set(rep().years.rows.map((r) => r.overlay.key))).toEqual(new Set(['逆順', '逆逆']));
+  });
+  it('忌神逢空標籤：大運每年都帶，流年只在無沖合時帶，數字等於相對不打折的差', () => {
+    expect(row(2021).extraTags).toContain('大運忌神逢空（減損 +1.8）');
+    expect(row(2022).extraTags).toContain('忌神逢空（減損 +2.7）');
+    expect(row(2023).extraTags).toContain('忌神逢空・沖合解空');
+    expect(row(2022).kongLines.join('')).toContain('-10 → -2.5（×0.25）');
+    expect(rep().dayunStructures.every((d) => d.tags[0] === '大運忌神逢空（減損 +1.8）')).toBe(true);
+  });
 });
