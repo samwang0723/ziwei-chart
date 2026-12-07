@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "八字命書分析（T-20）係數。score 段為使用者提供的 evaluate_year 原式，固定不調；wuxing 段為「每張盤的五行分」推導規則。",
+  "note": "八字命書分析（T-20）係數。score 段為使用者提供的 evaluate_year 原式；三合忌神局改按該五行忌度比例扣分（sanheJi × |五行分| / sanheJiScale）。wuxing 段為「每張盤的五行分」推導規則。",
   "score": {
     "base": 60,
     "pillarGanW": 0.4,
@@ -14,6 +14,7 @@
     "hai": -6,
     "sanheXi": 12,
     "sanheJi": -12,
+    "sanheJiScale": 20,
     "tiaohou": 6,
     "volChong": 30,
     "volHai": 15,

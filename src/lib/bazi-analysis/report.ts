@@ -8,6 +8,13 @@ import { STEM_ELEMENT, BRANCH_ELEMENT } from '../consts';
 import { deriveChart, elementsVisible, KE, SHENG, type DerivedChart } from './chart';
 import { evaluateYear, scoreLabel, LIUHE_MAP, CHONG_MAP, HAI_MAP, type YearEval, type Element } from './score';
 
+
+/** 吉凶分對應的畫面標籤。平分又有沖或害（變動值 ≥ 15）時寫「平中帶動」，對應範例 2023 的用語。 */
+export function strengthLabel(score: number, volatility = 0): string {
+  const lab = scoreLabel(score);
+  return lab === '平' && volatility >= 15 ? '平中帶動' : lab;
+}
+
 export const DISCLAIMER = '本分析為文化娛樂參考，非專業決策依據，具體發展需結合個人努力與客觀環境。內容僅供傳統文化學術參考與娛樂使用，不能替代專業人士判斷。';
 const PILLAR = ['年柱', '月柱', '日柱', '時柱'];
 const PILLAR_SHORT = ['年', '月', '日', '時'];
@@ -113,7 +120,7 @@ const PAIR_PHRASE: Record<string, string> = {
   '官殺+印': '官印相生，專業認可與職位穩升', '印+官殺': '印星化官殺生身，利權責提升、貴人相助',
   '食傷+財': '食傷生財，利專業變現', '財+官殺': '財生官殺，事業擴張伴隨壓力', '官殺+財': '財官並見，責任與報酬同步放大',
 };
-const LABEL_END: Record<string, string> = { 大吉: '近十年最具收穫感的年份之一', 吉: '宜主動佈局', 中吉: '穩中有進', 中平: '動中求穩', 平: '宜守成整頓', 凶: '忌衝動與過勞，重大決定多做沙盤推演' };
+const LABEL_END: Record<string, string> = { 大吉: '近十年最具收穫感的年份之一', 吉: '宜主動佈局', 中吉: '穩中有進', 中平: '動中求穩', 平: '宜守成整頓', 平中帶動: '想法與變動增加，靠專業輸出站穩', 凶: '忌衝動與過勞，重大決定多做沙盤推演' };
 
 function trendFor(bz: BaZi, ch: DerivedChart, year: number, gz: string, ev: YearEval, label: string): string {
   const dm = bz.dayMaster;
@@ -126,7 +133,7 @@ function trendFor(bz: BaZi, ch: DerivedChart, year: number, gz: string, ev: Year
     const pi = bz.pillars.findIndex((p) => p.zhi === h.with);
     if (h.kind === '沖') s.push(h.dayZhi ? `${gz[1]}${h.with}沖夫妻宮與日支根基` : `${gz[1]}${h.with}沖引動${PILLAR[pi]}（${PILLAR_AREA[pi]}）`);
     if (h.kind === '害') s.push(`引動${gz[1]}${h.with}相害${h.dayZhi ? '（日支）' : ''}`);
-    if (h.kind === '三合') s.push(`${h.with}三合${h.element}局${h.xi ? '（喜用）' : '（忌神成局）'}`);
+    if (h.kind === '三合') s.push(`${h.with}三合${h.element}局（${h.xi ? '喜用' : (h.jiName ? h.jiName + '成局' : '忌神成局')}）`);
   }
   const fu = [1, 2].find((i) => bz.pillars[i].zhi === gz[1]);
   if (fu !== undefined) s.push(`伏吟${fu === 1 ? '月令' : '日支'}${gz[1]}${BRANCH_ELEMENT[gz[1]]}`);
@@ -166,12 +173,11 @@ export function buildBaziReport(bz: BaZi, nowYear: number): BaziReport {
   const rows: YearRow[] = liunianList(nowYear - 5, 11, bz.birthYear).map(({ year, gz, age }) => {
     const run = runForYear(bz, year);
     const ev = evaluateYear(run.gz[0], run.gz[1], gz[0], gz[1], ch);
-    const label = scoreLabel(ev.吉凶分);
+    const label = strengthLabel(ev.吉凶分, ev.變動值);
     const gt = yearGodText(bz, ch, gz);
-    const vol = ev.變動值 >= 30 ? '，變動大' : ev.變動值 >= 15 ? '，小波動' : '';
     return {
       year, age, gz, dayun: run.gz, dayunLabel: run.label, gods: gt.gods, godText: gt.text,
-      areas: `${join(areasFor(bz, gz, ev))}（${label}${vol}）`, label,
+      areas: `${join(areasFor(bz, gz, ev))}（${label}）`, label,
       trend: trendFor(bz, ch, year, gz, ev, label), score: ev.吉凶分, vol: ev.變動值, tags: ev.關鍵標籤, isNow: year === nowYear, ev,
     };
   });

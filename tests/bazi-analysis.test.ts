@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildBazi } from '../src/lib/bazi';
-import { deriveChart, evaluateYear, buildBaziReport, round1, scoreLabel } from '../src/lib/bazi-analysis';
+import { deriveChart, evaluateYear, buildBaziReport, round1, scoreLabel, strengthLabel, sanheJiPenalty } from '../src/lib/bazi-analysis';
 
 // 1983-07-23 08:30 男（癸亥 己未 壬子 甲辰）——命主自己同意公開的範例盤
 const sam = () => buildBazi(1983, 7, 23, 8, 30, '男');
@@ -45,15 +45,28 @@ describe('evaluate_year 移植', () => {
       expect(r.關鍵標籤).toEqual(k.tags);
     });
   }
-  it('2021–2031 與 Python 一致；唯 2023 癸卯因補上亥卯未三合（忌神局）多扣 12', () => {
+  it('忌神三合按五行忌度比例扣分：木 −10 → −6', () => {
+    expect(sanheJiPenalty(-10)).toBe(-6);
+    expect(sanheJiPenalty(-18)).toBe(-10.8);
+    expect(sanheJiPenalty(-20)).toBe(-12);
+    expect(sanheJiPenalty(-15)).toBe(-9);
+  });
+  it('2021–2031 與 Python 一致；唯 2023 癸卯因亥卯未三合（木輕忌）多扣 6，標成平中帶動', () => {
     const rep = buildBaziReport(sam(), 2026);
     for (const r of rep.years.rows) {
       const [gz, sc, vol] = PY_TABLE[r.year];
       expect(r.gz).toBe(gz);
       expect(r.vol).toBe(vol);
-      expect(r.score).toBe(r.year === 2023 ? round1(sc - 12) : sc);
+      expect(r.score).toBe(r.year === 2023 ? 45.9 : sc);
     }
-    expect(rep.years.rows.find((r) => r.year === 2023)!.tags).toContain('亥卯未三合忌神局');
+    const y = rep.years.rows.find((r) => r.year === 2023)!;
+    expect(y.tags).toContain('亥卯未三合忌神局（輕忌）');
+    expect(y.label).toBe('平中帶動');
+    expect(y.areas).toContain('平中帶動');
+    expect(y.areas).not.toContain('凶');
+    expect(y.trend).toContain('輕忌成局');
+    expect(strengthLabel(45.9, 15)).toBe('平中帶動');
+    expect(strengthLabel(45.9, 0)).toBe('平');
   });
   it('round1 對齊 Python round', () => {
     expect(round1(0.25)).toBe(0.2);

@@ -7,7 +7,7 @@ import { monthChartBox } from './chartLayout';
 import { useChartWidth } from './useChartSize';
 
 const DOC = 'https://github.com/samwang0723/ziwei-chart/blob/main/docs/bazi-analysis.md';
-const TONE: Record<string, 'pos' | 'mix' | 'neg'> = { 大吉: 'pos', 吉: 'pos', 中吉: 'pos', 中平: 'mix', 平: 'mix', 凶: 'neg' };
+const TONE: Record<string, 'pos' | 'mix' | 'neg'> = { 大吉: 'pos', 吉: 'pos', 中吉: 'pos', 中平: 'mix', 平: 'mix', 平中帶動: 'mix', 凶: 'neg' };
 const TONE_COL = { pos: '#e0533d', neg: '#2a9d8f', mix: '#e6a700' } as const;
 
 function Gz({ gz }: { gz: string }) {

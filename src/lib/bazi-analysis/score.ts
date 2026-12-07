@@ -1,8 +1,9 @@
 /**
  * 流年吉凶分：使用者提供的 Python `evaluate_year` / `calc_pillar_score` 逐行移植。
  * 係數在 src/kb/baziAnalysis.json 的 score 段，固定不調。
- * 與原式唯一差別：沖、害、三合改用完整表（六沖、六害、四個三合），
- * 原式只列了它那張盤用得到的幾組；三合成「忌神局」時給對稱扣分（見 docs/bazi-analysis.md）。
+ * 與原式的差別：沖、害、三合改用完整表（六沖、六害、四個三合），
+ * 原式只列了它那張盤用得到的幾組；三合成「忌神局」時按該五行忌度比例扣分
+ * （sanheJi × |五行分| / sanheJiScale，見 docs/bazi-analysis.md），喜用局仍是固定 +12。
  */
 import KB from '../../kb/baziAnalysis.json';
 import { STEM_ELEMENT, BRANCH_ELEMENT } from '../consts';
@@ -27,7 +28,7 @@ export interface YearEval {
   關鍵標籤: string[];
   /** 拆解，方便畫面解釋 */
   parts: { dayun: number; year: number; interaction: number; tiaohou: number; hasInteraction: boolean };
-  hits: { kind: '沖' | '害' | '三合'; with: string; dayZhi?: boolean; element?: string; xi?: boolean }[];
+  hits: { kind: '沖' | '害' | '三合'; with: string; dayZhi?: boolean; element?: string; xi?: boolean; penalty?: number; jiName?: string }[];
 }
 
 const S = KB.score;
@@ -68,6 +69,18 @@ export function sanheOf(yZhi: string, natalZhi: string[]): { members: string; el
   return null;
 }
 
+
+/** 忌神三合扣分：sanheJi × |該五行分| / sanheJiScale，四捨五入到 0.1。例：木 −10 → −6。喜用局不走這條，固定 +12。 */
+export function sanheJiPenalty(elScore: number): number {
+  return round1(S.sanheJi * Math.abs(elScore) / S.sanheJiScale);
+}
+
+/** 依五行分判斷忌的輕重，給標籤用。滿忌約 −18（生喜減免後可到 −15），輕忌約 −10。 */
+export function jiDegreeName(elScore: number): string {
+  if (elScore >= 0) return '';
+  return elScore > -15 ? '輕忌' : '忌';
+}
+
 export function evaluateYear(dyGan: string, dyZhi: string, yGan: string, yZhi: string, chart: AnalysisChart): YearEval {
   let volatility = 0;
   const tags: string[] = [];
@@ -98,10 +111,13 @@ export function evaluateYear(dyGan: string, dyZhi: string, yGan: string, yZhi: s
   const sh = sanheOf(yZhi, chart.natalZhi);
   if (sh) {
     has = true;
-    const xi = ws[sh.element as Element] >= 0;
-    interaction += xi ? S.sanheXi : S.sanheJi;
-    tags.push(`${sh.members}三合${xi ? '喜用局' : '忌神局'}`);
-    hits.push({ kind: '三合', with: sh.members, element: sh.element, xi });
+    const elScore = ws[sh.element as Element];
+    const xi = elScore >= 0;
+    const delta = xi ? S.sanheXi : sanheJiPenalty(elScore);
+    interaction += delta;
+    const jiName = xi ? '' : jiDegreeName(elScore);
+    tags.push(`${sh.members}三合${xi ? '喜用局' : `忌神局（${jiName}）`}`);
+    hits.push({ kind: '三合', with: sh.members, element: sh.element, xi, penalty: delta, jiName: jiName || undefined });
   }
 
   const sDayun = calcPillarScore(dyGan, dyZhi, chart);
