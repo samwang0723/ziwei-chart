@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
+import { useCenterSelected } from './scrollRow';
 import type { ZChart } from '../lib/ziwei';
 import type { BaZi } from '../lib/bazi';
 import { natalReport, yearReport, decadeReport, marriageReport, type Report } from '../lib/reports';
@@ -34,6 +35,8 @@ export function ReportsView({ c, bz, name, life }: { c: ZChart; bz: BaZi; name: 
   const birthY = Number(c.solarDate.split('-')[0]);
   const curDecade = c.palaces.find((p) => year - birthY + 1 >= p.decadal[0] && year - birthY + 1 <= p.decadal[1])?.index ?? c.soulIndex;
   const [dec, setDec] = useState(curDecade);
+  const decRow = useRef<HTMLDivElement>(null);
+  useCenterSelected(() => [decRow.current], [dec, open]);
   const reports = useMemo(() => {
     const m: Record<string, () => Report> = {
       natal: () => natalReport(c, bz, life), thisyear: () => yearReport(c, bz, year, 'thisyear', `今年報告（${year}）` , life), nextyear: () => yearReport(c, bz, year + 1, 'nextyear', `明年報告（${year + 1}）` , life),
@@ -53,7 +56,7 @@ export function ReportsView({ c, bz, name, life }: { c: ZChart; bz: BaZi; name: 
         <div><h2>{rep.title}</h2><p>{rep.subtitle}・{name}</p><p class="rmeta">{c.solarDate} {c.time}・{c.gender}・{c.fiveElements}</p></div>
         <div class="ractions noprint"><button onClick={() => window.print()}><IconPrinter size={16} /> 列印／存 PDF</button><button onClick={() => share(rep, doc)}><IconShare size={16} /> 分享</button></div>
       </div>
-      {open === 'decade' && <div class="msel noprint">{decs.map((p) => <button key={p.index} class={p.index === dec ? 'on' : ''} onClick={() => setDec(p.index)}><b>大限 {p.decadal[0]}-{p.decadal[1]}</b><small>{p.stem}{p.branch}・{p.name}</small></button>)}</div>}
+      {open === 'decade' && <div class="msel noprint" ref={decRow}>{decs.map((p) => <button key={p.index} class={p.index === dec ? 'on' : ''} onClick={() => setDec(p.index)}><b>大限 {p.decadal[0]}-{p.decadal[1]}</b><small>{p.stem}{p.branch}・{p.name}</small></button>)}</div>}
       {doc && <MDocView doc={doc} />}
       {doc && <h3 class="mdoc-appx">附錄：各宮細論</h3>}
       {rep.headline && <section class="plain-lead"><h3>一句話總結</h3><p>{rep.headline}</p></section>}

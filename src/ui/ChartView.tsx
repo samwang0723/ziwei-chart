@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { centerSelectedRows } from './scrollRow';
+import { useCenterSelected } from './scrollRow';
 import type { ZChart, Horo, ZPalace } from '../lib/ziwei';
 import { sanfang, starLocator } from '../lib/ziwei';
 import { innerAnchor, sanfangSegs, type Pt } from '../lib/sanfangLines';
@@ -132,7 +132,7 @@ export function Timeline({ c, bz, sel, setSel, layers, setLayers, eventYears, ev
   const yearRow = useRef<HTMLDivElement>(null);
   const monthRow = useRef<HTMLDivElement>(null);
   const dayRow = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => { centerSelectedRows([decRow.current, yearRow.current, monthRow.current, dayRow.current]); }, [sel.decade, sel.year, sel.month, sel.day, years.length]);
+  useCenterSelected(() => [decRow.current, yearRow.current, monthRow.current, dayRow.current], [sel.decade, sel.year, sel.month, sel.day, years.length]);
   return <div class="timeline">
     <div class="tl-row"><div class="tl-h">大限</div><div class="tl-items" ref={decRow}>{decades.map((p) => <button key={p.index} class={sel.decade === p.index ? 'on' : ''} onClick={() => setSel({ decade: p.index, year: sel.decade === p.index ? sel.year : null, month: null, day: null })}><b>{p.decadal[0]}-{p.decadal[1]}</b><small>{p.stem}{p.branch}</small>{eventYears && [...eventYears].some((y) => y - birthY + 1 >= p.decadal[0] && y - birthY + 1 <= p.decadal[1]) && <i class="evdot" title="有標記事件" />}</button>)}</div></div>
     {cur && <div class="tl-row"><div class="tl-h">流年</div><div class="tl-items" ref={yearRow}>{years.map((y) => <button key={y} class={sel.year === y ? 'on' : ''} onClick={() => setSel({ ...sel, year: sel.year === y ? null : y, month: null, day: null })}><b>{y}</b><small>{GZ(y)}・{y - birthY + 1}歲</small>{eventYears?.has(y) && <i class="evdot" title="有標記事件" />}</button>)}</div></div>}

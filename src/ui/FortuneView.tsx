@@ -11,7 +11,7 @@ import { LUNAR_MONTH_CN } from '../lib/consts';
 import { Donut, CiteBox, PlainBlock } from './common';
 import { MonthEnergyChart } from './MonthEnergyChart';
 import { IconBtn, IconChevronLeft, IconChevronRight, IconChevronDown, IconChevronUp } from './icons';
-import { centerSelected } from './scrollRow';
+import { useCenterSelected } from './scrollRow';
 import L from 'lunar-javascript';
 const { Solar, Lunar } = L as any;
 
@@ -192,6 +192,15 @@ function MonthPanel({ c, bz, date, onEnter, life }: { c: ZChart; bz: BaZi; date:
   const [ly, setLy] = useState(lun.getYear());
   const [lm, setLm] = useState(Math.abs(lun.getMonth()));
   const [sub, setSub] = useState<CatKey>('總運');
+  const monthRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const [yy, mm, dd] = date.split('-').map(Number);
+    const L = Solar.fromYmd(yy, mm, dd).getLunar();
+    const ny = L.getYear(), nm = Math.abs(L.getMonth());
+    setLy((p) => (p === ny ? p : ny));
+    setLm((p) => (p === nm ? p : nm));
+  }, [date]);
+  useCenterSelected(() => [monthRow.current], [ly, lm]);
   const r = useMemo(() => (fortune(c, bz, 'month', { year: ly, lunarMonth: lm, life })), [c, bz, ly, lm, life]);
   const list = useMemo(() => Array.from({ length: 12 }, (_, i) => fortune(c, bz, 'month', { year: ly, lunarMonth: i + 1, life }, ['總運'])), [c, bz, ly, life]);
   const days = useMemo(() => lunarMonthDays(ly, lm), [ly, lm]);
@@ -199,7 +208,7 @@ function MonthPanel({ c, bz, date, onEnter, life }: { c: ZChart; bz: BaZi; date:
   const ci = SUB.findIndex((s) => s.k === sub);
   return <div class="fpanel">
     <div class="fhead"><h3>{ly}年 農曆{LUNAR_MONTH_CN[lm - 1]}（{r.range}）</h3><span>{r.zwLabel}　{r.bzLabel}</span></div>
-    <div class="msel"><button onClick={() => setLy(ly - 1)} aria-label="上一年"><IconChevronLeft size={16} />{ly - 1}</button>{list.map((x, i) => <button key={i} class={i + 1 === lm ? 'on' : ''} onClick={() => setLm(i + 1)}><b>{LUNAR_MONTH_CN[i]}</b><small>{x.range}</small></button>)}<button onClick={() => setLy(ly + 1)} aria-label="下一年">{ly + 1}<IconChevronRight size={16} /></button></div>
+    <div class="msel" ref={monthRow}><button onClick={() => setLy(ly - 1)} aria-label="上一年"><IconChevronLeft size={16} />{ly - 1}</button>{list.map((x, i) => <button key={i} class={i + 1 === lm ? 'on' : ''} onClick={() => setLm(i + 1)}><b>{LUNAR_MONTH_CN[i]}</b><small>{x.range}</small></button>)}<button onClick={() => setLy(ly + 1)} aria-label="下一年">{ly + 1}<IconChevronRight size={16} /></button></div>
     <Donuts r={r} />
     <div class="subtabs">{SUB.map((s) => <button key={s.k} class={s.k === sub ? 'on' : ''} onClick={() => setSub(s.k)}>{s.t}</button>)}</div>
     <div class="energy-box">
@@ -229,9 +238,7 @@ function YearPanel({ c, bz, date, onEnter, onJumpMonth, life }: { c: ZChart; bz:
   }, [decade, start, end, bz.birthYear]);
   const decRow = useRef<HTMLDivElement>(null);
   const yearRow = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    centerSelected(decRow.current); centerSelected(yearRow.current);
-  }, [y, decade]);
+  useCenterSelected(() => [decRow.current, yearRow.current], [y, decade]);
   const pickDec = (d: number) => {
     const a = Math.max(start, d), b = Math.min(end, d + 9);
     setY(todayY >= a && todayY <= b ? todayY : a);
@@ -295,9 +302,7 @@ function DecadePanel({ c, bz, onEnter, onJumpYear, life }: { c: ZChart; bz: BaZi
     : { y0: segs[si].startYear, y1: segs[si].endYear };
   const cats: CatKey[] = MAIN_CATS;
   const r = useMemo(() => (fortuneSpan(c, bz, span.y0, span.y1, cats, undefined, true, life)), [c, bz, span.y0, span.y1, life]);
-  useEffect(() => {
-    centerSelected(dalimRow.current); centerSelected(dayunRow.current); centerSelected(segRow.current);
-  }, [span.y0, span.y1, mode]);
+  useCenterSelected(() => [dalimRow.current, dayunRow.current, segRow.current], [span.y0, span.y1, mode]);
   const pickDalim = (k: number) => { setMode('dalim'); setDi(k); const hits = segs.map((s, i) => ({ s, i })).filter((x) => x.s.dalim.index === dalims[k].index); if (hits[0]) setSi(hits[0].i); const yk = dayuns.findIndex((d) => d.endYear >= dalims[k].startYear && d.startYear <= dalims[k].endYear); if (yk >= 0) setYi(yk); };
   const pickDayun = (k: number) => { setMode('dayun'); setYi(k); const hits = segs.map((s, i) => ({ s, i })).filter((x) => x.s.dayun.gz === dayuns[k].gz && x.s.dayun.startYear === dayuns[k].startYear); if (hits[0]) setSi(hits[0].i); const dk = dalims.findIndex((d) => d.endYear >= dayuns[k].startYear && d.startYear <= dayuns[k].endYear); if (dk >= 0) setDi(dk); };
   const pickSeg = (k: number) => { setMode('seg'); setSi(k); const s = segs[k]; const dk = dalims.findIndex((d) => d.index === s.dalim.index); if (dk >= 0) setDi(dk); const yk = dayuns.findIndex((d) => d.gz === s.dayun.gz && d.startYear === s.dayun.startYear); if (yk >= 0) setYi(yk); };

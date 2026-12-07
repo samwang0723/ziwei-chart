@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { LifeContext } from '../lib/life';
 import type { BaZi, MingGongMethod } from '../lib/bazi';
 import { tenGod, tenGodOfBranch, liunianList, jieqiMonths, liuriList, mingGongOf, xunkongOf, xingyunOf, zizuoOf, HIDDEN, formatYongshenGrades } from '../lib/bazi';
@@ -7,7 +7,7 @@ import { natalCols, extraCols } from '../lib/fine';
 import { loadMingGongMethod, saveMingGongMethod } from './store';
 import { IconChevronDown, IconChevronUp } from './icons';
 import { ChengguCard } from './ChengguView';
-import { centerSelectedRows } from './scrollRow';
+import { useCenterSelected } from './scrollRow';
 
 const short = (g: string) => ({ 比肩: '比', 劫財: '劫', 食神: '食', 傷官: '傷', 偏財: '才', 正財: '財', 七殺: '殺', 正官: '官', 偏印: '梟', 正印: '印', 日主: '主' } as any)[g] || g;
 
@@ -65,7 +65,7 @@ function SimpleBazi({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; 
   const sYun = useRef<HTMLDivElement>(null);
   const sYear = useRef<HTMLDivElement>(null);
   const sMonth = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => { centerSelectedRows([sYun.current, sYear.current, sMonth.current]); }, [dyi, yr, mi, years, months]);
+  useCenterSelected(() => [sYun.current, sYear.current, sMonth.current], [dyi, yr, mi, years, months]);
   const GZ = ({ gz, label, sub }: { gz: string; label?: string; sub?: string }) => <div class="gz">
     {label && <div class="gz-l">{label}</div>}
     <div class="gz-god">{short(tenGod(dm, gz[0]))}</div>
@@ -175,9 +175,7 @@ function FineChart({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; m
 
   useEffect(() => { jumpToday(); }, [bz.birthYear, bz.solar.y, bz.solar.m, bz.solar.d, bz.solar.h, bz.gender]);
 
-  useLayoutEffect(() => {
-    centerSelectedRows([yunRow.current, yearRow.current, monthRow.current, dayRow.current]);
-  }, [yunKey, yr, mi, day, showDay, years, months, days]);
+  useCenterSelected(() => [yunRow.current, yearRow.current, monthRow.current, dayRow.current], [yunKey, yr, mi, day, showDay, years, months, days]);
 
   const yInfo = years.find((y) => y.year === yr) ?? years[0];
   const yGz = yInfo?.gz;
