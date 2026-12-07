@@ -1,7 +1,7 @@
 /**
  * App icon: Wikimedia Commons File:命-seal.svg (Ancient Chinese characters
  * project, Shuowen seal 命). Public domain (PD-ancient-script). The glyph
- * path is used as-is; only scaled and centered. Gold fill on burgundy field.
+ * path is used as-is; only scaled and centered. Gold fill on a burgundy field with an iOS-style top sheen and edge vignette.
  */
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
@@ -23,10 +23,20 @@ if (!dm) throw new Error('no path in ' + SRC);
 const D = dm[1];
 
 const field = `
-    <radialGradient id="field" cx="50%" cy="40%" r="74%">
-      <stop offset="0" stop-color="#7A1A2A"/>
-      <stop offset="0.65" stop-color="#6E1424"/>
-      <stop offset="1" stop-color="#4C0E18"/>
+    <radialGradient id="field" cx="48%" cy="28%" r="88%">
+      <stop offset="0" stop-color="#A83340"/>
+      <stop offset="0.42" stop-color="#7A1A2A"/>
+      <stop offset="0.75" stop-color="#4C0E18"/>
+      <stop offset="1" stop-color="#1E0609"/>
+    </radialGradient>
+    <radialGradient id="sheen" cx="50%" cy="0%" r="70%">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="50%" cy="50%" r="72%">
+      <stop offset="0.55" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.38"/>
     </radialGradient>
     <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="140" y1="70" x2="380" y2="450">
       <stop offset="0" stop-color="#E3C77E"/>
@@ -51,6 +61,8 @@ function svgOf({ outline = 0 } = {}) {
   <defs>${field}
   </defs>
   <rect width="512" height="512" fill="url(#field)" filter="url(#grain)"/>
+  <rect width="512" height="512" fill="url(#sheen)"/>
+  <rect width="512" height="512" fill="url(#vignette)"/>
   <g transform="translate(256 256) scale(${SCALE.toFixed(6)}) translate(${(-CX).toFixed(4)} ${(-CY).toFixed(4)})">
     <path d="${D}" fill="url(#gold)"${stroke}/>
   </g>
