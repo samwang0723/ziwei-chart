@@ -11,6 +11,7 @@ import type { BaZi } from './bazi';
 import { tenGod, tenGodOfBranch, GOD_GROUP, relationsBetween } from './bazi';
 import { LUNAR_MONTH_CN } from './consts';
 import { adaptTalk, domainOf, HEALTH_DISCLAIMER, type LifeContext } from './life';
+import { PALACE_PLAIN, MINOR_PLAIN, PATTERN_PLAIN } from '../kb/plainText';
 
 export interface PlainTalk {
   good: string;
@@ -48,7 +49,7 @@ const STAR: Record<string, { who: string; area: Partial<Record<CatKey | '福德'
   } },
   天機: { who: '主思考與策劃的天機', area: {
     工作: { good: '適合規劃、協調與想辦法', caution: '想太多、改太多，執行會卡住', tip: '先定一個可執行的版本，再微調' },
-    愛情: { good: '願意溝通、也善於想對方的感受', caution: '想得太細時，容易在心裡 overlay 太多猜測', tip: '有疑慮就直接問，少在心裡演對白' },
+    愛情: { good: '願意溝通、也善於想對方的感受', caution: '想得太細時，容易在心裡疊加太多猜測', tip: '有疑慮就直接問，少在心裡演對白' },
     all: { good: '腦袋轉得快，變化裡也能找到路', caution: '思緒一多就容易反覆', tip: '把想法寫下來，再決定下一步' },
   } },
   太陽: { who: '主公開場合與名聲的太陽', area: {
@@ -236,13 +237,19 @@ function basisKey(s: string) {
   return (i > 0 ? s.slice(0, i) : s.slice(0, 16)).replace(/，屬.*$/, '').replace(/（\d{4}.*$/, '');
 }
 
+function bodyOf(s: string) {
+  const i = s.indexOf('：');
+  return i > 0 ? s.slice(i + 1).trim() : s.trim();
+}
+
 function bullets(parts: string[], fallback: string, hasFactors: boolean, emptyNote: string): string {
   const uniq: string[] = [];
   for (const p of parts) {
     const t = p.replace(/^[。；，、\s]+|[。；，、\s]+$/g, '');
     if (!t) continue;
     const ended = /[。！？]$/.test(t) ? t : t + '。';
-    if (uniq.some((u) => similar(u, ended) || basisKey(u) === basisKey(ended))) continue;
+    const b = bodyOf(ended);
+    if (uniq.some((u) => similar(u, ended) || basisKey(u) === basisKey(ended) || (b.length >= 10 && bodyOf(u) === b))) continue;
     uniq.push(ended);
     if (uniq.length >= 4) break;
   }
@@ -254,16 +261,60 @@ function firstLine(s: string) {
   return (s.split('\n').map((x) => x.trim()).filter(Boolean)[0] || s.split('。').filter(Boolean)[0] || '').replace(/。$/, '');
 }
 
-function applyHua(base: Snip, hua: string, rel: string): Snip {
+const JIA_SNIP: Record<string, Snip> = {
+  日月夾: { good: '太陽與太陰從左右護持，長輩、主管或外在環境容易給出好條件', tip: '把握貴人與公開舞台，大方展現實力' },
+  左右夾: { good: '左輔與右弼分居左右，身邊不缺肯搭把手的夥伴，做事不必單打獨鬥', tip: '分工講清楚，該借力時就主動開口' },
+  昌曲夾: { good: '文昌與文曲從兩側加持，表達、文書、企劃或進修表現特別加分', tip: '把想法整理成具體文字或作品，更容易被看見' },
+  魁鉞夾: { good: '天魁與天鉞左右相夾，關鍵時刻容易遇到貴人提攜或適時指點', tip: '遇到卡關別悶著自己想，主動找前輩請益' },
+  雙祿夾: { good: '祿存與生年化祿左右相夾，資源與財氣往中間聚，條件與待遇容易比別人好一截', tip: '把看準的主線顧穩，優勢會越滾越大' },
+  羊陀夾: { caution: '擎羊與陀羅前後夾擊，進退容易受人或環境牽制，硬衝反而不划算', tip: '先穩住底線、留出緩衝，別在受激時倉促拍板' },
+  火鈴夾: { caution: '火星與鈴星前後夾著，節奏容易被催得很急，情緒也容易跟著燥起來', tip: '遇到突發狀況先緩口氣再回應，避免一時衝動把事情鬧大' },
+  空劫夾: { caution: '地空與地劫左右夾住，理想與現實容易出現落差，花費或承諾也容易走漏', tip: '資金與時間都多留一層安全邊際，先落地再談擴張' },
+};
+
+const MINOR_SNIP: Record<string, Snip> = {
+  左輔: { good: '有左輔坐鎮，身邊容易出現穩重可靠的幫手，推進事情有人一起扛', tip: '主動分工、把需求說具體，團隊助力會更明顯' },
+  右弼: { good: '有右弼相助，協調力與人緣不錯，關鍵時常有人在旁幫你圓場', tip: '維繫好長期合作的人脈，有需要時別客氣開口' },
+  文昌: { good: '有文昌加持，條理、文書、合約與考試表現都比較紮實', tip: '善用文字、簡報或專業認證替自己加分' },
+  文曲: { good: '有文曲加持，口才、創意與臨場應變靈活，溝通特別容易打動人', tip: '靈感不錯，但重要約定還是落成白紙黑字最保險' },
+  天魁: { good: '有天魁貴人，做事容易被主管或長輩看見，公開場合較有提攜運', tip: '把握能見度高的任務，該請教前輩時主動開口' },
+  天鉞: { good: '有天鉞貴人，常在轉折處得到暗中協助或意外的好消息', tip: '平常累積善緣，關鍵時自然有人拉一把' },
+  祿存: { good: '祿存坐守，自帶穩健財氣與守成底氣，資源比較留得住', tip: '穩住既有成果之餘，遇到好機會也別過度保守' },
+  擎羊: { caution: '擎羊坐底盤，做事衝勁足但稜角也明顯，容易一時性急和人硬碰硬', tip: '衝刺前先留三秒緩衝，重要溝通收斂一點鋒芒' },
+  陀羅: { caution: '陀羅坐底盤，事情容易反覆拉扯或拖延，想太久反而卡在原地', tip: '把大目標拆成小節點、押死期限，動起來就順了' },
+  火星: { caution: '火星坐底盤，爆發力強但節奏偏急，突發狀況與火氣都來得快', tip: '情緒上來先離開現場冷靜一下，別在氣頭上做決定' },
+  鈴星: { caution: '鈴星坐底盤，壓力容易悶在心裡慢慢累積，久了會突然爆發', tip: '找個固定出口把心事說出來，別等到忍無可忍才攤牌' },
+  地空: { caution: '地空坐底盤，點子很有想像力，但現實執行面容易出現空窗或不如預期', tip: '預算與進度抓寬鬆一點，把創意轉成可驗證的小步驟' },
+  地劫: { caution: '地劫坐底盤，資源與精力容易被分散或臨時消耗，守成難度略高', tip: '大額支出或投資別一次全壓，先守住核心現金流' },
+};
+
+const PATTERN_TIP: Record<string, string> = {
+  紫府朝垣: '格局穩重有主導權，把核心方向定下來就能帶動身邊的人',
+  府相朝垣: '衣祿與合作基礎都不錯，維持信用與穩定節奏最能累積成果',
+  日月並明: '能見度與貴人運兼具，適合把實力大方展現出來',
+  機月同梁格: '靠專業、細心與制度累積最有優勢，穩紮穩打比冒險划算',
+  天乙拱命: '貴人運在三方匯聚，遇到瓶頸主動請益往往能找到解方',
+  火貪格: '突發機會與爆發力強，抓緊風口之餘記得留好退路與紀律',
+  鈴貪格: '機遇常在意料之外冒出來，平常先把基本功準備好才接得住',
+};
+
+function applyHua(base: Snip, hua: string, rel: string, extraTag = ''): Snip {
   const h = HUA_HINT[hua] || { goodLead: '', cautionLead: '' };
   const out: Snip = { ...base };
+  const stackLu = /疊祿|三祿|雙祿交馳|三祿交馳/.test(extraTag);
+  const stackQuan = /疊權|三權/.test(extraTag);
+  const stackKe = /疊科|三科/.test(extraTag);
   if (hua === '忌' || (hua === '權' && rel === '沖')) {
     out.caution = base.caution || h.cautionLead;
-    if (rel === '沖' && out.caution && !out.caution.includes('從外頭')) out.caution += '；壓力比較像從外頭進來，不一定是你造成的，但需要回應';
+    if (rel === '沖' && out.caution && !out.caution.includes('從外頭')) out.caution += '；壓力比較像從外頭推進來，不一定是你造成的，但得正面回應';
     delete out.good;
   } else {
-    out.good = base.good || h.goodLead;
-    if (rel === '照' && out.good && !out.good.includes('外圍')) out.good += '；助力來自外圍，自己仍要主動接住';
+    let g = base.good || h.goodLead;
+    if (stackLu) g += '；多層化祿疊加，這波實質好處與機會特別明顯';
+    else if (stackQuan) g += '；化權疊加，掌控力與扛責分量同步拉高';
+    else if (stackKe) g += '；化科疊加，名聲與貴人化解力更有感';
+    if (rel === '照' && !g.includes('外圍') && !g.includes('對宮')) g += '；這股助力從對宮照過來，自己主動接住就能落袋';
+    out.good = g;
     if (hua !== '權') delete out.caution;
   }
   return out;
@@ -275,13 +326,66 @@ export function parseFactor(f: Factor, cat: CatKey = '總運'): { snips: Snip; c
     const pm = l.match(/(?:入|沖|會)(.*)$/);
     return { snips: f.snip, catHint: pm ? PALACE_TO_CAT[palaceNameOf(pm[1])] : undefined };
   }
-  let m = l.match(/^(流年|流月|流日|大限|生年|大運)?(.+?)化([祿權科忌])(入|沖|照|會)(.*)$/);
+  // 0. 權忌交戰、煞坐流命、十年主題
+  if (l.startsWith('〔權忌交戰〕')) {
+    return { snips: { caution: '手上有實權也有是非，容易碰到職場政治、口舌或分潤條件拉扯', tip: '公事公辦、權責與分潤白紙黑字寫清楚' } };
+  }
+  if (l.startsWith('〔煞坐流命〕')) {
+    return { snips: { caution: '這段時間容易急躁、操勞、發炎或出現突發變動，身體不要硬撐', tip: '作息顧穩、留緩衝時間，有不適就早點檢查' } };
+  }
+  if (l.startsWith('〔十年主題〕')) {
+    return { snips: f.value >= 0
+      ? { good: '這十年大限走到身宮（後天著力點），你主動經營的方向會放大見效', tip: '鎖定最想深耕的主軸，這十年投入的回報率特別高' }
+      : { caution: '這十年大限走到身宮，後天責任與考驗都會集中放大，特別考驗耐力', tip: '先顧好健康與底線，穩住節奏就不容易被拖垮' } };
+  }
+  // 1. 運限四化（含〔三盤疊宮〕、〔落宮論事〕與一般入／落／沖／照／會）
+  const stripped = l.replace(/^〔(?:三盤疊宮|落宮論事)〕/, '').replace(/（[^）]*）$/g, '');
+  const extraTag = (l.match(/（([^）]*)）$/)?.[1] ?? '');
+  let m = stripped.match(/^(流年|流月|流日|大限|生年|大運)?(.+?)化([祿權科忌])(入|落|沖|照|會)(.*)$/);
   if (m) {
     const star = m[2].replace(/^(流年|流月|流日|大限|生年)/, '');
     const palace = palaceNameOf(m[5]);
-    const cat = PALACE_TO_CAT[palace];
-    return { snips: applyHua(pickStar(star, cat || '總運'), m[3], m[4]), catHint: cat };
+    const palCat = PALACE_TO_CAT[palace];
+    const rel = m[4] === '落' ? '入' : m[4];
+    const snips = applyHua(pickStar(star, palCat || cat), m[3], rel, extraTag);
+    if (l.startsWith('〔三盤疊宮〕')) {
+      if (snips.good) snips.good += `（直接牽動${m[5]}，影響比單層流年更深）`;
+      if (snips.caution) snips.caution += `（直接打到${m[5]}，需特別留意）`;
+    }
+    return { snips, catHint: palCat };
   }
+  // 2. 生年四化（底盤），例如「生年破軍化祿（底盤）」
+  m = l.match(/^生年(.+?)化([祿權科忌])（底盤）/);
+  if (m) {
+    const star = m[1], hua = m[2];
+    const st = STAR[star];
+    const base = pickStar(star, cat);
+    const who = st ? st.who : star;
+    if (hua === '祿') return { snips: { good: `先天帶有${who}化祿的福分，${base.good || '這塊領域容易順手得利'}，本身就自帶資源與機會`, tip: base.tip || '善用這份先天優勢，主動把機會做大' } };
+    if (hua === '權') return { snips: { good: `先天帶有${who}化權的企圖心，${base.good || '在這裡敢扛責也有主導力'}`, caution: base.caution || '太想掌控時容易把自己繃太緊', tip: base.tip || '拿主導權的同時，記得給身邊的人留空間' } };
+    if (hua === '科') return { snips: { good: `先天帶有${who}化科的好口碑，${base.good || '做事體面、遇事常有人幫忙化解'}`, tip: base.tip || '保持專業與好名聲，貴人自然會靠過來' } };
+    return { snips: { caution: `先天在這裡特別在意、放不下，${base.caution || '容易反覆掛心'}`, tip: base.tip || '意識到是自己的執念時，先把標準放寬一點' } };
+  }
+  // 3. 雙祿會照（含流年／大限引動）
+  if (/雙祿會照/.test(l)) {
+    return { snips: { good: '祿存與化祿同會三方四正，財路與資源雙邊接應，談收入、爭取待遇或推案特別容易出成果', tip: '把精力集中在最有把握的主線，順勢把成果真正收進口袋' } };
+  }
+  // 4. 對宮／三合底盤，例如「對宮子女底盤（×0.5）」、「三合官祿底盤（×0.3）」
+  m = l.match(/^(對宮|三合)(.+?)底盤/);
+  if (m) {
+    const rel = m[1], pal = m[2];
+    const pInfo = PALACE_PLAIN[pal];
+    const area = pInfo ? `（管${pInfo.area.split('：')[0]}）` : '';
+    const luckyHits = (f.why.match(/祿存|左輔|右弼|天魁|天鉞|文昌|文曲|火貪格|鈴貪格/g) ?? []);
+    const shaHits = (f.why.match(/擎羊|陀羅|火星|鈴星|地空|地劫/g) ?? []);
+    const luckyNote = luckyHits.length ? `，帶著${[...new Set(luckyHits)].slice(0, 2).join('、')}的助攻` : '';
+    const shaNote = shaHits.length ? `，帶有${[...new Set(shaHits)].slice(0, 2).join('、')}的干擾` : '';
+    if (f.value >= 0) {
+      return { snips: { good: `${rel}的${pal}宮${area}底氣不錯${luckyNote}，從外圍替這塊領域多撐了一把`, tip: `多善用${pal}宮相關的人脈或資源，事情推起來會更省力` } };
+    }
+    return { snips: { caution: `${rel}的${pal}宮${area}底盤偏緊${shaNote}，外圍牽動下來會讓這塊多幾分波折`, tip: `先把${pal}宮相關的環節顧穩，別讓外圍的小狀況拖累主線` } };
+  }
+  // 5. 運限流曜（含〔三盤疊宮〕流羊陀）
   m = l.match(/(羊|陀|祿|魁|鉞|昌|曲|馬|鸞|喜)入(.*)$/);
   if (m) {
     const palace = palaceNameOf(m[2]);
@@ -289,14 +393,43 @@ export function parseFactor(f: Factor, cat: CatKey = '總運'): { snips: Snip; c
     const starish = pickStar('', PALACE_TO_CAT[palace] || cat);
     return { snips: { ...starish, ...flow }, catHint: PALACE_TO_CAT[palace] };
   }
-  m = l.match(/^(.+?)([廟旺得利平不陷])（底盤）/);
+  // 6. 主星底盤（單星、雙星、借對宮），例如「破軍廟（底盤）」、「紫微廟、天府旺（底盤）」、「借對宮天機平（底盤）」
+  m = l.match(/^(借對宮)?((?:[^、（）]+[廟旺得利平不陷]、?)+)（底盤）/);
   if (m) {
-    const dark = ['陷', '不'].includes(m[2]);
-    const name = m[1].replace(/生年/, '');
-    const base = pickStar(name, cat);
-    return { snips: dark
-      ? { caution: '這塊領域的先天條件比較吃力，做事要多給自己準備時間', tip: base.tip || '先做有把握的部分，再擴張' }
-      : { good: '這塊領域的先天條件不錯，有基本盤可以倚靠', tip: base.tip } };
+    const borrowed = !!m[1];
+    const parts = m[2].split('、').map((x) => {
+      const sm = x.match(/^(.+?)([廟旺得利平不陷])$/);
+      return sm ? { name: sm[1].replace(/^生年/, ''), br: sm[2] } : null;
+    }).filter((x): x is { name: string; br: string } => !!x);
+    const first = parts[0];
+    const base = first ? pickStar(first.name, cat) : {};
+    const namesTxt = parts.map((x) => x.name).join('與');
+    const allBright = parts.every((x) => x.br === '廟' || x.br === '旺');
+    const dim = f.value < 0 || parts.every((x) => x.br === '陷' || x.br === '不');
+    const borrowTxt = borrowed ? '本宮無主星、借對宮的' : '';
+    if (dim) {
+      const detail = base.caution || '發揮起來比較吃力，需要多花一點準備時間';
+      return { snips: { caution: `${borrowTxt}${namesTxt}在此力量偏弱，${detail}`, tip: base.tip || '先做最有把握的部分，穩住節奏再往外推' } };
+    }
+    const detail = base.good || '底氣紮實，有發揮的本錢';
+    const strongTag = allBright ? '氣勢足、很得力，' : borrowed ? '來發揮，' : '';
+    return { snips: { good: `${borrowTxt}${namesTxt}${strongTag}${detail}${borrowed ? '（但狀態較受外在環境帶動）' : ''}`, tip: base.tip } };
+  }
+  // 7. 夾宮
+  for (const [k, sn] of Object.entries(JIA_SNIP)) {
+    if (l.includes(k)) return { snips: sn };
+  }
+  // 8. 格局（紫府朝垣、府相朝垣、日月並明、機月同梁格、天乙拱命、火貪格、鈴貪格）
+  for (const [k, tip] of Object.entries(PATTERN_TIP)) {
+    if (l.includes(k)) {
+      const pKey = k.replace(/格$/, '');
+      const desc = PATTERN_PLAIN[k] || PATTERN_PLAIN[pKey] || `${k}成格，先天格局偏穩健有力`;
+      return { snips: { good: desc.replace(/。$/, ''), tip } };
+    }
+  }
+  // 9. 六吉、祿存、六煞（底盤）逐星給具體白話
+  for (const [star, sn] of Object.entries(MINOR_SNIP)) {
+    if (l.startsWith(star) && /底盤/.test(l)) return { snips: sn };
   }
   if (/六吉|左輔|右弼|文昌|文曲|天魁|天鉞|祿存/.test(l) && /底盤/.test(l)) {
     return { snips: { good: '身邊有輔助的力量，不一定轟轟烈烈，但能在關鍵時拉一把', tip: '需要幫忙時，具體說出你缺什麼' } };
@@ -304,6 +437,7 @@ export function parseFactor(f: Factor, cat: CatKey = '總運'): { snips: Snip; c
   if (/羊刀|陀羅|火星|鈴星|地空|地劫|擎羊/.test(l) || (/底盤/.test(l) && /羊|陀|火|鈴|空|劫/.test(l))) {
     return { snips: { caution: '過程可能比較費勁，計劃外的小阻礙會多一些', tip: '預留緩衝，一次只處理一個難題' } };
   }
+  // 10. 八字展示用因子
   if (/見官殺/.test(l)) return { snips: cat === '健康' ? HEALTH_BAZI_SNIP.官殺 : BAZI_SNIP.官殺 };
   if (/見印星/.test(l)) return { snips: cat === '健康' ? HEALTH_BAZI_SNIP.印 : BAZI_SNIP.印 };
   if (/見食傷/.test(l)) return { snips: cat === '健康' ? HEALTH_BAZI_SNIP.食傷 : BAZI_SNIP.食傷 };
@@ -317,9 +451,18 @@ export function parseFactor(f: Factor, cat: CatKey = '總運'): { snips: Snip; c
   if (/合日支/.test(l)) return { snips: BAZI_SNIP.合日 };
   if (/喜用/.test(f.why) || /屬喜/.test(f.why)) return { snips: f.value >= 0 ? BAZI_SNIP.喜用 : BAZI_SNIP.忌神 };
   if (/忌神/.test(f.why) || /屬忌/.test(f.why)) return { snips: f.value >= 0 ? BAZI_SNIP.喜用 : BAZI_SNIP.忌神 };
-  // 流年丁（傷官）這類
-  if (f.value > 0) return { snips: { good: '這項條件對你比較有利，可以成為往前走的倚靠' } };
-  return { snips: { caution: '這項條件會多消耗一些心力，放慢也不算退步', tip: '把步驟拆細，完成再檢討' } };
+  // 11. 飛星／欽天／河洛：直接使用因子自帶的白話說明（不再落入籠統模板）
+  if (f.plain) {
+    const cleaned = f.plain.replace(/^〔[^〕]+〕/, '').replace(/^[^：]{2,24}：/, '').replace(/。$/, '').trim();
+    if (cleaned.length >= 6) {
+      return { snips: f.value >= 0
+        ? { good: cleaned, tip: '順著這股助力推進，把能落地的成果先收起來' }
+        : { caution: cleaned, tip: '提早做好防護與備案，別讓小變數擴大' } };
+    }
+  }
+  const domain = CAT_DOMAIN[cat] || '這塊領域';
+  if (f.value > 0) return { snips: { good: `對${domain}帶來實質加分，順著推進比較容易看到進展` } };
+  return { snips: { caution: `對${domain}會多花一些心力應付，放慢節奏把細節顧好比較穩`, tip: '把步驟拆細，先完成最關鍵的一件事' } };
 }
 
 export function plainFromFactors(factors: Factor[], cat: CatKey, opts?: { timing?: string; rating?: string; life?: LifeContext }): PlainTalk {

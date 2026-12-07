@@ -56,4 +56,23 @@ describe('運勢白話依命盤寫出具體依據', () => {
     expect(p.good).toMatch(/財務沒有特別|守住既有/);
     expect(p.good).not.toMatch(/：/);
   });
+
+  it('主星底盤、生年四化底盤、雙祿會照、對宮底盤各有具體人話，不再重複套用籠統模板', () => {
+    const p = plainFromFactors([
+      { label: '破軍廟（底盤）', value: 5.5, why: '主星破軍（廟 ×1.2）' },
+      { label: '流命宮雙祿會照', value: 8, why: '祿存與化祿同會於三方四正' },
+      { label: '生年破軍化祿（底盤）', value: 5.25, why: '原局生年化祿在此' },
+      { label: '對宮子女底盤（×0.5）', value: 4.1, why: '對宮（子女）底盤合計 8.2 點，祿存+8' },
+    ], '總運');
+    const ls = lines(p.good);
+    expect(ls).toHaveLength(4);
+    for (const line of ls) {
+      expect(line).not.toMatch(/這項條件對你比較有利|先天條件不錯，有基本盤/);
+    }
+    const bodies = ls.map((x) => x.split('：')[1]);
+    expect(new Set(bodies).size).toBe(4);
+    expect(p.good).toMatch(/破軍/);
+    expect(p.good).toMatch(/雙祿|祿存與化祿/);
+    expect(p.good).toMatch(/子女宮/);
+  });
 });
