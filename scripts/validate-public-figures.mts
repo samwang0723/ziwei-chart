@@ -14,6 +14,7 @@
  * 第 8 版（T-15 續：三疊、權忌交戰、煞坐流命、壓力年）：after-t15b.json、chinese-holdout-t15b.json
  * 第 9 版（T-16：管線重構，docs/algorithm/）：OUT=docs/validation-runs/after-t16.json …、NPERM=1000 OUT=docs/validation-runs/chinese-holdout-t16.json …
  * 第 10 版（T-17：年運檢討修正）：OUT=docs/validation-runs/after-t17.json …、NPERM=1000 OUT=docs/validation-runs/chinese-holdout-t17.json …
+ * 第 11 版（T-18：V4 三盤疊宮、跨層連動、底盤修正與單領域雙軸標示）：OUT=docs/validation-runs/after-t18.json …、NPERM=1000 OUT=docs/validation-runs/chinese-holdout-t18.json …
  * 再跑：npx tsx scripts/validate-public-figures.mts
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -28,15 +29,15 @@ const AC = JSON.parse(readFileSync('docs/validation-runs/after-calibrated.json',
 const C = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-liuqin.json', 'utf8'));
 const AL = JSON.parse(readFileSync('docs/validation-runs/after-liuqin.json', 'utf8'));
 const GC = CC.pooled as Record<string, any>;
-/** 目前預設：第 10 版（*-t17.json）。上一版是第 9 版管線重構（*-t16.json）。 */
-const R = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-t17.json', 'utf8'));
-const AR = JSON.parse(readFileSync('docs/validation-runs/after-t17.json', 'utf8'));
-const ARP = JSON.parse(readFileSync('docs/validation-runs/after-t16.json', 'utf8'));
+/** 目前預設：第 11 版（*-t18.json）。上一版是第 10 版（*-t17.json）。 */
+const R = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-t18.json', 'utf8'));
+const AR = JSON.parse(readFileSync('docs/validation-runs/after-t18.json', 'utf8'));
+const ARP = JSON.parse(readFileSync('docs/validation-runs/after-t17.json', 'utf8'));
 const GR = R.pooled as Record<string, any>;
-/** 私人參考命盤 14 件事在本版（第 10 版）的命中數（事件本身不入庫；改完後才對照，沒有回頭調參數） */
-const REF_RULES = { n: 14, hits: 8, hitsBefore: 8 }; // 嚴格 > 50 才算命中；兩版都是 8
-/** 上一個上線版本（第 9 版，2afdf35）的華人測試組結果 */
-const GA = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-t16.json', 'utf8')).pooled as Record<string, any>;
+/** 私人參考命盤 14 件事在歷史對照的命中數（事件本身不入庫；沒有回頭調參數） */
+const REF_RULES = { n: 14, hits: 8, hitsBefore: 8 };
+/** 上一個上線版本（第 10 版，T-17）的華人測試組結果 */
+const GA = JSON.parse(readFileSync('docs/validation-runs/chinese-holdout-t17.json', 'utf8')).pooled as Record<string, any>;
 import { GENERIC_DEFAULTS, CALIBRATED } from '../src/lib/engineParams';
 /** 參考命盤擬合的彙總數字（事件本身不入庫），見 src/lib/engineParams.ts */
 const REF = { n: 14, lambda: 0.3, lambdas: [[0, 9, 9], [0.003, 9, 9], [0.01, 10, 9], [0.03, 10, 10], [0.1, 11, 11], [0.3, 11, 11]] as [number, number, number][],
@@ -63,17 +64,21 @@ const all = G['全部'];
 const L: string[] = [];
 const P = (s = '') => L.push(s);
 const row = (g: string) => { const x = G[g]; return `| ${g} | ${x.people.length}（${x.people.join('、')}） | ${x.bazi.n} | ${pct(x.bazi.hit)} / ${pct(x.bazi.perm)} / ${p3(x.bazi.pFisher)} | ${pct(x.comb.hit)} / ${pct(x.comb.perm)} / ${p3(x.comb.pFisher)} | ${x.rank.meanRank.toFixed(1)}（前三 ${x.rank.top3}/${x.people.length}）/ ${p2(x.rank.p)} |`; };
-P('# 算法驗證：公眾人物大事件（第十三版：評分管線重構）');
+P('# 算法驗證：公眾人物大事件（第十四版：T-18 三盤疊宮與跨層連動）');
 P();
-P(`> 由 \`scripts/validate-public-figures.mts\` 從 \`docs/validation-runs/\` 產生。打亂次數 ${R.nPerm}，亂數種子固定。華人測試組資料先凍結提交（commit ${C.frozenDataCommit}）。**本版運勢與報告都只看三合派紫微**，並依三合實務補上化忌三條修正：祿忌同見減傷、生年忌改為背景執念、依星性分級並套廟旺減傷（係數見 \`src/kb/engine.json\`，算法見 \`docs/algorithm/\`）。規則分再用合成命盤的 μ、σ 換成顯示分（50＋50z），沒有依參考命盤或任何事件擬合。八字命盤、干支時間軸與稱骨只作展示，不計入分數。「只看紫微（化忌修正）」一節是目前預設的結果，比較欄的「上一版」是未改化忌的紫微單系統版（18281ba／96c2336）；其後各節保留更早版本的歷史數字供對照。前幾版報告見 git 歷史（18281ba、7d59654、9ac7f89、5566c0f、42480fc）。`);
+P(`> 由 \`scripts/validate-public-figures.mts\` 從 \`docs/validation-runs/\` 產生。打亂次數 ${R.nPerm}，亂數種子固定。華人測試組資料先凍結提交（commit ${C.frozenDataCommit}）。**本版運勢與報告都只看三合派紫微**（加飛星、欽天四化與河洛的小幅修正；係數見 \`src/kb/engine.json\`，算法見 \`docs/algorithm/\`）。規則分再用合成命盤的 μ、σ 換成顯示分（50＋50z），沒有依參考命盤或任何事件擬合。八字命盤、干支時間軸與稱骨只作展示，不計入分數。下表是目前預設（第 11 版／T-18）對照上一版（第 10 版／T-17）的結果；其後各節保留更早版本的歷史數字供對照。`);
 P();
-P('## 年運檢討修正（目前預設，第 10 版）');
+P('## 三盤疊宮、跨層連動與底盤修正（目前預設，第 11 版／T-18）');
+P();
+P('本版整合 T-18（V4）評分演算法修正：底盤改雙星平均、空宮對宮 0.7 折算並扣除中性值置中；夾宮對煞夾改採獨立低額扣分；對宮開放化權／化科且空宮可借對宮四化；落宮論事修正本宮與對宮忌沖同權並區分三層權重；加入原局＋大限＋流年三盤疊宮與大限×流年跨層連動；單領域吉凶並強時新增「大破大立／劇變」雙軸標示，並於公開範例新增柯文哲。分數尺度以同一組 480 張合成命盤重新凍結（第 11 版，κ＝' + SCALE_KAPPA + '）。詳見 `docs/algorithm/changes-t18.md`。');
+P();
+P('### 前一版說明：年運檢討修正（第 10 版）');
 P();
 P('本版只改說明層與一條格局：助力／風險改依顯示分挑、家庭納入田宅（×0.5）並標示「看哪些宮」、雙忌且分數為正的領域加「操勞・勞而有獲」、吉凶雙軸顯示十分位位置，以及命宮三方四正有天魁、天鉞時加「天乙拱命」格局（+4）。分數尺度重新凍結。詳見 `docs/algorithm/changes-t17.md`。');
 P();
 P('## 評分管線重構（第 9 版）');
 P();
-P('本版沒有新增命理規則，而是把評分整理成一條管線：① 四化落點 → ② 宮位底盤 → ③ 四化力度 → ④ 分派到各類別 → ⑤ 吉凶雙軸 → ⑥ 年／十年／總運合成 → ⑦ 顯示分 → ⑧ 說明（起伏標籤與分數拆解）。每條規則只在一處計算，所有係數集中在 `src/kb/engine.json`，算法寫在 `docs/algorithm/`。合併或移除了重複計分的規則（流年命宮星曜、流命疊大命、祿解忌、十年主題的類別與來因宮部分、三方忌軸），硬上限改成同一種軟飽和，總運的「只扣不加」拖累與 40 分下限改成對稱外溢。分數尺度用同一組合成樣本重新凍結（κ＝' + SCALE_KAPPA + '）。下表「上一版」是第 8 版。');
+P('本版沒有新增命理規則，而是把評分整理成一條管線：① 四化落點 → ② 宮位底盤 → ③ 四化力度 → ④ 分派到各類別 → ⑤ 吉凶雙軸 → ⑥ 年／十年／總運合成 → ⑦ 顯示分 → ⑧ 說明（起伏標籤與分數拆解）。每條規則只在一處計算，所有係數集中在 `src/kb/engine.json`，算法寫在 `docs/algorithm/`。合併或移除了重複計分的規則（流年命宮星曜、流命疊大命、祿解忌、十年主題的類別與來因宮部分、三方忌軸），硬上限改成同一種軟飽和，總運的「只扣不加」拖累與 40 分下限改成對稱外溢。分數尺度用同一組合成樣本重新凍結（第 9 版，κ＝1.96）。下表「上一版」是第 8 版。');
 P();
 P('### 前一版說明：三疊、權忌交戰、煞坐流命與壓力年（第 8 版）');
 P();
@@ -94,7 +99,7 @@ P();
 P('| 分組 | 事件 | 紫微命中（上一版→本版） | 打亂基準 | p（Fisher） | 真實時辰平均名次 |');
 P('|---|---|---|---|---|---|');
 for (const g of ['全部', '不含海外出生華裔', '1940 後出生', '晚清民初（1920 前）', '時辰品質高']) { const a = GA[g], b = GR[g]; P(`| ${g} | ${b.comb.n} | ${pct(a.comb.hit)}→${pct(b.comb.hit)} | ${pct(a.comb.perm)}→${pct(b.comb.perm)} | ${p3(b.comb.pFisher)} | ${a.rank.meanRank.toFixed(1)}→${b.rank.meanRank.toFixed(1)} |`); }
-{ const n = (X: any) => X.original.reduce((s: number, o: any) => s + Math.round(o.atHourHit * o.n), 0); const N = AR.original.reduce((s: number, o: any) => s + o.n, 0); P(`| 原 3 人（預設時辰） | ${N} | ${pct(n(ARP) / N)}→${pct(n(AR) / N)} | — | — | — |`); }
+{ const origIds = new Set(ARP.original.map((o: any) => o.id)); const hitOf = (X: any, onlyOrig: boolean) => { const xs = onlyOrig ? X.original.filter((o: any) => origIds.has(o.id)) : X.original; const h = xs.reduce((s: number, o: any) => s + Math.round(o.atHourHit * o.n), 0); const N = xs.reduce((s: number, o: any) => s + o.n, 0); return { h, N }; }; const p0 = hitOf(ARP, true), p1 = hitOf(AR, true), pAll = hitOf(AR, false); P(`| 原 3 人（預設時辰） | ${p1.N} | ${pct(p0.h / p0.N)}→${pct(p1.h / p1.N)} | — | — | — |`); if (AR.original.length > ARP.original.length) P(`| 公開範例全部（含柯文哲，${AR.original.length} 人） | ${pAll.N} | ${pct(pAll.h / pAll.N)} | — | — | — |`); }
 P();
 P('## 為什麼改成華人測試組');
 P();
@@ -104,7 +109,7 @@ P('**現代華人的出生時辰很難找到可靠來源。** 掃過 Astro-Datab
 P();
 P('## 結論');
 P();
-P(`- **第 10 版（年運檢討修正）仍是隨機水準。** 華人測試組 ${GR['全部'].comb.n} 件事，紫微分命中 ${pct(GA['全部'].comb.hit)}（上一版第 9 版）→ ${pct(GR['全部'].comb.hit)}，打亂日期的基準 ${pct(GA['全部'].comb.perm)}→${pct(GR['全部'].comb.perm)}（p＝${p3(GR['全部'].comb.pFisher)}）。沒有證據顯示辨識力比亂猜好。私人參考命盤 ${REF_RULES.n} 件事命中 ${REF_RULES.hits}（上一版 ${REF_RULES.hitsBefore}），只作事後對照、沒有回頭調參數。`);
+P(`- **第 11 版（T-18 三盤疊宮與跨層連動）在華人外部測試組上仍是隨機水準。** 華人測試組 ${GR['全部'].comb.n} 件事，紫微分命中 ${pct(GA['全部'].comb.hit)}（上一版第 10 版）→ ${pct(GR['全部'].comb.hit)}，打亂日期的基準 ${pct(GA['全部'].comb.perm)}→${pct(GR['全部'].comb.perm)}（p＝${p3(GR['全部'].comb.pFisher)}）；真實時辰平均名次 ${GA['全部'].rank.meanRank.toFixed(1)}→${GR['全部'].rank.meanRank.toFixed(1)}。沒有證據顯示單靠靜態分數的辨識力高於亂猜，系統改版目標是消除底盤結構偏差並清楚呈現吉凶並存的「大破大立／劇變」脈絡。`);
 P(`- **參考命盤的校正沒有推廣到別人。** 用參考命盤校正後只有「紫微占比 50%→55%」存活。套到華人測試組（沒參與校正）：綜合分命中 ${pct(G0['全部'].comb.hit)}→${pct(GC['全部'].comb.hit)}，但打亂基準也是 ${pct(G0['全部'].comb.perm)}→${pct(GC['全部'].comb.perm)}，仍低於基準（p＝${p3(GC['全部'].comb.pFisher)}）；真實時辰平均名次 ${G0['全部'].rank.meanRank.toFixed(1)}→${GC['全部'].rank.meanRank.toFixed(1)}。詳見「全域參數校正」。`);
 P(`- **六親規則讓家庭類壞事比較會被抓到，但整體仍未超過基準。** 依《紫微斗數全書》《子平真詮》《淵海子平》《神峰通考》加上父母、子女、兄弟、夫妻宮與六親星受沖剋的扣分，並把家庭事件改算新的「家庭」類別。測試組 ${famN} 件家庭事件命中 ${famBefore}→${famAfter}；全部 ${all.comb.n} 件綜合分 ${pct(GC['全部'].comb.hit)}→${pct(all.comb.hit)}，打亂基準 ${pct(GC['全部'].comb.perm)}→${pct(all.comb.perm)}（p＝${p3(GC['全部'].comb.pFisher)}→${p3(all.comb.pFisher)}），仍不顯著。詳見「六親規則（家庭）」。`);
 P(`- **歷史對照（校正＋六親那一版）也仍是隨機水準。** 11 人 ${all.comb.n} 件事，綜合分命中 ${pct(all.comb.hit)}，打亂基準 ${pct(all.comb.perm)}（p＝${p3(all.comb.pFisher)}）。`);
@@ -253,8 +258,8 @@ P('- 規則評分版的分值與換算公式是事先寫定的，沒有在測試
 writeFileSync('docs/validation-public-figures.md', L.join('\n') + '\n');
 const grp = (g: string) => ({ people: GR[g].people.length, n: GR[g].bazi.n, bazi: GR[g].bazi.hit, baziPerm: GR[g].bazi.perm, baziP: GR[g].bazi.pFisher, comb: GR[g].comb.hit, combPerm: GR[g].comb.perm, combP: GR[g].comb.pFisher, rank: GR[g].rank.meanRank, rankP: GR[g].rank.p, top3: GR[g].rank.top3 });
 const sum = {
-  generated: '2026-12-06', nPerm: C.nPerm,
-  original: AR.original.map((a: any, i: number) => ({ id: a.id, name: a.name, n: a.n, bestBefore: B.original[i].best, best: a.best, pBest: a.pBest, baziBefore: B.original[i].baziHit, bazi: a.baziHit, baziPerm: a.baziPerm })),
+  generated: '2026-12-07', nPerm: C.nPerm,
+  original: AR.original.map((a: any, i: number) => ({ id: a.id, name: a.name, n: a.n, bestBefore: B.original[i]?.best ?? null, best: a.best, pBest: a.pBest, baziBefore: B.original[i]?.baziHit ?? null, bazi: a.baziHit, baziPerm: a.baziPerm })),
   originalPooled: { hitBefore: B.pooledOriginal.hit, hit: AR.pooled.originalBazi.hit, perm: AR.pooled.originalBazi.perm, p: AR.pooled.originalBazi.pFisher },
   chinese: R.people.map((a: any) => ({ id: a.id, name: a.name, born: a.born, overseas: a.overseas, quality: a.quality, n: a.n, trueHour: a.trueHour, rank: a.trueRank, comb: a.atHourHit, combPerm: a.atHourPerm, bazi: a.baziHit, baziPerm: a.baziPerm })),
   groups: Object.fromEntries(Object.keys(GR).map((g) => [g, grp(g)])),
