@@ -113,26 +113,26 @@ export function baziSectionPlain(title: string, b: BaZi, focus?: { dayunGz?: str
       );
     }
     case '神煞': {
-      if (!b.shensha.length) return T('盤裡沒有本站收錄的主要神煞，看格局與用神就夠了。', '沒有特別需要記的標記。', '不需要為神煞擔心或期待。', '把重心放在格局與用神。');
+      if (!b.shensha.length) return T('盤裡沒有特別顯眼的神煞，直接看格局與五行用神反而乾淨俐落。', '少了雜訊干擾，命盤主軸更清楚。', '不必為了有沒有特殊神煞而多心。', '把注意力留在格局、五行平衡與大運流年的變化上。');
       const goods = b.shensha.filter((s) => SHENSHA_MEANING[s.name]?.good && SHENSHA_PLAIN[s.name]);
       const bads = b.shensha.filter((s) => !SHENSHA_MEANING[s.name]?.good && SHENSHA_PLAIN[s.name]);
       return T(
-        `你的盤裡有${b.shensha.slice(0, 4).map((s) => s.name).join('、')}等神煞，它們只是調味料，不是主菜。`,
-        goods.length ? join(goods.slice(0, 3).map((s) => `「${s.name}」：${SHENSHA_PLAIN[s.name]}`), '') : '沒有特別顯眼的吉星標記。',
-        bads.length ? join(bads.slice(0, 3).map((s) => `「${s.name}」：${SHENSHA_PLAIN[s.name]}`), '') : '沒有特別需要提防的標記。',
-        '先看格局與用神，再把神煞當作加分或提醒：好的標記當作助力、有壓力的標記當作提醒自己留意。',
+        `盤上帶有${b.shensha.slice(0, 4).map((s) => s.name).join('、')}等神煞——它們比較像氣質與插曲，不是決定勝負的主軸。`,
+        goods.length ? join(goods.slice(0, 3).map((s) => `「${s.name}」：${SHENSHA_PLAIN[s.name]}`), '') : '這盤的神煞偏提醒性質，吉凶主體仍看五行用神與格局。',
+        bads.length ? join(bads.slice(0, 3).map((s) => `「${s.name}」：${SHENSHA_PLAIN[s.name]}`), '') : '神煞層面沒有特別刺眼的警訊，照常步調即可。',
+        '先抓準格局與用神，神煞當作補充線索就好：偏吉的借來發揮，偏提醒的就當提前避坑。',
       );
     }
     case '空亡': {
       const dayEmpty = b.pillars[2].xunkong;
       const hit = b.pillars.filter((p, i) => i !== 2 && dayEmpty.includes(p.zhi));
-      if (!hit.length) return T('四柱沒有落在空亡，空亡的影響不明顯。', '各柱的力量比較完整。', '沒有特別需要補足的缺口。', '不需要特別處理。');
+      if (!hit.length) return T('四柱都沒有落入空亡，原本的配置都能扎實發揮。', '各柱之間的連結比較完整，不太容易出現使不上力的斷層。', '這塊沒有明顯的空缺問題，不必額外費心。', '按原本的五行喜忌去經營，不必為空亡多做調整。');
       const labs = hit.map((p) => p.label.replace('柱', ''));
       return T(
-        `${labs.join('、')}柱落在空亡，像是這個位置的力量比較「空」。`,
-        '空亡也有好處：該柱帶來的麻煩比較容易淡化，不必太放在心上。',
-        `${labs.map((l) => PILLAR_AREA[l] || '').filter(Boolean).join('、')}這幾個面向的助力較難直接使上力，期待不要太高。`,
-        '遇到運勢轉換、空位被「填實」的年份，這一塊會比較明顯，到時再多花心思經營就好。',
+        `${labs.join('、')}柱落在空亡，代表那個位置的力量比較虛、不容易一次到位。`,
+        '空亡也有好的一面：這個位置原本帶來的壓力或糾纏會相對變淡，比較放得開。',
+        `${labs.map((l) => PILLAR_AREA[l] || '').filter(Boolean).join('、')}這塊的資源往往不能只靠現成，期待放低一點比較不會失落。`,
+        '等大運或流年把空位「填實」時，相關機會會浮上來，到時候再順勢發力就好。',
       );
     }
     case '大運流年': return plainFromBazi(b, focus, life);
@@ -209,67 +209,89 @@ export function palaceSectionPlain(title: string, c: ZChart, idx: number, horo?:
   switch (title) {
     case '宮位意義': {
       if (!info) return undefined;
+      const pName = p.name === '命宮' ? '命宮' : `${p.name}宮`;
       return T(
-        `${p.name}宮看的是：${info.area}。`,
-        `這一宮回答的問題是「${info.ask}」。你的${p.name}宮落在${p.stem}${p.branch}${p.isBody ? '，同時是身宮，代表後天你會把很多心力放在這個主題上' : ''}。`,
-        p.major.length ? '同一宮的星會互相影響，看單一顆星容易偏頗，要連同下面的四化與三方一起看。' : '這一宮沒有主星，要借對宮的星來看，受環境與運勢影響比較大。',
-        `想先抓重點，就看下面的「主星解析」，再看「四化」，需要細節再展開「命理依據」。`,
+        `${pName}管的是「${info.area}」。`,
+        `這個位置主要回應「${info.ask}」。你的${pName}落在${p.stem}${p.branch}${p.isBody ? '，而且正好是身宮——代表步入中年後，你會把相當多的精力投入在這裡' : ''}。`,
+        p.major.length ? '同宮與三方的星會彼此牽動，不能只拿單一顆星下定論，要連同四化和對宮一起看。' : `${pName}本宮沒有主星，會借對宮的星曜來發揮，所以這塊的起伏更容易受環境與對象影響。`,
+        `看${pName}時先抓主星個性，再看四化往哪裡飛，就能知道這輩子在「${info.area}」最常遇到的功課。`,
       );
     }
     case '主星解析': return plainFromPalace(c, idx, undefined, life);
     case '輔佐煞曜與雜曜': {
+      const pName = p.name === '命宮' ? '命宮' : `${p.name}宮`;
       const lucky = p.minor.filter((s) => LUCKY.includes(s.name) || s.name === '祿存' || s.name === '天馬');
       const sha = p.minor.filter((s) => SHA.includes(s.name));
       const adj = p.adj.filter((s) => MINOR_PLAIN[s.name]);
-      if (!lucky.length && !sha.length && !adj.length) return T('這一宮沒有明顯的輔助星或煞星，主要看主星與四化。', '沒有額外的助力，也沒有額外的壓力。', '表現比較看主星本身與運勢。', '把重心放在主星與四化的解析。');
+      if (!lucky.length && !sha.length && !adj.length) {
+        return T(
+          `${pName}裡沒有輔佐星或煞星插手，表現純粹由主星與四化決定。`,
+          '少了額外變數干擾，這個領域的節奏相對乾淨單純。',
+          '外來的現成助力不多，成果更看重自己的實力累積與時運配合。',
+          `判斷${pName}時直接聚焦在主星特質與流年四化的引動即可。`,
+        );
+      }
       return T(
-        `這一宮有${[...lucky, ...sha].map((s) => s.name).join('、') || adj.map((s) => s.name).join('、')}，會替主星加分或加壓。`,
-        lucky.length ? join(lucky.slice(0, 3).map((s) => `「${s.name}」：${MINOR_PLAIN[s.name] ?? ''}`), '') : adj.length ? join(adj.slice(0, 2).map((s) => `「${s.name}」：${MINOR_PLAIN[s.name]}`), '') : '沒有特別的助力星。',
-        sha.length ? join(sha.slice(0, 3).map((s) => `「${s.name}」：${MINOR_PLAIN[s.name] ?? ''}`), '') : '沒有煞星，壓力比較小。',
-        sha.length > lucky.length ? '煞星多時，把節奏放慢、凡事留一點餘地，比硬衝更安全。' : '把助力用在實際的事情上，讓主星的優點發揮出來。',
+        `${pName}同宮見${[...lucky, ...sha].map((s) => s.name).join('、') || adj.map((s) => s.name).join('、')}，會直接影響主星發揮的順暢度。`,
+        lucky.length ? join(lucky.slice(0, 3).map((s) => `「${s.name}」：${MINOR_PLAIN[s.name] ?? ''}`), '') : adj.length ? join(adj.slice(0, 2).map((s) => `「${s.name}」：${MINOR_PLAIN[s.name]}`), '') : `${pName}本宮少了直接幫忙的吉星，更需要靠三方資源和自身執行力補位。`,
+        sha.length ? join(sha.slice(0, 3).map((s) => `「${s.name}」：${MINOR_PLAIN[s.name] ?? ''}`), '') : `${pName}本宮沒有煞星直沖，日常運作比較少突如其來的摩擦。`,
+        sha.length > lucky.length ? '煞星比助力多時，切忌硬碰硬——放慢節奏、把細節與備案先想好，反而能把衝勁轉成突破力。' : '善用同宮的助力星，把主星的優勢落到具體成果上。',
       );
     }
     case '四化與飛化': {
+      const pName = p.name === '命宮' ? '命宮' : `${p.name}宮`;
       const items: { hua: string; star: string }[] = [];
       for (const s of starsAll(p)) if (s.birthHua) items.push({ hua: s.birthHua, star: s.name });
       const good = items.filter((x) => x.hua !== '忌'), bad = items.filter((x) => x.hua === '忌');
       const fly = flyHua(c, p.stem).filter((f) => f.index >= 0);
       const flyGood = fly.find((f) => f.hua !== '忌'), flyBad = fly.find((f) => f.hua === '忌');
       const fm = (hua: string, name: string) => FLY_MEANING[hua]?.[name] ?? '';
-      const goodBits = [...good.map((x) => `生年${x.star}化${x.hua}在這一宮：${fm(x.hua, p.name)}`), flyGood ? `這一宮的力量會帶動「${c.palaces[flyGood.index].name}」：${fm(flyGood.hua, c.palaces[flyGood.index].name)}` : ''];
-      const badBits = [...bad.map((x) => `生年${x.star}化忌在這一宮：${fm('忌', p.name)}`), flyBad ? `這一宮的在意會牽動「${c.palaces[flyBad.index].name}」：${fm('忌', c.palaces[flyBad.index].name)}` : ''];
+      const goodBits = [...good.map((x) => `生年${x.star}化${x.hua}直接落在${pName}：${fm(x.hua, p.name)}`), flyGood ? `${pName}的資源與重心會往「${c.palaces[flyGood.index].name}」流動：${fm(flyGood.hua, c.palaces[flyGood.index].name)}` : ''];
+      const badBits = [...bad.map((x) => `生年${x.star}化忌落在${pName}：${fm('忌', p.name)}`), flyBad ? `${pName}的在意與壓力會牽動「${c.palaces[flyBad.index].name}」：${fm('忌', c.palaces[flyBad.index].name)}` : ''];
       return T(
-        items.length ? `這一宮有生年${items.map((x) => `${x.star}化${x.hua}`).join('、')}，是一輩子會反覆出現的主題。` : `這一宮沒有生年四化，主題要看宮干帶動到哪裡。`,
-        join(goodBits, '') || '沒有特別明顯的助力標記。',
-        join(badBits, '') || '沒有特別明顯的卡點標記。',
-        '四化是「標記」不是定論：祿多留意把握、忌多留意放寬心，需要時把想法說出來、請別人協助。',
+        items.length ? `${pName}坐進生年${items.map((x) => `${x.star}化${x.hua}`).join('、')}，是這輩子會反覆觸碰的重點。` : `${pName}本身沒有生年四化，主要透過宮干飛化去牽動其他宮位。`,
+        join(goodBits, '') || `${pName}沒有先天吉化直接坐守，順遂度會更看重流年與大限的引動。`,
+        join(badBits, '') || `${pName}沒有先天化忌壓在這裡，平常不容易出現反覆卡死的執念。`,
+        '四化看的是能量流向：祿指向機會所在，要主動去接；忌指向容易掛心的地方，提早把規則和溝通做足就能少踩坑。',
       );
     }
     case '三方四正': {
-      const all = sanfang(idx).flatMap((i) => starsAll(c.palaces[i]));
-      const g = all.filter((s) => LUCKY.includes(s.name) || s.name === '祿存').length, b = all.filter((s) => SHA.includes(s.name)).length;
+      const pName = p.name === '命宮' ? '命宮' : `${p.name}宮`;
+      const around = sanfang(idx).filter((i) => i !== idx).flatMap((i) => starsAll(c.palaces[i]));
+      const luckyNames = [...new Set(around.filter((s) => LUCKY.includes(s.name) || s.name === '祿存').map((s) => s.name))];
+      const shaNames = [...new Set(around.filter((s) => SHA.includes(s.name)).map((s) => s.name))];
+      const g = luckyNames.length, b = shaNames.length;
       return T(
-        g > b ? '這一宮的周圍（對宮與兩個三合宮）助力比壓力多。' : b > g ? '這一宮的周圍壓力比助力多。' : '這一宮的周圍助力與壓力差不多。',
-        g ? `周圍有${g}顆吉星，遇到困難比較容易找到幫手。` : '周圍吉星不多，要靠自己主動爭取資源。',
-        b ? `周圍有${b}顆煞星，外在環境偶爾會帶來挑戰。` : '周圍沒有明顯的煞星。',
-        '看這一宮時，把「自己＋對面＋兩邊的助力」一起考慮：不只看這一宮本身，也看周圍的條件。',
+        g > b ? `${pName}的外圍支援比阻力多，整體環境相對友善。` : b > g ? `${pName}的外圍挑戰偏多，推進事情常要靠自己扛起壓力。` : `${pName}的外圍助力與壓力大致打平，結果看你怎麼取捨。`,
+        g ? `對宮與三合會進${luckyNames.join('、')}，需要支援時比較容易找到幫手或資源。` : '對宮與三合的吉星不多，在這個領域比較難靠現成資源，要靠自己一步步經營。',
+        b ? `外圍見${shaNames.join('、')}照會，過程難免伴隨干擾、變數或臨時插曲。` : '對宮與三合沒有煞星夾擊，外在干擾相對少。',
+        `經營${pName}不能只悶頭做，記得善用對宮與三合帶來的外部條件，提前防範外圍變數。`,
       );
     }
     case '格局': {
+      const pName = p.name === '命宮' ? '命宮' : `${p.name}宮`;
       const pats = detectPatterns(c, idx).filter((h) => PATTERN_PLAIN[h.name]);
-      if (!pats.length) return T('這一宮沒有特別的格局名稱，以主星與四化來看就好。', '沒有被格局「定型」，彈性比較大。', '沒有現成的格局可以借力，要靠自己累積。', '把重心放在主星與四化的解析。');
+      if (!pats.length) {
+        return T(
+          `${pName}沒有落入特定的傳統成格，反而保留了比較大的彈性。`,
+          '不受固定格局框架限制，怎麼發展取決於主星組合與後天選擇。',
+          '少了現成的古籍強格加持，成績要靠實打實的累積撐起來。',
+          `看${pName}時以主星特質、四化飛向和行運節奏為主就好，不必執著有沒有特殊格名。`,
+        );
+      }
       const good = pats.filter((h) => h.good !== 'bad'), bad = pats.filter((h) => h.good !== 'good');
       return T(
-        `這一宮看到「${pats.map((h) => h.name).join('、')}」。`,
-        good.length ? join(good.slice(0, 2).map((h) => `「${h.name}」：${PATTERN_PLAIN[h.name]}`), '') : '沒有特別吉的格局。',
-        bad.length ? join(bad.slice(0, 2).map((h) => `「${h.name}」：${PATTERN_PLAIN[h.name]}`), '') : '沒有特別需要提防的格局。',
-        '格局只是起點，真正的結果還要看大限、流年與你的選擇。',
+        `${pName}構成「${pats.map((h) => h.name).join('、')}」，結構上有鮮明特色。`,
+        good.length ? join(good.slice(0, 2).map((h) => `「${h.name}」：${PATTERN_PLAIN[h.name]}`), '') : '盤上偏向提醒型格局，重點在於避開盲點而不是等好運上門。',
+        bad.length ? join(bad.slice(0, 2).map((h) => `「${h.name}」：${PATTERN_PLAIN[h.name]}`), '') : '沒有負面格局牽絆，底盤相對乾淨。',
+        '格局決定的是先天結構與天賦上限，真正能不能兌現，還是要看大限流年的契機和你的行動。',
       );
     }
     case '十二神': {
+      const pName = p.name === '命宮' ? '命宮' : `${p.name}宮`;
       const cs = CHANGSHENG_PLAIN[p.changsheng];
       if (!cs) return undefined;
-      return T(`這一宮的「節奏」是「${p.changsheng}」：${cs}`, `${p.changsheng}的狀態：${cs}`, '十二神是輔助，影響比主星與四化小，不必過度解讀。', '把它當作這個領域目前節奏的小參考，真正的決定仍以主星與四化為主。');
+      return T(`${pName}的長生十二神走在「${p.changsheng}」：${cs}`, `「${p.changsheng}」帶來的節奏感是：${cs}`, '長生十二神屬於微調氣氛的輔助訊號，力道遠不如主星與四化，不用過度放大。', `把「${p.changsheng}」當成了解這個領域節奏的小線索，重大判斷仍以主星與四化為準。`);
     }
     case '大限・流年・流月疊宮': return plainFromPalace(c, idx, horo, life);
     default: return undefined;
@@ -281,13 +303,14 @@ export function palaceSectionPlain(title: string, c: ZChart, idx: number, horo?:
 // ── 紫微各派 ──
 export function palaceSchoolPlain(id: string, c: ZChart, idx: number, horo: Horo | null | undefined, o: { patterns?: string[]; xingxi?: string[]; hasJi?: boolean; ly?: string; selfHua?: string[] }, life?: LifeContext): PlainTalk {
   const p = c.palaces[idx];
+  const pName = p.name === '命宮' ? '命宮' : `${p.name}宮`;
   const base = plainFromPalace(c, idx, horo, life);
   const cat = palaceCat(c, idx);
   const R = (x: PlainTalk) => withLife(x, cat, life);
   if (id === 'sanhe') {
     const ps = (o.patterns || []).filter((n) => PATTERN_PLAIN[n]);
     return R(T(
-      ps.length ? `三合派看星的亮度與格局：這一宮見到「${ps.join('、')}」。` : '三合派看星的亮度與三方四正：這一宮沒有特別的格局名稱，以主星與周圍星曜為主。',
+      ps.length ? `三合派著重星曜亮度與成格：${pName}見到「${ps.join('、')}」。` : `三合派著重亮度與三方結構：${pName}沒有特殊成格，直接從主星強弱與外圍照會來判斷。`,
       ps.length ? join(ps.slice(0, 2).map((n) => PATTERN_PLAIN[n]), '') : base.good,
       base.caution,
       base.advice,
@@ -298,27 +321,28 @@ export function palaceSchoolPlain(id: string, c: ZChart, idx: number, horo: Horo
     const g = fly.find((f) => f.hua !== '忌'), j = fly.find((f) => f.hua === '忌');
     const fm = (hua: string, name: string) => FLY_MEANING[hua]?.[name] ?? '';
     return R(T(
-      '飛星派不先看星亮不亮，而是看這一宮的「天干」把四化帶到哪裡，也就是力量往哪裡流。',
-      g ? `好處會流向「${c.palaces[g.index].name}」：${fm(g.hua, c.palaces[g.index].name)}` : base.good,
-      j ? `在意與卡點會流向「${c.palaces[j.index].name}」：${fm('忌', c.palaces[j.index].name)}${o.hasJi ? '若又有忌轉忌，事情容易反覆糾纏，需要多一點耐心。' : ''}` : base.caution,
-      '看到「忌」的去向，就是提醒你這個領域要提早放寬心、把話說清楚；看到「祿」的去向，就是主動把握的地方。',
+      `飛星派看的是因果流向：追蹤${pName}宮干（${p.stem}）把好處與壓力帶去哪裡。`,
+      g ? `資源與動能會流向「${c.palaces[g.index].name}」：${fm(g.hua, c.palaces[g.index].name)}` : base.good,
+      j ? `掛心與卡關會流向「${c.palaces[j.index].name}」：${fm('忌', c.palaces[j.index].name)}${o.hasJi ? '再加上忌轉忌的連動，這塊容易反覆拉扯，需要更多耐心拆解。' : ''}` : base.caution,
+      '飛星最實用的地方在於抓方向：祿飛去的地方主動經營，忌飛去的地方提早把溝通與界線立好。',
     ));
   }
   // zhongzhou
   const xs = o.xingxi || [];
   return R(T(
-    xs.length ? `中州派把星看成「一組」：這一宮周圍偏向「${xs.join('、')}」的星系。` : '中州派把星看成「一組」：這一宮周圍沒有特別完整的星系，以實際組合來看。',
-    xs.length ? '同一組星有共同的性格與方向，看懂星系，就能理解你處理這個領域的風格。' : base.good,
+    xs.length ? `中州派習慣把主星成對成組來看：${pName}偏向「${xs.join('、')}」星系。` : `中州派看重星曜互涉：${pName}沒有落入單一固定星系，要從實際組合與對宮牽動一起解讀。`,
+    xs.length ? '抓到星系的整體性格，就能看出你在這個領域慣用的行事風格與切入點。' : base.good,
     base.caution,
-    '把相關的星當作一個「團隊」來看：誰主導、誰輔助、誰扯後腿，比單看一顆星更接近真實狀況。',
+    '別只看單一顆星的好壞，把整個宮位當成一支團隊來看：誰當主力、誰在拖後腿，一目了然。',
   ));
 }
 export function palaceCompareHint(c: ZChart, idx: number, pats: string[], life?: LifeContext): PlainTalk {
+  const pName = c.palaces[idx].name === '命宮' ? '命宮' : `${c.palaces[idx].name}宮`;
   return withLife(T(
-    '三個流派看同一宮，問的問題不同；大家說法一致的地方最可靠。',
-    pats.length ? `三合派與其他派都能對應到「${pats[0]}」這類結構，代表這個特質比較明確。` : '沒有特別的格局名稱，各派都會回到主星與四化來判斷。',
-    '如果各派說法有出入，通常是因為看的面向不同（亮度、四化流向、星系），不是誰算錯。',
-    '先抓共同點當主軸，只有一派提到的當作參考。',
+    `三派解讀${pName}的切入點不同，互相印證一致的地方最值得當主力依據。`,
+    pats.length ? `三合的「${pats[0]}」結構能和其他派別互相呼應，代表這個特質在盤上相當明確。` : `${pName}沒有單一成格主導，各派都會回到主星強弱與四化流向來交叉確認。`,
+    '若不同流派給出不一樣的重點，代表它們各自盯著亮度、飛化或星系其中一面，並不是互相矛盾。',
+    '把三派都點出的共通點當主軸，單一派別的補充則當成細節提醒。',
   ), palaceCat(c, idx), life);
 }
 export { opposite };

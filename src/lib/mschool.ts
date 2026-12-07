@@ -67,18 +67,18 @@ function topic(name: string, st: Stage): string {
 function advice(name: string, st: Stage, bad: boolean, seed: number): string {
   const y = young(st);
   const A: Record<string, [string[], string[]]> = {
-    命宮: [['多陪他把情緒說出來，少用命令句', '給他自己做決定的空間，大人在旁邊把關'], ['重大決定放慢一點，先睡一晚再說', '把精力放在一兩件最重要的事上']],
-    兄弟: [['多教他怎麼跟同儕表達不滿', '和同學有摩擦時，先聽他講完經過'], ['和夥伴把錢與分工講清楚，不借貸、不作保', '合作前先談好規則，比事後補救省力']],
-    夫妻: [['教他尊重別人的意見，不用爭贏', '人際上的小衝突，是學溝通的好機會'], ['相處時少比誰有道理，多問對方怎麼想', '把期待說出口，比冷戰有用']],
-    子女: [['玩的時候注意碰撞與安全', '陪他選一兩樣真正喜歡的才藝深耕'], ['和子女或部屬多溝通，少下指令', '合夥或投資先看清條款']],
-    財帛: [['寫完作業陪他檢查一遍，養成核對的習慣', '從小練習記帳與檢查細節'], ['不碰高槓桿，合約條款逐條看', '支出先列預算，大額決定多算一遍']],
-    疾厄: [['作息固定、早點睡，注意腸胃', '保護視力，多到戶外活動'], ['安排健康檢查，別硬撐', '規律運動，減少熬夜']],
-    遷移: [['外出、運動時注意跌倒與擦撞', '騎車、過馬路多提醒安全'], ['出門與開車放慢一點，行程留餘裕', '外地機會可以爭取，但安全第一']],
-    僕役: [['留意交友圈，別被朋友帶著分心', '鼓勵他交幾個真心朋友就好'], ['人脈貴精不貴多，替人作保要三思', '應酬適量，留意小人是非']],
-    官祿: [['用有邏輯、有挑戰的方式引導學習，別逼死背', '考前調整讀書方法，比熬夜更有效'], ['先累積實力再談轉換跑道', '工作量大時懂得分工，別一肩扛下']],
-    田宅: [['家裡有變動時，多跟他說明原因', '給他一個安定的讀書角落'], ['房產與房貸量力而為', '居家修繕與家人健康多留意']],
-    福德: [['多給心理支持，聽他說壓力', '睡前少用螢幕，情緒比較穩'], ['給自己留一段不被打擾的時間', '培養一個能放鬆的興趣']],
-    父母: [['師長期望高時，幫他把目標拆小', '親子溝通多點耐心'], ['和長輩或上司的文書往來要留紀錄', '多關心長輩健康']],
+    命宮: [['多陪他把情緒說出來，少用命令句', '給他自己做決定的空間，大人在旁邊把關'], ['重要決定先緩一晚再拍板，別在情緒上頭時下結論', '把精力集中在最關鍵的一兩件事，別四處開戰場']],
+    兄弟: [['多教他怎麼跟同儕表達不滿', '和同學有摩擦時，先聽他講完經過'], ['和夥伴把錢與分工講明白，盡量不借貸、不作保', '合作前先談好退場與分潤規則，比事後補救省心得多']],
+    夫妻: [['教他尊重別人的意見，不用凡事爭贏', '人際上的小衝突，剛好拿來練習好好溝通'], ['相處時少比誰佔理，多聽對方真正在意的點', '把期待直接說出口，比悶在心裡猜測有用得多']],
+    子女: [['玩樂與運動時多留意碰撞安全', '陪他挑一兩樣真正有興趣的才藝慢慢深耕'], ['和子女或部屬多溝通想法，少用單向指令', '合夥或投資先看清條款與停損點，再決定投入']],
+    財帛: [['寫完作業陪他一起檢查，慢慢養成核對細節的習慣', '從小練習記帳與檢查細節，長大很受用'], ['避開高槓桿操作，合約與帳目逐條核對清楚', '先列預算再花錢，大額支出多算一遍再出手']],
+    疾厄: [['作息盡量固定、早點睡，留意腸胃狀況', '保護視力，多安排戶外活動'], ['定期安排健康檢查，身體發出訊號別硬撐', '把規律運動和睡眠排進日常，減少長期熬夜']],
+    遷移: [['外出、運動時留意跌倒與擦撞', '騎車、過馬路多提醒交通安全'], ['出門與開車放慢節奏，行程多留一點緩衝', '外地或跨界機會可以爭取，但交通與安全擺第一']],
+    僕役: [['留意交友環境，別輕易被同儕帶著分心', '交幾個能互相打氣的真心朋友，比人多更重要'], ['人脈貴精不貴多，替人作保或擔保務必三思', '應酬量力而為，對人對事保持基本邊界感']],
+    官祿: [['用有邏輯、有挑戰的方式引導學習，別硬逼死背', '考前調整讀書方法，比熬夜苦撐更有效'], ['先把實力與代表作站穩，再談轉換跑道', '業務量大時懂得分工授權，別把所有事往自己身上攬']],
+    田宅: [['家裡有變動時，多跟他說明原因讓他安心', '替他準備一個安靜穩定的讀書角落'], ['房產與貸款量力而為，現金流要留安全緩衝', '多留意居家修繕與家人健康，小問題早點處理']],
+    福德: [['多給心理支持，讓他知道壓力可以說出來', '睡前少滑螢幕，情緒與睡眠都會穩很多'], ['每天留一段不被打擾的時間，把腦袋放空', '養一個能真正讓自己放鬆的興趣，別只靠硬撐']],
+    父母: [['師長期望高時，幫他把大目標拆成可完成的小步', '親子溝通多留一點耐心，聽完再給建議'], ['和長輩或主管的文書往來務必留紀錄，減少誤會', '多花點心思關心長輩健康，有事提早商量']],
   };
   const a = A[name] ?? A['命宮'];
   const arr = y ? a[0] : st === 'senior' || st === 'old' ? (ELDER[name] ?? a[1]) : a[1];
@@ -126,6 +126,9 @@ function huaClause(hua: string, star: string, p: ZPalace): string {
 export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
   const P = c.palaces;
   const birthY = Number(c.solarDate.split('-')[0]);
+  const curAge = Math.max(1, new Date().getFullYear() - birthY + 1);
+  const curStage = stageOf(curAge);
+  const isChild = young(curStage);
   const ming = P[c.soulIndex], opp = P[opposite(c.soulIndex)];
   const guan = P[pIdx(c, '官祿')], cai = P[pIdx(c, '財帛')];
   const pats = detectPatterns(c, c.soulIndex).filter((h) => h.good !== 'bad');
@@ -133,7 +136,7 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
   const birthFly = stemFly(c, c.yearStem);
   const bJi = birthFly.find((x) => x.hua === '忌');
   const li = laiyinIndex(c);
-  // 各宮底盤強度（含三方四正）
+  // 各宮底盤強度（含三方四正；V4 底盤以 0 為中心，實測全域 p20≈-4.3、p50≈+2.9、p80≈+10.0）
   const baseSum = (i: number) => palaceBaseItems(c, i).reduce((a, b) => a + b.value, 0);
   const sfSum = (i: number) => baseSum(i) + 0.5 * baseSum(opposite(i)) + 0.3 * (baseSum((i + 4) % 12) + baseSum((i + 8) % 12));
   const ASPECTS: { title: string; pal: string[]; key: string }[] = [
@@ -148,34 +151,54 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
   // ---------- 一、格局總論 ----------
   const sanhe: { label: string; text: string }[] = [];
   const mingStars = ming.major.length ? ming.major : opp.major;
-  sanhe.push({ label: palLabel(ming), text: `${ming.major.length ? '' : '本宮無主星，借對宮'}${starTxt(ming.major.length ? ming : opp)}坐命${allStars(ming).filter((s) => s.birthHua).map((s) => `，得生年化${s.birthHua}`).join('')}${ming.minor.length ? `，同宮見${ming.minor.map((s) => s.name).join('、')}` : ''}。${mingStars.map((s) => STARS[s.name]?.palaces['命宮'] ?? '').join('')}` });
-  for (const p of [guan, cai, opp]) sanhe.push({ label: palLabel(p), text: `${starTxt(p)}${p.minor.length ? '＋' + p.minor.map((s) => s.name + (s.brightness ? `（${s.brightness}）` : '') + (s.birthHua ? `生年${s.birthHua}` : '')).join('＋') : ''}。${p.major.map((s) => STARS[s.name]?.palaces[p.name] ?? '').join('')}` });
+  const mingHua = allStars(ming).filter((s) => s.birthHua).map((s) => `${s.name}生年化${s.birthHua}`);
+  sanhe.push({
+    label: palLabel(ming),
+    text: `${ming.major.length ? '' : '本宮無主星，借對宮'}${starTxt(ming.major.length ? ming : opp)}坐命${mingHua.length ? `，並帶有${mingHua.join('、')}` : ''}${ming.minor.length ? `，同宮見${ming.minor.map((s) => s.name).join('、')}` : ''}。${mingStars.map((s) => STARS[s.name]?.palaces['命宮'] ?? '').join('')}`,
+  });
+  for (const p of [guan, cai, opp]) {
+    const minorStr = p.minor.length ? `，旁有${p.minor.map((s) => s.name + (s.brightness ? `（${s.brightness}）` : '') + (s.birthHua ? `生年化${s.birthHua}` : '')).join('、')}` : '';
+    sanhe.push({ label: palLabel(p), text: `${p.major.length ? starTxt(p) : `無主星（借對宮${starTxt(P[opposite(p.index)])}）`}${minorStr}。${p.major.map((s) => STARS[s.name]?.palaces[p.name] ?? '').join('')}` });
+  }
   for (const h of pats.slice(0, 4)) sanhe.push({ label: `格局：${h.name}`, text: `${h.why}。${h.explain}` });
   for (const h of badPats.slice(0, 2)) sanhe.push({ label: `要留意：${h.name}`, text: `${h.why}。${h.explain}` });
 
   const qin: { label: string; text: string }[] = [];
-  if (li >= 0) qin.push({ label: `來因宮在${palLabel(P[li])}`, text: `生年天干${c.yearStem}與這一宮宮干相同。${LAIYIN[P[li].name]}。` });
+  if (li >= 0) qin.push({ label: `來因宮在${palLabel(P[li])}`, text: `生年天干「${c.yearStem}」正好與這一宮相同，代表${LAIYIN[P[li].name]}，一生許多關鍵選擇都會圍繞這個領域展開。` });
   for (const x of birthFly) {
     const p = P[x.at]; const s = allStars(p).find((t) => t.name === x.star);
     let extra = '';
     if (x.hua === '忌') {
       const soft: string[] = [];
-      if (s && good(s.brightness)) soft.push(`${x.star}在此${s.brightness}，忌的力量較輕`);
-      if (allStars(p).some((t) => t.birthHua === '祿' || t.inHua?.includes('祿') || t.selfHua.includes('祿'))) soft.push('同宮另有祿（生年祿或宮干飛來的祿），屬於有源頭、但要防細節');
-      extra = `${JI_STAR_FLAVOR[x.star] ? `這個忌${JI_STAR_FLAVOR[x.star]}。` : ''}${soft.length ? soft.join('；') + '，不是凶象。' : '這是全盤最需要留意的地方，是常駐的在意，不是突發的災難。'}`;
+      if (s && good(s.brightness)) soft.push(`${x.star}落在${s.brightness}位，忌的壓力相對溫和`);
+      if (allStars(p).some((t) => t.birthHua === '祿' || t.inHua?.includes('祿') || t.selfHua.includes('祿'))) soft.push('同宮又見祿（生年祿或飛祿），代表底氣和資源都在，重在盯緊細節');
+      extra = `${JI_STAR_FLAVOR[x.star] ? `這個忌${JI_STAR_FLAVOR[x.star]}。` : ''}${soft.length ? `好在${soft.join('，而且')}，不是凶象。` : '這是全盤最常讓你掛心的功課——屬於長期的在意與執著，並不是突發的壞事。'}`;
     }
     qin.push({ label: `生年${x.star}化${x.hua}`, text: `${huaClause(x.hua, x.star, p)}${extra}` });
   }
   const body = P[c.bodyIndex];
-  qin.push({ label: '河洛：身宮與疊宮', text: `身宮在${palLabel(body)}，命主${c.soulStar}、身主${c.bodyStar}。身宮代表後天的著力點，走到身宮所在的大限（${body.decadal[0]}–${body.decadal[1]}歲）時，人生重心會明顯轉到「${topic(body.name, 'young')}」。逐年分析會把流年命宮、大限宮位與流年四化疊在一起看。` });
+  qin.push({
+    label: '河洛：身宮與疊宮',
+    text: `身宮落在${palLabel(body)}，命主${c.soulStar}、身主${c.bodyStar}。身宮代表後天最花心思的著力點，尤其走到這個宮位的大限（${body.decadal[0]}–${body.decadal[1]}歲）時，人生重心會明顯往「${topic(body.name, isChild ? 'young' : curStage)}」靠攏。下方逐年解讀會把流年命宮、大限宮位與流年四化疊在一起對照。`,
+  });
 
   const fei: { label: string; text: string }[] = [];
   const mf = stemFly(c, ming.stem);
-  fei.push({ label: `命宮（${ming.stem}干）飛化`, text: mf.map((x) => `${x.star}化${x.hua}入${P[x.at].name}（${(FLY_MEANING[x.hua]?.[P[x.at].name] ?? '').replace(/。$/, '')}）`).join('；') + '。命宮宮干的祿忌落點，代表自己最在意、最願意投入的地方。' });
+  const mfLu = mf.find((x) => x.hua === '祿'), mfJi = mf.find((x) => x.hua === '忌');
+  fei.push({
+    label: `命宮（${ming.stem}干）飛化`,
+    text: `${mf.map((x) => `${x.star}化${x.hua}入${P[x.at].name}（${(FLY_MEANING[x.hua]?.[P[x.at].name] ?? '').replace(/。$/, '')}）`).join('；')}。${mfLu && mfJi ? `換句話說，你天然會把熱情與資源往「${P[mfLu.at].name}」投，而最容易放不下、反覆琢磨的則是「${P[mfJi.at].name}」。` : '命宮宮干的祿忌落點，代表自己最在意、最願意投入的方向。'}`,
+  });
   for (const p of P) {
     const outs = allStars(p).flatMap((s) => s.selfHua.map((h) => ({ s, h, dir: '離心' })));
     const ins = allStars(p).flatMap((s) => (s.inHua ?? []).map((h) => ({ s, h, dir: '向心' })));
-    for (const o of [...outs, ...ins]) fei.push({ label: `${palLabel(p)}${o.s.name}${o.dir === '離心' ? '↓' : '↑'}${o.h}`, text: `${o.dir}自化${o.h}（${o.dir === '離心' ? '本宮宮干化本宮星' : '對宮宮干化入本宮'}）：在「${topic(p.name, 'young')}」這一塊，${o.dir === '離心' ? SELF_OUT[o.h] : SELF_IN[o.h]}。` });
+    for (const o of [...outs, ...ins]) {
+      const areaTopic = topic(p.name, isChild ? 'young' : curStage);
+      fei.push({
+        label: `${palLabel(p)}${o.s.name}${o.dir === '離心' ? '↓' : '↑'}${o.h}`,
+        text: `在「${areaTopic}」這一塊呈現${o.dir}自化${o.h}：${o.dir === '離心' ? SELF_OUT[o.h] : SELF_IN[o.h]}。`,
+      });
+    }
   }
 
   // ---------- 二、六大面向 ----------
@@ -185,33 +208,49 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
     const g: string[] = [], b: string[] = [];
     for (const p of ps) {
       for (const s of allStars(p)) {
-        if (s.birthHua && s.birthHua !== '忌') g.push(`${p.name}${s.name}生年化${s.birthHua}`);
+        if (s.birthHua && s.birthHua !== '忌') g.push(`${p.name}有${s.name}生年化${s.birthHua}`);
         if (s.birthHua === '忌') b.push(`${p.name}${s.name}生年化忌（${JI_STAR_FLAVOR[s.name] ?? '常駐的在意'}）`);
         if (s.inHua?.includes('祿')) g.push(`${p.name}${s.name}得對宮向心祿`);
-        if (s.selfHua.includes('忌')) b.push(`${p.name}${s.name}自化忌（容易放手、不了了之）`);
-        if (LUCKY.includes(s.name) && (p === main)) g.push(`${p.name}有${s.name}${s.brightness ? `（${s.brightness}）` : ''}`);
+        if (s.selfHua.includes('忌')) b.push(`${p.name}${s.name}自化忌（容易中途放手或不了了之）`);
+        if (LUCKY.includes(s.name) && (p === main)) g.push(`${p.name}見${s.name}${s.brightness ? `（${s.brightness}）` : ''}`);
         if (SHA.includes(s.name) && (p === main || p.name === '遷移')) b.push(`${p.name}見${s.name}${s.brightness ? `（${s.brightness}）` : ''}`);
       }
       for (const s of p.major) { if (good(s.brightness) && p === main) g.push(`${s.name}${s.brightness}`); if (s.brightness === '陷' || s.brightness === '不') b.push(`${p.name}${s.name}${s.brightness}`); }
     }
-    const mfJi = mf.find((x) => x.hua === '忌');
-    if (mfJi && ps.some((p) => p.index === mfJi.at)) b.push(`命宮化忌入${P[mfJi.at].name}（在意、執著）`);
+    if (mfJi && ps.some((p) => p.index === mfJi.at)) b.push(`命宮化忌入${P[mfJi.at].name}（特別在意、容易執著）`);
     if (mfJi && ps.some((p) => p.index === opposite(mfJi.at))) b.push(`命宮化忌沖${P[opposite(mfJi.at)].name}`);
     const descPal = (q: ZPalace) => { const ms = q.major.length ? q.major : P[opposite(q.index)].major; return `${palLabel(q)}${starTxt(q)}${q.major.length ? '' : '（借對宮）'}：${ms.map((s) => STARS[s.name]?.palaces[q.name] ?? '').join('')}`; };
-    const strength = sfSum(main.index);
+    // 學業與天賦綜合官祿＋父母（避免和事業與成就完全重複同一個官祿分數）
+    const strength = a.title === '學業與天賦'
+      ? 0.5 * sfSum(pIdx(c, '官祿')) + 0.5 * sfSum(pIdx(c, '父母'))
+      : sfSum(main.index);
     let lead0: string;
     if (a.title === '學業與天賦') {
       const sf = sanfang(c.soulIndex).map((k) => P[k]);
       const wen = sf.flatMap((q) => allStars(q).filter((s) => ['文昌', '文曲', '天魁', '天鉞'].includes(s.name) || s.birthHua === '科').map((s) => `${q.name}${s.name}${s.birthHua === '科' ? '化科' : ''}`));
-      lead0 = `命宮${starTxt(ming.major.length ? ming : opp)}的天性是${mingStars.flatMap((s) => STARS[s.name]?.keywords.slice(0, 3) ?? []).join('、')}；${wen.length ? `命宮三方見${[...new Set(wen)].join('、')}，利讀書、考試與證照。` : '命宮三方文星不多，讀書靠方法與毅力。'}父母宮（讀書運）${starTxt(P[pIdx(c, '父母')])}。`;
+      lead0 = `命宮${starTxt(ming.major.length ? ming : opp)}帶來的核心特質是${mingStars.flatMap((s) => STARS[s.name]?.keywords.slice(0, 3) ?? []).join('、')}。${wen.length ? `三方會到${[...new Set(wen)].join('、')}，理解與考試、證照運不錯。` : '命宮三方文星不多，學習上更看重找到對的方法與實作累積。'}父母宮（考運與師長緣）見${starTxt(P[pIdx(c, '父母')])}。`;
     } else {
       const extra = a.title === '人際與六親' ? [P[pIdx(c, '僕役')]] : a.title === '財運與置產' ? [P[pIdx(c, '田宅')]] : [];
       lead0 = [main, ...extra].map(descPal).join(' ');
     }
-    const trait = `${lead0}${g.length ? `助力有：${[...new Set(g)].slice(0, 4).join('、')}。` : ''}${strength >= 25 ? '整體底子強。' : strength <= 8 ? '底子偏弱，要靠後天經營。' : ''}`;
-    const blind = b.length ? `${[...new Set(b)].slice(0, 4).join('；')}。${a.key === '健康' || a.title.startsWith('健康') ? '身體方面' : ''}這些是要多留意的地方，不代表一定出事。` : '沒有明顯的化忌或煞星，盲點不大，維持就好。';
-    const adult = a.title === '事業與成就' || a.title === '婚姻與感情';
-    const adv = adult ? `${advice(a.key, 'young', b.length > 0, ai)}；到了中年，${advice(a.key, 'mid', b.length === 0, ai)}。` : `${advice(a.key, 'school', b.length > 0, ai)}；長大後${advice(a.key, 'young', b.length > 0, ai)}。`;
+    const baseVerdict = strength >= 10 ? '以整體結構來看，這一塊先天條件相當紮實。' : strength <= -4 ? '這塊先天條件相對吃緊，更需要靠後天策略慢慢累積。' : '';
+    const trait = `${lead0}${g.length ? `先天助力來自${[...new Set(g)].slice(0, 4).join('、')}。` : ''}${baseVerdict}`;
+    const blind = b.length
+      ? `${[...new Set(b)].slice(0, 4).join('；')}。${a.title.startsWith('健康') ? '健康上這幾處是容易拉警報的點，平時顧好作息和定期健檢，就能把影響壓低。' : '這些是比較容易卡關或讓你多費心的地方，提早留個心眼，就不必被牽著走。'}`
+      : '先天沒有明顯的化忌或煞星干擾，這一塊結構相對單純，順著自己的節奏穩穩累積就好。';
+    let adv: string;
+    if (isChild) {
+      const adultOnly = a.title === '事業與成就' || a.title === '婚姻與感情';
+      adv = adultOnly
+        ? `年輕階段${advice(a.key, 'young', b.length > 0, ai)}；步入中年後，${advice(a.key, 'mid', b.length === 0, ai)}。`
+        : `求學階段${advice(a.key, 'school', b.length > 0, ai)}；長大後${advice(a.key, 'young', b.length > 0, ai)}。`;
+    } else if (curStage === 'senior' || curStage === 'old') {
+      adv = `${advice(a.key, curStage, b.length > 0, ai)}；同時${advice(a.key, curStage, b.length === 0, ai + 1)}。`;
+    } else {
+      const a1 = advice(a.key, curStage, b.length > 0, ai);
+      const a2 = advice(a.key, curStage, b.length === 0, ai + 1);
+      adv = a1 === a2 ? `${a1}。` : `${a1}；另外，${a2}。`;
+    }
     return { title: a.title, trait, blind, advice: adv, strength };
   });
 
@@ -248,36 +287,40 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
       // 開頭：流年命宮落點（每年不同，避免十年一輪的重複）
       const open = pick([
         `流年命宮走到原局${nat(fm)}${frame(fm)}`,
-        `今年太歲落在${nat(fm)}宮${frame(fm)}`,
-        `流年命宮在${nat(fm)}${frame(fm)}`,
+        `今年太歲落在原局${nat(fm)}${frame(fm)}`,
+        `這一年重心移到原局${nat(fm)}${frame(fm)}`,
       ], seed);
       const fmTopic = topic(nat(fm), st);
-      parts.push(`${open}，重心在${fmTopic}`);
+      parts.push(`${open}，焦點放在${fmTopic}`);
       let key = false;
       if (sameAsDec || stackJi) {
         key = true;
-        parts.push(`${sameAsDec ? '流年天干與大限相同、四化整組重疊，' : ''}${yJi.star}${stackJi && yJi.star === dJi.star ? '雙忌' : '忌與大限忌'}疊在${nat(yJi.at)}${frame(yJi.at)}${birthJiHit ? `，再碰生年${bJi!.star}忌` : ''}，${topic(nat(yJi.at), st)}的壓力集中`);
+        parts.push(`${sameAsDec ? '流年與大限同天干、四化整組重疊，' : ''}${yJi.star}${stackJi && yJi.star === dJi.star ? '雙忌' : '化忌疊上大限忌'}落在${nat(yJi.at)}${frame(yJi.at)}${birthJiHit ? `，又引動生年${bJi!.star}忌` : ''}，${topic(nat(yJi.at), st)}的壓力特別集中`);
       } else if (luJie) {
-        parts.push(`流年${yLu.star}化祿${yLu.star === dJi.star ? '正好解開大限同星的忌' : `進到大限忌所在的${nat(yLu.at)}`}（祿解忌），${topic(nat(dJi.at), st)}的卡關會鬆動`);
+        parts.push(`流年${yLu.star}化祿${yLu.star === dJi.star ? '正好化解大限同星的忌' : `飛入大限忌所在的${nat(yLu.at)}`}（祿解忌），${topic(nat(dJi.at), st)}原本的卡點有機會鬆動`);
       } else if (birthJiHit) {
-        parts.push(`${yJi.star}忌入${nat(yJi.at)}${frame(yJi.at)}引動生年${bJi!.star}忌，${topic(nat(yJi.at), st)}的老問題容易再浮現`);
+        parts.push(`${yJi.star}化忌入${nat(yJi.at)}${frame(yJi.at)}引動生年${bJi!.star}忌，${topic(nat(yJi.at), st)}的老課題容易再次浮上檯面`);
       } else if (chongJi) {
-        parts.push(`${yJi.star}忌落在大限忌的對宮、兩忌相沖，${topic(nat(yJi.at), st)}和${topic(nat(dJi.at), st)}會互相牽動`);
+        parts.push(`${yJi.star}化忌落在大限忌對宮、兩忌相沖，${topic(nat(yJi.at), st)}與${topic(nat(dJi.at), st)}容易互相牽動`);
+      } else if (yLu.at === yJi.at) {
+        parts.push(`流年${yLu.star}化祿與${yJi.star}化忌同落${nat(yLu.at)}${frame(yLu.at)}，${topic(nat(yLu.at), st)}一邊有機會、一邊也有牽絆，好壞交織`);
       } else {
-        const luBit = pick([`${yLu.star}祿入${nat(yLu.at)}${frame(yLu.at)}，${topic(nat(yLu.at), st)}有收穫`, `${topic(nat(yLu.at), st)}得到${yLu.star}化祿的助力${frame(yLu.at)}`], seed);
-        const jiBit = pick([`${yJi.star}忌入${nat(yJi.at)}${frame(yJi.at)}，${topic(nat(yJi.at), st)}要多費心`, `${topic(nat(yJi.at), st)}有${yJi.star}化忌的牽絆${frame(yJi.at)}`], seed + 3);
-        parts.push(tot >= 55 ? `${luBit}；${jiBit}` : `${jiBit}；${luBit}`);
+        const luBit = pick([`${yLu.star}化祿進${nat(yLu.at)}${frame(yLu.at)}，${topic(nat(yLu.at), st)}較有甜頭與資源`, `${yLu.star}化祿照拂${nat(yLu.at)}${frame(yLu.at)}，${topic(nat(yLu.at), st)}推進相對順手`], seed);
+        const jiBit = pick([`${yJi.star}化忌落${nat(yJi.at)}${frame(yJi.at)}，${topic(nat(yJi.at), st)}容易多費心思`, `${yJi.star}化忌壓在${nat(yJi.at)}${frame(yJi.at)}，${topic(nat(yJi.at), st)}細節上容易拉扯`], seed + 3);
+        parts.push(tot >= 55 ? `${luBit}；相對地，${jiBit}` : `${jiBit}；好在${luBit}`);
       }
-      if (!key && yKe.at === fm) parts.push(`${yKe.star}化科照命，有貴人與好名聲`);
-      else if (!key && yQuan.at === fm && seed % 2 === 0) parts.push(`${yQuan.star}化權入命，主動性強`);
-      if (yJi.at === fm || yJi.at === opposite(fm)) parts.push(pick(['忌沖到太歲，節奏容易被打亂', '流年忌直接碰到命宮，心情起伏較大'], seed));
+      if (!key && yKe.at === fm) parts.push(`${yKe.star}化科照命，名聲與貴人運不錯`);
+      else if (!key && yQuan.at === fm && seed % 2 === 0) parts.push(`${yQuan.star}化權入命，做事更有主導力`);
+      if (yJi.at === fm || yJi.at === opposite(fm)) parts.push(pick(['流年忌直接沖到命宮，步調容易被打亂', '流年忌貼近本年命宮，內心起伏會比平常大'], seed));
+      const volCats = r.cats.filter((x) => x.key !== '總運' && x.volatility).slice(0, 2);
+      if (volCats.length) parts.push(volCats.map((x) => `${x.key}呈現「${x.volatility!.tag}」`).join('、'));
       const bad = tot < 50 || key;
       const tip = advice(key ? nat(yJi.at) : tot < 50 ? (worst ? catPalace(worst.key) : nat(yJi.at)) : nat(yLu.at), st, bad, seed);
       const ld = r.load?.kind;
-      const tone = ld && !key ? (ld === '高承重' ? pick(['高承重之年（收穫大、擔子也重）', '責任與回報都加重的一年'], seed) : pick(['高波動之年', '起伏大、要穩住節奏的一年'], seed)) : key && tot >= 55 ? pick(['大方向順，但有一件事要穩住', '整體不差，重點在守住一處'], seed) : tot >= 70 ? pick(['順勢之年', '可以放手去做的一年'], seed) : tot <= 35 ? pick(['宜守之年', '凡事放慢的一年'], seed) : '';
+      const tone = ld && !key ? (ld === '高承重' ? pick(['高承重之年（收穫大、擔子也重）', '責任與回報同步放大的一年'], seed) : pick(['高波動之年', '起伏偏大、宜先穩住節奏的一年'], seed)) : key && tot >= 55 ? pick(['大方向不差，但關鍵處一定要穩住', '整體有底氣，重點是把一處風險守好'], seed) : tot >= 70 ? pick(['順勢推進的一年', '可以放手施展的一年'], seed) : tot <= 35 ? pick(['適合放慢腳步的一年', '先守基本盤的一年'], seed) : '';
       const pressure = pressureOf(r, st, seed);
-      const ptone = pressure ? pick(['吉凶並存、代價較高的壓力年', '不是衰年，是收穫與代價都大的一年', '好壞都放大的一年'], seed) : '';
-      years.push({ year: y, age, score: tot, key, same: sameAsDec, pressure, text: `${ptone ? ptone + '：' : tone ? tone + '：' : ''}${parts.join('；')}。${tip}。` });
+      const ptone = pressure ? pick(['吉凶並存、代價較高的壓力年', '不是衰年，而是收穫與代價都放大的一年', '好壞同時放大的一年'], seed) : '';
+      years.push({ year: y, age, score: tot, key, same: sameAsDec, pressure, text: `${ptone ? ptone + '：' : tone ? tone + '：' : ''}${parts.join('。')}。${tip}。` });
     }
     // 本限最重要年份：疊忌年中分數最低的一年
     const keys = years.filter((x) => x.key);
@@ -288,7 +331,7 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
     const dr = dres.cats[0].score; const dLoad = dres.load?.kind;
     const st0 = stageOf(Math.round((d.ages[0] + d.ages[1]) / 2));
     const theme = { kid: '打基礎、養習慣', school: '求學打底', teen: '升學與青春期', college: '求學與探索方向', young: '職場起步與成家', mid: '事業衝刺與累積', senior: '收成與傳承', old: '頤養天年' }[st0];
-    const sum = `大限四化：${dFly.map((x) => `${x.star}${x.hua}`).join('、')}。限命在原局${dp.name}（${starTxt(dp)}），${dLu.star}祿入${P[dLu.at].name}、${dJi.star}忌入${P[dJi.at].name}${dJi.at === c.soulIndex ? '（忌入本命）' : dJi.at === opposite(c.soulIndex) ? '（忌沖本命）' : ''}。這十年重點在${theme}，${topic(P[dLu.at].name, st0)}是助力，${topic(P[dJi.at].name, st0)}是功課。${dp.stem === c.yearStem ? '大限宮干與生年天干相同，四化整組疊上生年四化（雙祿、雙權、雙科、雙忌），吉與凶都放大。' : ''}${[d.index === c.bodyIndex ? '身宮' : '', d.index === li ? '來因宮' : ''].filter(Boolean).length ? `大限命宮同時是${[d.index === c.bodyIndex ? '身宮' : '', d.index === li ? '來因宮' : ''].filter(Boolean).join('與')}，這十年的主題份量更重。` : ''}${dLoad === '高承重' ? '整體屬「高承重」：機會與成就大，壓力與耗損也大，不是衰運，是擔子重、收穫也大的十年。' : dLoad === '高波動' ? '整體屬「高波動」：吉凶都強、壓力略多，先守住健康、現金流與關係。' : ''}`;
+    const sum = `大限四化為${dFly.map((x) => `${x.star}化${x.hua}`).join('、')}。大限命宮走在原局${dp.name}（${starTxt(dp)}），${dLu.star}化祿帶旺「${topic(P[dLu.at].name, st0)}」，${dJi.star}化忌則讓「${topic(P[dJi.at].name, st0)}」成為這十年的主要功課${dJi.at === c.soulIndex ? '（忌入本命，感受格外直接）' : dJi.at === opposite(c.soulIndex) ? '（忌沖本命，外在變動較多）' : ''}。整體以${theme}為主軸。${dp.stem === c.yearStem ? '由於大限與生年同天干，四化整組疊加（雙祿、雙權、雙科、雙忌），好壞的幅度都會明顯放大。' : ''}${[d.index === c.bodyIndex ? '身宮' : '', d.index === li ? '來因宮' : ''].filter(Boolean).length ? `加上這一步同時踩到${[d.index === c.bodyIndex ? '身宮' : '', d.index === li ? '來因宮' : ''].filter(Boolean).join('與')}，這十年的選擇份量特別重。` : ''}${dLoad === '高承重' ? '這十年屬於「高承重」結構：舞台和回報都大，但扛在肩上的責任與消耗也不輕，要邊衝邊顧體力。' : dLoad === '高波動' ? '這十年屬於「高波動」結構：機會與變數同時拉高，先顧好健康、現金流與重要關係。' : ''}`;
     const pys = years.filter((x) => x.pressure);
     const contrast = pys.length >= 2 ? pys.map((x) => ({ year: x.year, gz: horoscope(c, `${x.year}-7-1`).yearly.stem + horoscope(c, `${x.year}-7-1`).yearly.branch, core: x.pressure!.core, good: x.pressure!.goodShort, risk: x.pressure!.riskShort, rule: x.pressure!.rule })) : undefined;
     decades.push({ no: di + 1, gz: d.gz, range: `${d.startYear}–${d.endYear}（${d.ages[0]}–${d.ages[1]}歲）`, title: `第${NUM[di]}大限：${d.gz}`, summary: sum, score: dr, years, load: dLoad, contrast });
@@ -297,7 +340,12 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
     const nature = dr >= 65 ? (spread >= 40 ? '吉中帶波折' : '順遂期') : dr >= 55 ? (second > first + 8 ? '先難後易' : '穩中有進') : dr >= 45 ? (second > first + 8 ? '先難後易' : first > second + 8 ? '先易後難' : '起伏平穩') : dr >= 35 ? '吉凶參半、宜守' : '宜守之期';
     const stars = Math.max(2, Math.min(5, 2 + Math.round(Math.abs(dr - 50) / 12) + (keys.length ? 1 : 0)));
     const keyY = keys.length ? years.find((x) => x.key) : undefined;
-    turns.push({ range: decades[di].range, dalim: `第${NUM[di]}大限［${d.gz}］`, nature, stars, text: `${theme}。${dLu.star}化祿入${P[dLu.at].name}，${topic(P[dLu.at].name, st0)}有資源；${dJi.star}化忌入${P[dJi.at].name}，${topic(P[dJi.at].name, st0)}要多費心。${keyY ? `${keyY.year} 年是本限最需要穩住的一年。` : ''}${advice(P[dJi.at].name, st0, true, di)}。` });
+    const turnBody = pick([
+      `這十年以${theme}為主軸，${topic(P[dLu.at].name, st0)}較容易拿到資源（${dLu.star}化祿），但${topic(P[dJi.at].name, st0)}要多留心（${dJi.star}化忌）`,
+      `重心在${theme}：${dLu.star}化祿讓${topic(P[dLu.at].name, st0)}更有發揮，${dJi.star}化忌則提醒你把${topic(P[dJi.at].name, st0)}顧穩`,
+      `進入${theme}階段，助力落在${topic(P[dLu.at].name, st0)}，變數與功課集中在${topic(P[dJi.at].name, st0)}`,
+    ], di);
+    turns.push({ range: decades[di].range, dalim: `第${NUM[di]}大限［${d.gz}］`, nature, stars, text: `${turnBody}。${keyY ? `${keyY.year} 年是本限最需要沉住氣的一年。` : ''}${advice(P[dJi.at].name, st0, true, di)}。` });
   });
 
   // ---------- 結論先行與一句話 ----------
@@ -307,12 +355,14 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
   const bJiStar = bJiP ? allStars(bJiP).find((s) => s.name === bJi!.star) : undefined;
   const bJiSoft = bJiStar && (good(bJiStar.brightness) || allStars(bJiP!).some((t) => t.birthHua === '祿' || t.inHua?.includes('祿')));
   const bestDec = decades.slice().sort((a, b) => b.score - a.score)[0];
+  const baseTone = ranked[0].strength >= 14 ? '底子紮實、亮點明確' : ranked[0].strength >= 8 ? '根基穩健、有長處也有功課' : '重在後天開展、邊做邊累積';
+  const top1 = ranked[0].title.split('與')[0], top2 = ranked[1].title.split('與')[0];
   const lead = [
-    `先說結論：這是一張${patName ? `帶有「${patName}」格局、` : ''}${ranked[0].strength >= 25 ? '底子紮實' : '有長處也有功課'}的命盤。命宮${starTxt(ming.major.length ? ming : opp)}，${mingStars[0] ? STARS[mingStars[0].name]?.keywords.slice(0, 3).join('、') : ''}是天生的特質。`,
-    `底子最穩的是${ranked[0].title.split('與')[0]}和${ranked[1].title.split('與')[0]}；${bJi && bJiP ? `最需要留意的是生年${bJi.star}化忌在${bJiP.name}，${JI_STAR_FLAVOR[bJi.star] ?? '是常駐的在意'}${bJiSoft ? '，不過星曜廟旺或同宮有祿，屬於要防細節、不是缺陷' : ''}。` : '沒有特別重的化忌。'}`,
-    `長遠來看，${bestDec.range.split('（')[0]}的第${NUM[bestDec.no - 1]}大限最有發揮空間。以下依三合紫微、欽天四化、飛星紫微與河洛的讀法逐項說明。`,
+    `先說結論：這是一張${patName ? `帶有「${patName}」格局、` : ''}${baseTone}的命盤。命宮坐${starTxt(ming.major.length ? ming : opp)}，天生帶著${mingStars[0] ? STARS[mingStars[0].name]?.keywords.slice(0, 3).join('、') : '獨特'}的氣質。`,
+    `六大面向裡，先天條件最穩的是「${top1}」和「${top2}」；${bJi && bJiP ? `比較常掛心的則是生年${bJi.star}化忌落在${bJiP.name}，${JI_STAR_FLAVOR[bJi.star] ?? '是這輩子特別在意的點'}${bJiSoft ? '——好在星曜本身亮眼或同宮見祿，只要盯緊細節，並不構成硬傷' : ''}。` : '全盤沒有特別沉重的化忌牽絆。'}`,
+    `拉長到整個人生節奏來看，${bestDec.range.split('（')[0]}的第${NUM[bestDec.no - 1]}大限最有施展空間。下面會結合三合紫微、欽天四化、飛星與河洛的觀點，帶你一步步拆解。`,
   ];
-  const closing = `這張盤的長處在${ranked[0].title.split('與')[0]}與${ranked[1].title.split('與')[0]}${patName ? `，又有${patName}的底子` : ''}；${bJi && bJiP ? `把${topic(bJiP.name, 'young')}的細節顧好，` : ''}順著${mingStars[0]?.name ?? '命宮'}${mingStars[0] ? STARS[mingStars[0].name]?.keywords[0] : ''}的天性去發揮，路會越走越寬。`;
+  const closing = `你最大的優勢在「${top1}」與「${top2}」${patName ? `，又帶著${patName}的底氣` : ''}；${bJi && bJiP ? `只要把${topic(bJiP.name, isChild ? 'young' : curStage)}的細節顧好，` : ''}順著${mingStars[0]?.name ?? '命宮'}${mingStars[0] ? `「${STARS[mingStars[0].name]?.keywords[0]}」` : ''}的本色去發揮，路只會越走越開。`;
   return {
     lead,
     schools: [
@@ -322,7 +372,7 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
     ],
     aspects: aspects.map(({ strength, ...a }) => a),
     turns, decades, closing,
-    disclaimer: '註：以上紫微斗數分析依三合、飛星、欽天四化與河洛的傳統規則由程式推演，僅供國學研究、自我探索與娛樂參考，切勿過度迷信；未來仍取決於教養、選擇與後天努力。',
+    disclaimer: '註：以上紫微斗數分析依三合、飛星、欽天四化與河洛的傳統規則由程式推演，僅供國學研究、自我探索與娛樂參考，切勿過度迷信；未來仍取決於選擇與後天努力。',
   };
 }
 const YOUNG = new Set(['kid', 'school', 'teen', 'college']);
@@ -335,7 +385,12 @@ function pressureOf(r: ReturnType<typeof fortune>, st: Stage, seed: number): MDo
   const young = YOUNG.has(st);
   const work = young ? '學業' : '事業';
   const dyn = (k: CatKey, sign: 1 | -1) => (r.cats.find((x) => x.key === k)?.factors ?? []).filter((f) => !f.base && f.value * sign > 0);
-  const strip = (t: string) => t.replace(/^〔[^〕]+〕/, '').replace(/（[^）]*×[^）]*）/g, '').replace(/（底盤）/g, '');
+  const strip = (t: string) => t
+    .replace(/^〔[^〕]+〕/, '')
+    .replace(/（[^）]*×[^）]*）/g, '')
+    .replace(/（底盤）/g, '')
+    .replace(/(?<!流年)流(命宮|兄弟|夫妻|子女|財帛|疾厄|遷移|僕役|官祿|田宅|福德|父母)/g, '$1')
+    .replace(/(?<!大)限(命宮|兄弟|夫妻|子女|財帛|疾厄|遷移|僕役|官祿|田宅|福德|父母)/g, '大限$1');
   const topF = (sign: 1 | -1) => MAIN_CATS.flatMap((k) => dyn(k, sign)).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).map((f) => strip(f.label)).filter((t, i, a) => a.indexOf(t) === i).slice(0, 2);
   const small = st === 'kid' || st === 'school';
   const catName = (k: string) => k === '工作' ? work : !young ? k : k === '愛情' ? (small ? '同儕相處' : '人際與感情') : k === '財運' ? (small ? '零用錢與物品' : '金錢管理') : k;

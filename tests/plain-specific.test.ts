@@ -4,6 +4,8 @@ import { buildZiwei } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
 import { fortune } from '../src/lib/fortune';
 import { plainFromFactors, type PlainTalk } from '../src/lib/plain';
+import { buildMDoc } from '../src/lib/mschool';
+import { yearReport, decadeReport } from '../src/lib/reports';
 
 function chart(y: number, m: number, d: number, h: number, g: '男' | '女') {
   const nb = normalizeBirth({ calendar: 'solar', year: y, month: m, day: d, hour: h, minute: 30 });
@@ -74,5 +76,22 @@ describe('運勢白話依命盤寫出具體依據', () => {
     expect(p.good).toMatch(/破軍/);
     expect(p.good).toMatch(/雙祿|祿存與化祿/);
     expect(p.good).toMatch(/子女宮/);
+  });
+
+  it('報告長文改寫：成人命書不出現孩童建議、不因 V4 底盤門檻誤判底子偏弱、逐月逐年不裸露係數標籤', () => {
+    const doc = buildMDoc(other.zw, other.bz);
+    for (const a of doc.aspects) {
+      expect(a.advice, a.title).not.toMatch(/寫完作業|陪他/);
+    }
+    const yr = yearReport(other.zw, other.bz, 2026, 'thisyear', '今年報告（2026）');
+    const months = yr.sections.find((s) => s.title.startsWith('逐月展望'))!;
+    for (const p of months.paras) {
+      expect(p.text).not.toMatch(/×0\.|（底盤）/);
+    }
+    const dr = decadeReport(other.zw, other.bz, other.zw.soulIndex);
+    const yrs = dr.sections.find((s) => s.title === '逐年重點')!;
+    for (const p of yrs.paras) {
+      expect(p.text).not.toMatch(/×0\.|（底盤）/);
+    }
   });
 });
