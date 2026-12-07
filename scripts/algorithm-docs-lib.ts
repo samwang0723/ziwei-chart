@@ -38,16 +38,16 @@ export function renderBlocks(): Record<string, string> {
   // ── 係數表（src/kb/engine.json）
   B['cfg-top'] = tbl({ version: E.version, unit: E.unit, factorCap: E.factorCap });
   B['cfg-layers'] = tbl(E.layers);
-  B['cfg-hua'] = tbl({ 點數: E.hua.points, 疊化兩層: E.hua.stack2, 疊化三層: E.hua.stack3 }, '項目') + '\n\n' + tbl(E.hua.relation, '關係');
+  B['cfg-hua'] = tbl({ 點數: E.hua.points, 疊化兩層: E.hua.stack2, 疊化三層: E.hua.stack3 }, '項目') + '\n\n' + tbl({ ...E.hua.relation, 雙祿交馳: E.hua.palaceLu2, 三祿交馳: E.hua.palaceLu3 }, '關係');
   B['cfg-base-major'] = tbl(E.base.major, '廟陷');
-  B['cfg-base-misc'] = tbl(pick(E.base, ['majorPts', 'emptyBorrow', 'lucky', 'luCun', 'sha', 'huoTan', 'shuangLu']));
+  B['cfg-base-misc'] = tbl(pick(E.base, ['majorPts', 'majorNeutral', 'doubleMiaoBonus', 'emptyBorrow', 'scopeW', 'lucky', 'luCun', 'sha', 'huoTan', 'shuangLu']));
   B['cfg-base-relief'] = tbl(E.base.shaRelief);
   B['cfg-base-jia'] = tbl(E.base.jia, '夾');
   B['cfg-base-ring'] = tbl(E.base.ring, '位置');
   B['cfg-base-birth'] = tbl(E.base.birthHua, '生年四化') + '\n\n' + tbl(E.base.birthJi, '生年忌');
   B['cfg-base-patterns'] = tbl(E.base.patterns, '格局');
   B['cfg-flow'] = tbl(E.flowStars, '流曜');
-  B['cfg-ji-core'] = tbl(pick(E.ji, ['toPoints', 'standardIn', 'multMin', 'multMax', 'effBand', 'hui']));
+  B['cfg-ji-core'] = tbl(pick(E.ji, ['toPoints', 'standardIn', 'multMin', 'multMax', 'effBand', 'hui', 'sunMoonNuance']));
   B['cfg-ji-bright'] = tbl(E.ji.brightness, '廟陷');
   B['cfg-ji-stars'] = tbl({ ...E.ji.stars, '（其他）': E.ji.defaultStar }, '星曜');
   B['cfg-ji-layer'] = tbl(E.ji.layer, '層級');
@@ -56,7 +56,7 @@ export function renderBlocks(): Record<string, string> {
   B['cfg-ji-palace'] = tbl(E.ji.palace, '宮位');
   B['cfg-feixing'] = tbl(Object.fromEntries(Object.entries(E.feixing).map(([k, v]) => [k, v])), '飛星規則');
   B['cfg-cats'] = tbl(Object.fromEntries(Object.entries(E.cats).map(([k, v]: any) => [k, v.map(([p, w]: any) => `${p} ×${w}`).join('、')])), '類別');
-  B['cfg-route'] = tbl({ w: E.route.w, chong: E.route.chong, ...Object.fromEntries(Object.entries(E.route.palaces).map(([k, v]: any) => [`palaces.${k}`, v.map(([p, w]: any) => `${p} ×${w}`).join('、')])) });
+  B['cfg-route'] = tbl({ w: E.route.w, ...Object.fromEntries(Object.entries(E.route.threePlate).map(([k, v]) => [`threePlate.${k}`, v])), ...Object.fromEntries(Object.entries(E.route.palaces).map(([k, v]: any) => [`palaces.${k}`, v.map(([p, w]: any) => `${p} ×${w}`).join('、')])) });
   B['cfg-kin'] = tbl(E.route.kin);
   B['cfg-misc-route'] = tbl({ 'theme.bodyW': E.theme.bodyW, ...Object.fromEntries(Object.entries(E.quanJi).map(([k, v]) => [`quanJi.${k}`, v])), ...Object.fromEntries(Object.entries(E.shaMing).map(([k, v]) => [`shaMing.${k}`, v])) });
   B['cfg-saturation'] = tbl(E.saturation, '族群');

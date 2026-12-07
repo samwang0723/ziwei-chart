@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs';
 import { EVENT_RULES } from '../src/lib/rectify';
 
 describe('內建公眾人物資料', () => {
-  it('三位都有出生來源、時辰標為未公開、10–15 件有來源的事件', () => {
-    expect(PUBLIC_FIGURES.map((f) => f.name)).toEqual(['黃仁勳', '沈伯洋', '賴清德']);
+  it('四位都有出生來源、時辰標為未公開、10–15 件有來源的事件', () => {
+    expect(PUBLIC_FIGURES.map((f) => f.name)).toEqual(['黃仁勳', '沈伯洋', '賴清德', '柯文哲']);
     for (const f of PUBLIC_FIGURES) {
       expect(f.publicHour).toBeNull();
       expect(f.birthSources.length).toBeGreaterThan(0);

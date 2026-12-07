@@ -1,16 +1,17 @@
 /**
  * ④ 分派到各類別：把 ② 底盤與 ③ 四化力度讀進每個類別。
- *   A. 運限宮位（CAT_PALACES）：每個宮位 × 權重，讀底盤、四化「入／照／會」或化忌「入／沖／會」、流曜、運限飛星。
- *   B. 跨類別轉移（同一族群，合計以 saturation.route 軟上限飽和）：
- *      落宮論事（依本命落宮論事，含六親宮的煞忌交沖）、權忌交戰的摩擦、煞坐流命移往健康。
- *   C. 總運專屬：河洛疊宮（本期四化落在上一層命宮）、十年身宮主題。
- * 每條因子帶 src（來源落點）與 layer（來源層級），供 ⑤ 去重與 ⑥ 十年合成使用。
+ *   A. 運限宮位（CAT_PALACES）：每個宮位 × 權重，讀底盤、四化「入／照／會」或化忌「入／沖／會」、流曜（含上層運限流曜）、運限飛星。
+ *   B. 跨類別轉移（同一族群，合計以 saturation.route 軟上限飽和；同一來源四化在同一類別不重複計分）：
+ *      - 三盤疊宮：流年四化／流羊陀落入大限各宮；流月落入流年與大限各宮。
+ *      - 落宮論事：依本命落宮論事（化忌改用各宮位自己的入／沖規則，含六親宮的煞忌交沖）。
+ *      - 權忌交戰的摩擦、煞坐流命移往健康。
+ *   C. 總運專屬：河洛疊宮（未走三盤疊宮的層級）、十年身宮主題。
  */
 import type { ZChart } from '../ziwei';
-import { opposite, sanfang, palaceNameFrom } from '../ziwei';
+import { opposite, sanfang, palaceIndexFrom, palaceNameFrom } from '../ziwei';
 import { SHA, PALACE_ORDER } from '../consts';
 import { HUA_CITE } from '../../kb/sihua';
-import { JI_PALACE, JI_CITES, JI_STAR_FLAVOR } from '../../kb/sihuaJi';
+import { JI_PALACE, JI_CITES } from '../../kb/sihuaJi';
 import { LQ_CITES } from '../../kb/liuqin';
 import { ENGINE } from '../engineParams';
 import { CFG, CAT_PALACES, type CatKey } from './config';
@@ -24,14 +25,14 @@ const r2 = (x: number) => Math.round(x * 100) / 100;
 const TIME_WORD: Record<string, string> = { 流年: '今年', 流月: '這個月', 流日: '今天', 大限: '這十年', 生年: '從出生盤看，' };
 const TAIL = '算法：一般規則（src/kb/engine.json），不擬合任何人的事件。';
 
-/** 化忌在某個運限宮位的讀法（入／沖／會），回傳點數與完整說明 */
-function jiRelation(f: Frame, e: HuaEffect, idx: number, pn: string, palName: string): Factor | null {
+/** 化忌在某個宮位的讀法（入／沖／會），回傳點數與完整說明；雙忌／三忌時不給投入正分，單忌的投入受煞星衰減 */
+function jiRelation(f: Frame, e: HuaEffect, idx: number, pn: string, palName: string, allowHui = true): Factor | null {
   const p = e.p, ji = e.ji!; const c = f.c; const rule = JI_PALACE[pn]; if (!rule) return null;
-  const rel: '入' | '沖' | '會' | null = p.at === idx ? '入' : p.at === opposite(idx) ? '沖' : sanfang(idx).slice(1, 3).includes(p.at) ? '會' : null;
+  const rel: '入' | '沖' | '會' | null = p.at === idx ? '入' : p.at === opposite(idx) ? '沖' : (allowHui && sanfang(idx).slice(1, 3).includes(p.at)) ? '會' : null;
   if (!rel) return null;
   const J = CFG.ji; const negScale = (1 - ji.relief.frac) * ji.amp * ji.stack;
   let neg = rel === '入' ? rule.in * ji.mult : rel === '沖' ? rule.chong * ji.mult : Math.min(0, rule.in * J.hui * ji.mult);
-  const pos = rel === '入' ? rule.eff * (2 - Math.max(J.effBand[0], Math.min(J.effBand[1], ji.mult))) : 0;
+  const pos = rel === '入' && ji.stackN < 2 ? (rule.eff * (2 - Math.max(J.effBand[0], Math.min(J.effBand[1], ji.mult)))) / ji.amp : 0;
   neg *= negScale;
   let value = (neg + pos) * ji.lw * J.toPoints * ENGINE.zwJi;
   const natal = p.layer.name === '生年';
@@ -76,32 +77,39 @@ function jiRelation(f: Frame, e: HuaEffect, idx: number, pn: string, palName: st
   };
 }
 
-/** 祿權科在某個運限宮位的讀法：入 ×1、化祿照（對宮）× 照、三合會 × 會 */
-function luRelation(f: Frame, e: HuaEffect, idx: number, palName: string): Factor | null {
+/** 祿權科在某個宮位的讀法：入 ×1、對宮照（祿權科皆照；空宮借對宮四化 ×空宮照）、三合會 ×會 */
+function luRelation(f: Frame, e: HuaEffect, idx: number, palName: string, allowHui = true): Factor | null {
   const p = e.p; const R = CFG.hua.relation; const L = p.layer;
-  const tag = e.stackMult > 1 ? `（${stackTag(p.stackN, p.hua)}）` : '';
-  const stackWhy = e.stackMult > 1 ? `同一顆星在${p.stackN >= 3 ? '流年、大限、生年三層' : '多個層級'}都化${p.hua}，稱${stackTag(p.stackN, p.hua)}，加成 ×${e.stackMult}。` : '';
+  const palaceLu = p.hua === '祿' && p.stackN < 2 && (p.palaceLuStack ?? 1) >= 2;
+  const tag = p.stackN >= 2 ? `（${stackTag(p.stackN, p.hua)}）` : palaceLu ? `（${(p.palaceLuStack ?? 2) >= 3 ? '三祿交馳' : '雙祿交馳'}）` : '';
+  const stackWhy = p.stackN >= 2
+    ? `同一顆星在${p.stackN >= 3 ? '流年、大限、生年三層' : '多個層級'}都化${p.hua}，稱${stackTag(p.stackN, p.hua)}，加成 ×${e.stackMult}。`
+    : palaceLu ? `不同層級的化祿同會本宮或對宮，稱雙祿交馳，加成 ×${e.stackMult}。` : '';
   const promo = p.promoted ? `流年命宮正是${f.upperMingName}，${L.name}在此的四化視同本期（權重 1）。` : '';
   const base = { side: '紫微' as const, src: p.id, layer: L.name };
   if (p.at === idx) return { ...base, label: `${L.name}${p.star}化${p.hua}入${palName}${tag}`, value: r2(e.pts * R.入), why: `${L.name}天干${L.stem}使${p.star}化${p.hua}，正落${palName}（原局${f.c.palaces[idx].name}位）。${stackWhy}${promo}`, cites: Math.abs(e.pts) >= 7.5 && HUA_CITE[p.hua] ? [HUA_CITE[p.hua]] : undefined };
-  if (p.at === opposite(idx) && p.hua === '祿') return { ...base, label: `${L.name}${p.star}化祿照${palName}${tag}`, value: r2(e.pts * R.照), why: `${p.star}化祿落在${palName}的對宮，從對宮照入，有外來助力（× ${R.照}）。${stackWhy}` };
-  if (sanfang(idx).slice(1, 3).includes(p.at)) return { ...base, label: `${L.name}${p.star}化${p.hua}會${palName}${tag}`, value: r2(e.pts * R.會), why: `${p.star}化${p.hua}落在${palName}的三合宮，間接影響（× ${R.會}）。${stackWhy}` };
+  if (p.at === opposite(idx)) {
+    const isEmpty = f.c.palaces[idx].major.length === 0;
+    const rw = isEmpty ? R.空宮照 : R.照;
+    return { ...base, label: `${L.name}${p.star}化${p.hua}照${palName}${tag}`, value: r2(e.pts * rw), why: `${p.star}化${p.hua}落在${palName}的對宮，從對宮沖照入宮${isEmpty ? `（本宮無主星，借對宮四化 ×${rw}）` : `（× ${rw}）`}。${stackWhy}` };
+  }
+  if (allowHui && sanfang(idx).slice(1, 3).includes(p.at)) return { ...base, label: `${L.name}${p.star}化${p.hua}會${palName}${tag}`, value: r2(e.pts * R.會), why: `${p.star}化${p.hua}落在${palName}的三合宮，間接影響（× ${R.會}）。${stackWhy}` };
   return null;
 }
 
-/** 本期流曜（流羊陀、流祿、流魁鉞、流昌曲、流馬、流鸞喜）入宮 */
+/** 運限流曜（本期＋帶流曜的上一層，例如年運同時看流羊陀與大限運羊陀）入宮 */
 function flowStarFactors(L: Layer, idx: number, palName: string, cat: CatKey): Factor[] {
   if (!L.stars || !L.prefix) return [];
   const FS = CFG.flowStars; const out: Factor[] = [];
   for (const s of L.stars[idx] || []) {
     const n: string = s.name; const k = n.slice(1);
     let v = 0; let why = '';
-    if (/羊|陀/.test(k)) { v = FS.羊陀; why = '流羊／流陀入宮，主阻礙、衝突、拖延。'; }
-    else if (k === '祿') { v = FS.祿; why = '流祿入宮，主得財、得利。'; }
-    else if (/魁|鉞/.test(k)) { v = FS.魁鉞; why = '流魁鉞入宮，主貴人、機會。'; }
-    else if (/昌|曲/.test(k)) { v = FS.昌曲; why = '流昌曲入宮，利文書、考試、表達。'; }
-    else if (k === '馬') { v = cat === '出行' ? FS.馬.own : FS.馬.other; why = '流馬入宮，主變動、出行。'; }
-    else if (/鸞|喜/.test(k)) { v = cat === '愛情' ? FS.鸞喜.own : FS.鸞喜.other; why = '流鸞／流喜入宮，主喜慶、桃花。'; }
+    if (/羊|陀/.test(k)) { v = FS.羊陀; why = `${L.name}擎羊／陀羅入宮，主阻礙、衝突、拖延。`; }
+    else if (k === '祿') { v = FS.祿; why = `${L.name}祿存入宮，主得財、得利。`; }
+    else if (/魁|鉞/.test(k)) { v = FS.魁鉞; why = `${L.name}魁鉞入宮，主貴人、機會。`; }
+    else if (/昌|曲/.test(k)) { v = FS.昌曲; why = `${L.name}昌曲入宮，利文書、考試、表達。`; }
+    else if (k === '馬') { v = cat === '出行' ? FS.馬.own : FS.馬.other; why = `${L.name}天馬入宮，主變動、出行。`; }
+    else if (/鸞|喜/.test(k)) { v = cat === '愛情' ? FS.鸞喜.own : FS.鸞喜.other; why = `${L.name}紅鸞／天喜入宮，主喜慶、桃花。`; }
     if (v) out.push({ label: `${n}入${palName}`, value: r2(v * L.weight * CFG.unit), why, cites: /羊|陀/.test(k) ? [{ book: '紫微斗數全書', chapter: '太微賦', text: '羊陀憑太歲以引行，病符官符皆作禍' }] : undefined, side: '紫微', src: `flow|${n}|${idx}`, layer: L.name });
   }
   return out;
@@ -147,8 +155,8 @@ export function framePalace(f: Frame, effects: Map<string, HuaEffect>, idx: numb
     const x = e.p.hua === '忌' ? jiRelation(f, e, idx, pn, palName) : luRelation(f, e, idx, palName);
     if (x) out.push(x);
   }
-  out.push(...flowStarFactors(f.layers[0], idx, palName, cat));
-  out.push(...palaceBase(f.c, idx, palName, cat, f.layers));
+  for (const fl of scoredLayers(f)) if (fl.stars) out.push(...flowStarFactors(fl, idx, palName, cat));
+  out.push(...palaceBase(f.c, idx, palName, cat, f.layers, f.kind));
   out.push(...movingFeixing(f, idx, palName, effects));
   return out;
 }
@@ -157,8 +165,58 @@ const SHA_RE = /^(擎羊|陀羅|火星|鈴星|地空|地劫)(（底盤）)?$|^�
 export const isShaFactor = (label: string) => SHA_RE.test(label);
 const WHO: Record<string, string> = { 夫妻: '配偶／伴侶', 父母: '父母長輩', 子女: '子女晚輩', 兄弟: '手足' };
 
-/** B1：依本命落宮論事（含六親宮的煞忌交沖）。frame 宮位已讀到的同一宮不重算。 */
-function natalRoute(f: Frame, effects: Map<string, HuaEffect>, cat: CatKey): Factor[] {
+/** B0：三盤疊宮——流年四化與流羊陀落入／沖照大限各宮；流月落入流年與大限各宮。已在本期宮位或同來源命中者不重算。 */
+function threePlateRoute(f: Frame, effects: Map<string, HuaEffect>, cat: CatKey, scoredFrameIdx: Set<number>, directHitSrc: Set<string>): Factor[] {
+  if (f.kind !== 'year' && f.kind !== 'month') return [];
+  const TP = CFG.route.threePlate;
+  const pals: [string, number][] = cat === '總運' ? [['命宮', 1]] : (CFG.route.palaces[cat] ?? []);
+  if (!pals.length) return [];
+  const plates: { plateMing: number; plateName: string; rw: number; allow: Set<string> }[] = [];
+  if (f.kind === 'year' && f.decadalMing != null) {
+    plates.push({ plateMing: f.decadalMing, plateName: '大限', rw: TP.yearDecade, allow: new Set(['流年']) });
+  } else if (f.kind === 'month') {
+    if (f.yearlyMing != null) plates.push({ plateMing: f.yearlyMing, plateName: '流年', rw: TP.monthYear, allow: new Set(['流月']) });
+    if (f.decadalMing != null) plates.push({ plateMing: f.decadalMing, plateName: '大限', rw: TP.monthDecade, allow: new Set(['流月', '流年']) });
+  }
+  const main = f.layers[0];
+  const out: Factor[] = [];
+  for (const pl of plates) {
+    for (const [pn, pw] of pals) {
+      const targetIdx = palaceIndexFrom(pl.plateMing, pn);
+      if (scoredFrameIdx.has(targetIdx)) continue;
+      const palName = `${pl.plateName}${pn}`;
+      for (const e of effects.values()) {
+        if (!pl.allow.has(e.p.layer.name)) continue;
+        if (directHitSrc.has(e.p.id)) continue;
+        const base = e.p.hua === '忌' ? jiRelation(f, e, targetIdx, pn, palName, false) : luRelation(f, e, targetIdx, palName, false);
+        if (!base) continue;
+        directHitSrc.add(e.p.id);
+        const val = r2(base.value * pw * pl.rw);
+        if (Math.abs(val) < 0.05) continue;
+        out.push({
+          ...base,
+          label: `〔三盤疊宮〕${base.label}`,
+          value: val,
+          why: `三盤疊宮（本命為體、大限為用、流年為應）：${base.why}計入「${cat}」× ${pl.rw}${pw !== 1 ? ` × 宮位權重 ${pw}` : ''}。${TAIL}`,
+        });
+      }
+      // 當期流羊陀落入大限／流年各宮
+      const yt = (main.stars?.[targetIdx] || []).filter((s: any) => /羊|陀/.test(String(s.name).slice(1))).map((s: any) => s.name as string);
+      if (yt.length) {
+        const val = r2(yt.length * CFG.flowStars.羊陀 * CFG.unit * pw * pl.rw * TP.flowShaW);
+        if (Math.abs(val) >= 0.05) out.push({
+          label: `〔三盤疊宮〕${[...new Set(yt)].join('、')}入${palName}`, value: val, side: '紫微',
+          src: `flow|3p|${pl.plateName}|${pn}`, layer: main.name,
+          why: `三盤疊宮：當期${yt.join('、')}落入${palName}，牽動該層宮位（× ${pl.rw * TP.flowShaW}）。${TAIL}`,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/** B1：依本命落宮論事（含六親宮的煞忌交沖）。化忌沿用 jiRelation（忌沖重於忌入）；已在本期宮位或三盤疊宮命中同一來源者不重算。 */
+function natalRoute(f: Frame, effects: Map<string, HuaEffect>, cat: CatKey, directHitSrc: Set<string>): Factor[] {
   const pals = CFG.route.palaces[cat]; if (!pals) return [];
   const c = f.c; const RT = CFG.route; const K = RT.kin; const out: Factor[] = [];
   const shaAt = (i: number) => c.palaces[i].minor.filter((s) => SHA.includes(s.name)).map((s) => s.name);
@@ -166,19 +224,32 @@ function natalRoute(f: Frame, effects: Map<string, HuaEffect>, cat: CatKey): Fac
   const flowYT = (i: number) => (main.stars?.[i] || []).filter((s: any) => /羊|陀/.test(String(s.name).slice(1))).map((s: any) => s.name as string);
   for (const [pn, w] of pals) {
     const kin = K.palaces.includes(pn);
+    const natalIdx = palaceIndexFrom(c.soulIndex, pn);
+    const frameIdx = f.idxOf(pn);
     let jiHit = false;
     for (const e of effects.values()) {
       const p = e.p; if (p.layer.name === '生年') continue;
-      if (f.idxOf(pn) === p.at) continue;
+      if (frameIdx === p.at || (p.hua === '忌' && frameIdx === p.chong)) continue;
+      if (directHitSrc.has(p.id)) continue;
       const nn = c.palaces[p.at].name, on = c.palaces[p.chong].name;
-      const tag = p.stackN >= 2 ? `（${stackTag(p.stackN, p.hua)}）` : '';
-      const head = `${p.layer.name}${p.star}化${p.hua}`;
       if (nn !== pn && !(p.hua === '忌' && on === pn)) continue;
       const rel = nn === pn ? '落' : '沖';
-      let v = e.pts * w * RT.w * (rel === '沖' ? RT.chong : 1);
-      let kinWhy = ''; let label = `〔落宮論事〕${head}${rel === '落' ? '落' : '沖'}本命${pn}${tag}`;
+      const tag = p.stackN >= 2 ? `（${stackTag(p.stackN, p.hua)}）` : '';
+      const head = `${p.layer.name}${p.star}化${p.hua}`;
+      let v = 0;
+      let jiBase: Factor | null = null;
+      if (p.hua === '忌') {
+        jiBase = jiRelation(f, e, natalIdx, pn, `本命${pn}`, false);
+        if (!jiBase) continue;
+        v = jiBase.value * w * RT.w;
+      } else {
+        v = e.pts * w * RT.w;
+      }
+      if (Math.abs(v) < 0.05) continue;
+      directHitSrc.add(p.id);
+      let kinWhy = ''; let label = `〔落宮論事〕${head}${rel === '落' ? '落' : '沖'}本命${pn}${tag}${e.ji?.relief.kind === '權忌交戰' ? '（權忌交戰）' : ''}`;
       const fx: Partial<Factor> = {};
-      if (p.hua === '忌' && kin) {
+      if (p.hua === '忌' && kin && v < 0) {
         jiHit = true;
         const ni = nn === pn ? p.at : p.chong;
         const sha = [...shaAt(ni), ...shaAt(opposite(ni)), ...flowYT(ni), ...flowYT(opposite(ni))];
@@ -195,8 +266,8 @@ function natalRoute(f: Frame, effects: Map<string, HuaEffect>, cat: CatKey): Fac
       }
       out.push({
         label, value: v, side: '紫微', src: p.id, layer: p.layer.name,
-        why: `${head}${rel === '落' ? `落在本命${pn}宮` : `落本命${nn}，沖對宮${pn}`}，依落宮的宮位論事，計入「${cat}」× ${RT.w}${rel === '沖' ? ` × ${RT.chong}` : ''}${w !== 1 ? `（此宮在本類權重 ${w}）` : ''}。${kinWhy}運限宮位那一份另計。${TAIL}`,
-        plain: `〔落宮論事〕${p.star}化${p.hua}${rel === '落' ? '落在' : '沖'}本命${pn}：${p.hua === '忌' ? `${pn}的事要多費心，這裡只計一小部分（×${RT.w}）` : `${pn}的事得到助力（×${RT.w}）`}。`,
+        why: `${head}${rel === '落' ? `落在本命${pn}宮` : `落本命${nn}，沖對宮${pn}`}，依本命落宮論事${p.hua === '忌' ? '（套用該宮入／沖規則，沖重於入）' : ''}，計入「${cat}」× ${RT.w}${w !== 1 ? `（此宮在本類權重 ${w}）` : ''}。${kinWhy}運限宮位那一份另計。${TAIL}`,
+        plain: jiBase?.plain ?? `〔落宮論事〕${p.star}化${p.hua}${rel === '落' ? '落在' : '沖'}本命${pn}：${p.hua === '忌' ? `${pn}的事要多費心，這裡只計一小部分（×${RT.w}）` : `${pn}的事得到助力（×${RT.w}）`}。`,
         ...fx,
       });
     }
@@ -225,11 +296,10 @@ function quanJiFriction(f: Frame, effects: Map<string, HuaEffect>): Partial<Reco
   return out;
 }
 
-/** C1：河洛限流疊宮——本期四化落在上一層運限的命宮（已是本期命宮時不重算） */
+/** C1：河洛限流疊宮——本期四化落在上一層運限的命宮（已是本期命宮時不重算；年／月已由三盤疊宮完整處理大限命宮） */
 export function dieGong(f: Frame, effects?: Map<string, HuaEffect>): Factor[] {
   const c = f.c; const L = f.layers[0]; const out: Factor[] = []; const D = CFG.feixing.dieGong; const um = f.upperMing;
-  if (um === f.mingIdx) return out;
-  // 同一顆忌的減傷（③）在這裡同樣適用
+  if (um === f.mingIdx || um < 0) return out;
   const relief = (star: string) => 1 - (effects?.get(`${L.name}|${star}|忌`)?.ji?.relief.frac ?? 0);
   const qj = (star: string) => (effects?.get(`${L.name}|${star}|忌`)?.ji?.relief.kind === '權忌交戰' ? '（權忌交戰）' : '');
   for (const x of stemFly(c, L.stem)) {
@@ -263,10 +333,19 @@ export function routeDomains(f: Frame, effects: Map<string, HuaEffect>, cats: Ca
   const friction = quanJiFriction(f, effects);
   const transfer: Partial<Record<CatKey, Factor[]>> = {};
   let shaMoved = 0; const shaNames: string[] = []; const SM = CFG.shaMing;
+  const usesThreePlate = (f.kind === 'year' && f.decadalMing != null) || (f.kind === 'month' && (f.yearlyMing != null || f.decadalMing != null));
+
   for (const cat of cats) {
     const list: Factor[] = [];
+    const scoredFrameIdx = new Set<number>();
+    const directHitSrc = new Set<string>();
     for (const [pn, pw] of CAT_PALACES[cat]) {
-      let pf = framePalace(f, effects, f.idxOf(pn), pn, cat).map((x) => ({ ...x, value: x.value * pw }));
+      const idx = f.idxOf(pn);
+      scoredFrameIdx.add(idx);
+      for (const e of effects.values()) {
+        if (e.p.at === idx || e.p.at === opposite(idx)) directHitSrc.add(e.p.id);
+      }
+      let pf = framePalace(f, effects, idx, pn, cat).map((x) => ({ ...x, value: x.value * pw }));
       if (f.kind === 'year' && cat === '總運' && pn === '命宮') pf = pf.map((x) => {
         if (!isShaFactor(x.label) || x.value >= 0) return x;
         shaMoved += x.value * SM.toHealth; shaNames.push(x.label.replace('（底盤）', ''));
@@ -274,9 +353,14 @@ export function routeDomains(f: Frame, effects: Map<string, HuaEffect>, cats: Ca
       });
       list.push(...pf);
     }
-    if (cat === '總運') { list.push(...dieGong(f, effects)); list.push(...themeBody(f, effects)); }
+    if (cat === '總運') {
+      if (!usesThreePlate) list.push(...dieGong(f, effects));
+      list.push(...themeBody(f, effects));
+    }
     byCat[cat] = list;
-    transfer[cat] = [...natalRoute(f, effects, cat), ...(friction[cat] ?? [])];
+    const tp = threePlateRoute(f, effects, cat, scoredFrameIdx, directHitSrc);
+    const nr = natalRoute(f, effects, cat, directHitSrc);
+    transfer[cat] = [...tp, ...nr, ...(friction[cat] ?? [])];
   }
   if (shaMoved <= -0.05) {
     notes.push(`煞坐流命：${[...new Set(shaNames)].join('、')}在流年命宮，主要應在健康與突發變動，總運只計一部分`);

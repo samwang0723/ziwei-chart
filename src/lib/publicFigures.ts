@@ -63,6 +63,7 @@ const W_NV = 'https://en.wikipedia.org/wiki/Nvidia';
 const W_CUDA = 'https://en.wikipedia.org/wiki/CUDA';
 const W_SHEN = 'https://zh.wikipedia.org/zh-tw/%E6%B2%88%E4%BC%AF%E6%B4%8B';
 const W_LAI = 'https://zh.wikipedia.org/zh-tw/%E8%B3%B4%E6%B8%85%E5%BE%B7';
+const W_KO = 'https://zh.wikipedia.org/zh-tw/%E6%9F%AF%E6%96%87%E5%93%B2';
 const W_RECALL = 'https://zh.wikipedia.org/wiki/%E5%A4%A7%E7%BD%B7%E5%85%8D';
 const CNA_726 = 'https://www.cna.com.tw/news/aipl/202507265011.aspx';
 const CNA_726_LAI = 'https://www.cna.com.tw/news/aipl/202507260239.aspx';
@@ -139,6 +140,25 @@ export const PUBLIC_FIGURES: PublicFigure[] = [
       { id: 'lai-2025a', date: '2025-07-26', precision: 'day', domain: '名聲官非', polarity: 'bad', appCategory: '其他', title: '大罷免首波 24 案全數未通過，被視為對執政的不信任', sources: [CNA_726_LAI, W_RECALL] },
       { id: 'lai-2025b', date: '2025-12-15', precision: 'month', domain: '名聲官非', polarity: 'bad', appCategory: '官司', title: '藍白立委對其發起彈劾案', sources: [W_LAI] },
       { id: 'lai-2026', date: '2026-05-15', precision: 'month', domain: '名聲官非', polarity: 'good', appCategory: '官司', title: '彈劾案在立法院未達門檻、不通過', sources: [W_LAI] },
+    ],
+  },
+  {
+    id: 'pf-ko', name: '柯文哲', role: '前臺北市市長、台灣民眾黨前主席', gender: '男',
+    birth: { year: 1959, month: 8, day: 6, place: '臺灣新竹市' }, birthSources: [W_KO],
+    publicHour: null, hourIndex: 3,
+    notes: ['公開傳記與維基百科均未載明出生時辰；網路流傳的戌時等說法皆屬坊間推測，無本人或官方出處，這裡不採用。'],
+    events: [
+      { id: 'ko-1991', date: '1991-01-14', precision: 'day', domain: '愛情婚姻', polarity: 'good', appCategory: '婚姻', title: '與陳佩琪結婚', sources: [W_KO] },
+      { id: 'ko-2011', date: '2011-08-24', precision: 'day', domain: '名聲官非', polarity: 'bad', appCategory: '官司', title: '臺大醫院愛滋器捐疏失案遭調查與懲處', sources: [W_KO] },
+      { id: 'ko-2014', date: '2014-11-29', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '以無黨籍身分當選第 6 屆臺北市市長', sources: [W_KO] },
+      { id: 'ko-2018', date: '2018-11-24', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '九合一大選連任臺北市市長', sources: [W_KO] },
+      { id: 'ko-2019', date: '2019-08-06', precision: 'day', domain: '工作', polarity: 'good', appCategory: '創業', title: '創立台灣民眾黨並出任首任黨主席', sources: [W_KO] },
+      { id: 'ko-2024a', date: '2024-01-13', precision: 'day', domain: '工作', polarity: 'bad', appCategory: '離職', title: '代表台灣民眾黨參選 2024 總統選舉落敗', sources: [W_KO] },
+      { id: 'ko-2024b', date: '2024-09-05', precision: 'day', domain: '名聲官非', polarity: 'bad', appCategory: '官司', title: '京華城案遭臺北地方法院裁定羈押禁見', sources: [W_KO] },
+      { id: 'ko-2024c', date: '2024-12-26', precision: 'day', domain: '名聲官非', polarity: 'bad', appCategory: '官司', title: '臺北地檢署依貪污、公益侵占及背信等罪起訴並求刑 28 年 6 月', sources: [W_KO] },
+      { id: 'ko-2025a', date: '2025-02-17', precision: 'day', domain: '家庭', polarity: 'bad', appCategory: '親人過世', title: '父親柯承發病逝', sources: [W_KO] },
+      { id: 'ko-2025b', date: '2025-09-08', precision: 'day', domain: '名聲官非', polarity: 'good', appCategory: '其他', title: '羈押 363 天後獲 7,000 萬元交保並限制出境出海', sources: [W_KO] },
+      { id: 'ko-2026', date: '2026-03-26', precision: 'day', domain: '名聲官非', polarity: 'bad', appCategory: '官司', title: '臺北地方法院一審依收賄、公益侵占與背信等罪判處有期徒刑 17 年、褫奪公權 6 年', sources: [W_KO] },
     ],
   },
 ];

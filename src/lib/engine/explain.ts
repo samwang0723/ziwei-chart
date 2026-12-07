@@ -108,6 +108,16 @@ export function toilNote(factors: Factor[], score: number): { tag: string; text:
   const where = hits.map((h) => `${h.star}化忌（${h.at}）`).join('、');
   return { tag: '操勞・勞而有獲', text: `${n >= 3 ? '三忌' : '雙忌'}疊在這個領域：${where}。要多費心、壓力來自自我要求與放不下，但吉的部分更多（分數 ${score}），屬於勞而有獲，不是壞運。` };
 }
+/**
+ * 單領域雙軸「劇變／大破大立」標籤：當同一領域被引動的吉量（pos）與凶量（neg）同時超過門檻，
+ * 代表吉凶強碰、變動幅度大（避免淨值相抵時誤以為「平穩無事」）。
+ */
+export function catVolatility(pos: number, neg: number, score: number): { tag: string; text: string } | undefined {
+  if (pos < E.volMinPos || neg < E.volMinNeg) return undefined;
+  if (score >= E.redMinScore) return { tag: '大破大立', text: `這個領域同時出現強吉化與強衝擊（吉量 ${r1(pos)}、凶量 ${r1(neg)}，不含底盤），屬於大破大立、邊扛壓力邊突破的時期，先守底線再把握機會。` };
+  if (score <= E.tealMaxScore) return { tag: '劇變・轉機並見', text: `這個領域承受強烈衝擊的同時也有明顯助力（吉量 ${r1(pos)}、凶量 ${r1(neg)}，不含底盤），壓力雖大但轉機往往在同一段時間出現，別忽略新的出路。` };
+  return { tag: '劇變・吉凶拉扯', text: `這個領域分數看似平穩（${score} 分），實際上是強吉化與強衝擊互相抵銷（吉量 ${r1(pos)}、凶量 ${r1(neg)}，不含底盤），變動幅度大，不宜當作平靜無事。` };
+}
 
 // ── 分數拆解 ─────────────────────────────────────────────
 export interface BreakdownRow { label: string; value: number; factor?: Factor; years?: number[] }
@@ -138,10 +148,10 @@ function mkGroup(key: string, title: string, rows: BreakdownRow[], weight = 1, n
   return { key, title, note, rows, weight, subtotal: +rows.reduce((a, r) => a + r.value, 0).toFixed(3) };
 }
 
-/** 單期（日／月／年）：依來源層級分組 */
+/** 單期（日／月／年）：依來源層級分組（涵蓋跨層級聯動的大限／流年／流月／流日） */
 export function periodGroups(factors: Factor[], kind: ScopeKind): BreakdownGroup[] {
   const cur = CUR[kind], up = UPPER[kind];
-  const order: string[] = [cur, ...(up ? [up] : []), '生年', '其他', '底盤'];
+  const order: string[] = ['流日', '流月', '流年', '大限', '生年', '其他', '底盤'];
   const by = new Map<string, Factor[]>();
   for (const f of factors) { if (f.noRaw) continue; const k = groupKey(f); by.set(k, [...(by.get(k) ?? []), f]); }
   const keys = [...order.filter((k) => by.has(k)), ...[...by.keys()].filter((k) => !order.includes(k))];

@@ -23,7 +23,7 @@ export const FAMILY_NOTE = '家庭把田宅（家宅）和父母、子女、兄�
 import { ZW_UNIT, factorMag } from './factorMag';
 export { ZW_UNIT, factorMag };
 import L from 'lunar-javascript';
-import { energyClass, balanceSentence, catReads, pickAreas, toilNote, makeBreakdown, periodGroups, decadeGroups, withSpill, type Breakdown, type EnergyTone } from './engine/explain';
+import { energyClass, balanceSentence, catReads, pickAreas, toilNote, catVolatility, makeBreakdown, periodGroups, decadeGroups, withSpill, type Breakdown, type EnergyTone } from './engine/explain';
 import { pickFestivalFrom, toTw } from './zhTw';
 import {
   scorePeriod, CFG, CAT_PALACES as CP, SPILL_CATS, SCOPE_NAME, rawOf, layerPart, spillTerms, decadeRaw, loadLabel, loadThreshold,
@@ -52,6 +52,8 @@ export interface CatResult {
   reads?: string;
   /** 雙忌疊在這個領域、分數仍為正 → 操勞・勞而有獲 */
   toil?: { tag: string; text: string };
+  /** 單領域吉凶並強（大破大立／劇變・轉機並見／劇變・吉凶拉扯） */
+  volatility?: { tag: string; text: string };
 }
 export interface DalimInfo { index: number; ages: [number, number]; startYear: number; endYear: number; gz: string; name: string; }
 export interface PeriodSeg {
@@ -203,7 +205,7 @@ function assembleCat(key: CatKey, zwF: Factor[], summary: string, kind: ScopeKin
   const el = energyLabel(ziwei.pos, ziwei.neg, score, factors);
   const plain = plainFromFactors(factors, key, { rating: ratingOf(score), life });
   const breakdown = makeBreakdown(periodGroups(factors, kind), kind, key, key === '總運' ? '總運pre' : undefined);
-  return { key, score, pos: ziwei.pos, neg: ziwei.neg, label: el.label, tone: el.tone, rating: ratingOf(score), factors, energyWhy: el.why, summary, plain, ziwei, weight: 1, breakdown, balance: balanceSentence(ziwei.pos, ziwei.neg), reads: catReads(key), toil: toilNote(factors, score) };
+  return { key, score, pos: ziwei.pos, neg: ziwei.neg, label: el.label, tone: el.tone, rating: ratingOf(score), factors, energyWhy: el.why, summary, plain, ziwei, weight: 1, breakdown, balance: balanceSentence(ziwei.pos, ziwei.neg), reads: catReads(key), toil: toilNote(factors, score), volatility: catVolatility(ziwei.pos, ziwei.neg, score) };
 }
 
 /**
@@ -229,6 +231,7 @@ function applySpill(cats: CatResult[], kind: ScopeKind, life?: LifeContext) {
   const el = energyLabel(t.pos, t.neg, t.score, t.factors);
   t.label = el.label; t.tone = el.tone; t.energyWhy = el.why;
   t.toil = toilNote(t.factors, t.score);
+  t.volatility = catVolatility(t.pos, t.neg, t.score);
   if (t.breakdown) t.breakdown = withSpill(t.breakdown, sp.delta, kind, sp.up && { cat: sp.up.cat, z: sp.up.z }, sp.down && { cat: sp.down.cat, z: sp.down.z });
 }
 
@@ -329,7 +332,7 @@ function avgCat(key: CatKey, list: CatResult[], yrs?: number[], life?: LifeConte
   // 逐年那一組附上各年主要因子（只作說明，點數已含在各年分數裡）
   const yg = breakdown.groups.find((g) => g.key === '逐年'); if (yg) yg.highlights = factors.slice(0, 12);
   const bp = sN ? sp : pos, bn = sN ? sn : neg;
-  return { key, score, pos: sN ? +sp.toFixed(2) : pos, neg: sN ? +sn.toFixed(2) : neg, label: el.label, tone: el.tone, rating: ratingOf(score), factors: allFactors, energyWhy: el.why, summary, plain, ziwei, weight: 1, blendNote, breakdown, balance: balanceSentence(bp, bn), reads: catReads(key) };
+  return { key, score, pos: sN ? +sp.toFixed(2) : pos, neg: sN ? +sn.toFixed(2) : neg, label: el.label, tone: el.tone, rating: ratingOf(score), factors: allFactors, energyWhy: el.why, summary, plain, ziwei, weight: 1, blendNote, breakdown, balance: balanceSentence(bp, bn), reads: catReads(key), volatility: catVolatility(bp, bn, score) };
 }
 
 export function fortuneSpan(c: ZChart, bz: BaZi, startYear: number, endYear: number, cats: CatKey[] = MAIN_CATS, _weight?: number, attachSegments = true, life?: LifeContext): FortuneResult {

@@ -78,11 +78,13 @@ function CatCard({ r, title }: { r: CatResult; title?: string }) {
       <span class="cc-t">{title ?? r.key}</span>
       <span class={`elabel t-${r.tone}`}>{r.label}</span>
       {r.toil && <span class="toil-badge">{r.toil.tag}</span>}
+      {!r.toil && r.volatility && <span class="toil-badge">{r.volatility.tag}</span>}
       <ScoreBits r={r} />
       <span class="chev">{open ? <IconChevronUp size={16} /> : <>命理依據<IconChevronDown size={16} /></>}</span>
     </div>
     {r.reads && <p class="cc-reads">{r.reads}</p>}
     {r.toil && <p class="cc-toil">{r.toil.text}</p>}
+    {!r.toil && r.volatility && <p class="cc-toil">{r.volatility.text}</p>}
     <PlainBlock plain={r.plain} />
     {r.key === '健康' && <p class="note health-note">{HEALTH_DISCLAIMER}</p>}
     {r.key === '家庭' && <p class="note health-note">{FAMILY_NOTE}</p>}

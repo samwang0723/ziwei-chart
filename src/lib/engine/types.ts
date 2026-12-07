@@ -44,6 +44,8 @@ export interface Frame {
   mingIdx: number; scopeName: string;
   /** 上一層運限的命宮（流年看大限命宮…；十年看本命命宮） */
   upperMing: number; upperMingName: string;
+  /** 三盤疊宮用：大限命宮與流年命宮（供流年／流月讀取大限各宮與流年各宮） */
+  decadalMing?: number; yearlyMing?: number;
   /** 運限框架下某宮名的位置 */
   idxOf: (pn: string) => number;
 }
@@ -52,7 +54,8 @@ export interface Frame {
 export interface Placement {
   id: string; layer: Layer; star: string; hua: HuaKind; at: number; chong: number;
   /** 同星同化出現在幾個層級（含生年） */ stackN: number;
-  /** 實際使用的權重（流命＝上一層命宮時，上一層落在命宮的四化提升為本期權重） */ weight: number;
+  /** 化祿專用：同宮或對宮共有幾層化祿（含不同星雙祿同宮／交馳） */ palaceLuStack?: number;
+  /** 實際使用的權重（流命＝上一層命宮時，上一層落在命宮或忌沖命宮的四化提升為本期權重） */ weight: number;
   promoted: boolean;
 }
 

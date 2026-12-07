@@ -1,6 +1,6 @@
 /**
  * ③ 四化力度：每個落點算一次「標準點數」，之後所有類別、所有宮位都讀同一個值。
- *   祿權科：點數（祿 15、權 12、科 8）× 權重 × 疊化倍數（雙疊 1.8/1.5/1.4、三疊 2.2/1.8/1.6）
+ *   祿權科：點數（祿 15、權 12、科 8）× 權重 × 疊化倍數（同星雙疊 1.8/1.5/1.4、三疊 2.2/1.8/1.6；不同星雙祿同宮／交馳 1.35／1.55）
  *   化忌：  toPoints × standardIn × 強度（星性 × 廟陷 × 特例）×（1 − 減傷）×（1 + 煞）× 疊忌 × 層級權重
  * 減傷只有一個：同宮接應、祿忌同見、權忌交戰三者取最大，不再相乘。判斷都看化忌「自己所在的宮」，
  * 所以同一顆忌不論從哪一類讀，強度都一樣。
@@ -13,7 +13,7 @@ import { JI_CITES, JI_GOOD_STARS } from '../../kb/sihuaJi';
 import { CFG } from './config';
 import { ENGINE } from '../engineParams';
 import { jiSeverityOf } from './palaceBase';
-import type { Frame, HuaEffect, JiDetail, Placement } from './types';
+import type { Frame, HuaEffect, JiDetail, Placement, ScopeKind } from './types';
 
 const J = CFG.ji;
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
@@ -25,13 +25,13 @@ export function stackMultOf(hua: string, n: number): number {
   if (hua === '忌') return 1;
   return n >= 3 ? (CFG.hua.stack3[hua] ?? 1) : n >= 2 ? (CFG.hua.stack2[hua] ?? 1) : 1;
 }
-/** 化忌層級權重：生年背景、大限中等、流年最強；流月、流年依是否為本期 */
-export function jiLayerWeight(name: string, weight: number): number {
+/** 化忌層級權重：依檢視層級 kind（大限／流年／流月／流日）遞減，確保大限為用、層層連動 */
+export function jiLayerWeight(name: string, weight: number, kind?: ScopeKind): number {
   const L = J.layer;
   switch (name) {
     case '生年': return L.生年;
-    case '大限': return L.大限;
-    case '流年': return weight >= 1 ? L.流年主 : L.流年上層;
+    case '大限': return kind === 'decade' ? L.大限主 : kind === 'month' ? L.大限月 : kind === 'day' ? L.大限日 : L.大限;
+    case '流年': return kind === 'day' ? L.流年日 : weight >= 1 ? L.流年主 : L.流年上層;
     case '流月': return weight >= 1 ? L.流月主 : L.流月上層;
     case '流日': return L.流日;
     default: return weight;
@@ -46,15 +46,16 @@ export function starNuance(c: ZChart, star: string, atP: ZPalace, bright: string
   const all = [...atP.major, ...atP.minor, ...atP.adj];
   const names = new Set(all.map((s) => s.name));
   const shaIn = SHA.filter((n) => names.has(n));
+  const SM = J.sunMoonNuance;
   if (star === '太陰') {
-    if ('酉戌亥子'.includes(br)) { mult *= 0.8; notes.push(`太陰在${br}宮得垣，古書以忌為福論，力度打八折`); cites.push(JI_CITES.日月); }
-    else if ('卯辰巳午未'.includes(br)) { mult *= 1.15; notes.push(`太陰在${br}宮陷地（日月陷地化忌，古書說主大凶），力度加重`); cites.push(JI_CITES.日月陷); }
+    if ('酉戌亥子'.includes(br)) { mult *= SM.good; notes.push(`太陰在${br}宮得垣，古書以忌為福論，力度緩和（×${SM.good}，避免與廟旺重複折減）`); cites.push(JI_CITES.日月); }
+    else if ('卯辰巳午未'.includes(br)) { mult *= SM.bad; notes.push(`太陰在${br}宮陷地（日月陷地化忌，古書說主大凶），力度加重（×${SM.bad}）`); cites.push(JI_CITES.日月陷); }
     const night = [9, 10, 11, 12, 0, 1, 2].includes(c.timeIndex);
-    mult *= night ? 0.92 : 1.05;
+    mult *= night ? SM.night : SM.day;
     notes.push(night ? '夜生人太陰當令，略緩和（現代補充，非古籍原文）' : '日生人太陰不當令，略加重（現代補充，非古籍原文）');
   } else if (star === '太陽') {
-    if ('寅卯辰巳午'.includes(br)) { mult *= 0.8; notes.push(`太陽在${br}宮得地，古書以忌為福論，力度打八折`); cites.push(JI_CITES.日月); }
-    else if (bright === '陷') { mult *= 1.15; notes.push('太陽落陷（日月陷地化忌主大凶），力度加重'); cites.push(JI_CITES.日月陷); }
+    if ('寅卯辰巳午'.includes(br)) { mult *= SM.good; notes.push(`太陽在${br}宮得地，古書以忌為福論，力度緩和（×${SM.good}，避免與廟旺重複折減）`); cites.push(JI_CITES.日月); }
+    else if (bright === '陷') { mult *= SM.bad; notes.push(`太陽落陷（日月陷地化忌主大凶），力度加重（×${SM.bad}）`); cites.push(JI_CITES.日月陷); }
     cites.push(JI_CITES.太陽);
   } else if (star === '巨門') {
     const sun = all.find((s) => s.name === '太陽');
@@ -106,7 +107,6 @@ function luJiSeen(c: ZChart, f: Frame, at: number, layerName: string, shaWithLu:
   const reasons = [stacked && '三方四正見疊祿', dayunLu && '三方四正見大限化祿', yearLu && '三方四正見流年化祿', cun && '三方四正見祿存'].filter(Boolean) as string[];
   const has = layerName === '大限' ? stacked || dayunLu : stacked || dayunLu || yearLu || cun;
   if (!has) return null;
-  // 祿權與忌同宮又見煞：這份祿不能解厄（橫發橫破）；若還有別處乾淨的祿／祿存，仍可減傷
   const otherClean = stacked || cun || (dayunLu && loc[luOf('大限')!] !== at) || (yearLu && loc[luOf('流年')!] !== at);
   if (shaWithLu && !otherClean) return null;
   return reasons;
@@ -165,7 +165,7 @@ function jiDetail(f: Frame, p: Placement, all: Placement[]): JiDetail {
     stack = stackN >= 3 ? J.stack.三忌 : stackN >= 2 ? J.stack.雙忌 : 1;
     if (stack > 1) notes.push(`${stackN} 個忌同宮或對沖（${stackN >= 3 ? '忌疊忌' : '雙忌'}），運限份量加重；單獨的生年忌不加這個倍數`);
   }
-  const lw = p.promoted ? jiLayerWeight(f.layers[0].name, 1) : jiLayerWeight(p.layer.name, p.layer.weight);
+  const lw = p.promoted ? jiLayerWeight(f.layers[0].name, 1, f.kind) : jiLayerWeight(p.layer.name, p.layer.weight, f.kind);
   return { mult, sev, bright, brightMult, nuanceMult: nu.mult, relief, amp, stack, stackN, lw, notes, cites, shaN, quan };
 }
 
@@ -179,7 +179,10 @@ export function huaEffects(f: Frame, placements: Placement[]): Map<string, HuaEf
       const pts = J.toPoints * J.standardIn * ji.mult * (1 - ji.relief.frac) * ji.amp * ji.stack * ji.lw * ENGINE.zwJi;
       out.set(p.id, { p, pts, stackMult: 1, ji });
     } else {
-      const sm = stackMultOf(p.hua, p.stackN);
+      let sm = stackMultOf(p.hua, p.stackN);
+      if (p.hua === '祿' && sm === 1 && (p.palaceLuStack ?? 1) >= 2) {
+        sm = (p.palaceLuStack ?? 1) >= 3 ? CFG.hua.palaceLu3 : CFG.hua.palaceLu2;
+      }
       out.set(p.id, { p, pts: huaBasePts(p.hua) * p.weight * sm, stackMult: sm });
     }
   }

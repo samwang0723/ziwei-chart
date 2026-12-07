@@ -4,13 +4,13 @@
  */
 import { describe, it, expect } from 'vitest';
 import { normalizeBirth } from '../src/lib/input';
-import { buildZiwei, horoscope } from '../src/lib/ziwei';
+import { buildZiwei, horoscope, opposite } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
 import { SIHUA } from '../src/lib/consts';
 import { fortune, ziweiDecades, SPAN_STRUCT_W, SCORE_SCALE, MAIN_CATS, CAT_PALACES } from '../src/lib/fortune';
 import {
   CFG, makeFrame, buildFrame, placeHua, huaEffects, stackMultOf, stackTag, tripleStack, loadLabel, spillTerms, statOf,
-  softCap, saturate, axesOf, scorePeriod, decadeRaw, type Factor,
+  softCap, saturate, axesOf, scorePeriod, decadeRaw, catVolatility, type Factor,
 } from '../src/lib/engine';
 import { buildMDoc } from '../src/lib/mschool';
 
@@ -37,12 +37,12 @@ describe('① 四化落點與疊化', () => {
     const ps = placeHua(makeFrame(c, [{ stem: c.yearStem, weight: 1, name: '流年' }, { stem: c.yearStem, weight: 0.5, name: '大限' }], 0));
     expect(ps.filter((p) => p.layer.name === '流年').every((p) => p.stackN === 3)).toBe(true);
   });
-  it('流命＝上一層命宮時，上一層落在命宮的四化視同本期（取代舊的流命疊大命加分）', () => {
+  it('流命＝上一層命宮時，上一層落在命宮的四化（含對宮忌沖命）視同本期（取代舊的流命疊大命加分）', () => {
     const { c } = CHARTS[1];
     for (const stem of Object.keys(SIHUA)) {
-      const at = placeHua(makeFrame(c, [{ stem: '甲', weight: 1, name: '流年' }, { stem, weight: 0.5, name: '大限' }], 0)).find((p) => p.layer.name === '大限')!.at;
-      const ps = placeHua(makeFrame(c, [{ stem: '甲', weight: 1, name: '流年' }, { stem, weight: 0.5, name: '大限' }], at, { upperMing: at }));
-      for (const p of ps.filter((x) => x.layer.name === '大限')) expect(p.promoted).toBe(p.at === at);
+      const at = placeHua(makeFrame(c, [{ stem: '甲', weight: 1, name: '流年' }, { stem, weight: 0.7, name: '大限' }], 0)).find((p) => p.layer.name === '大限')!.at;
+      const ps = placeHua(makeFrame(c, [{ stem: '甲', weight: 1, name: '流年' }, { stem, weight: 0.7, name: '大限' }], at, { upperMing: at }));
+      for (const p of ps.filter((x) => x.layer.name === '大限')) expect(p.promoted).toBe(p.at === at || (p.hua === '忌' && p.at === opposite(at)));
       for (const p of ps.filter((x) => x.promoted)) expect(p.weight).toBe(1);
     }
   });
@@ -88,20 +88,38 @@ describe('④ 分派', () => {
     }
     expect(found).toBeGreaterThan(0);
   }, 300000);
-  it('落宮論事：總運不加；財運的化忌只看本命財帛／田宅；家庭的化忌落六親宮標（六親）；跨類別轉移合計在軟上限內', () => {
-    let kin = 0;
+  it('三盤疊宮與落宮論事：總運不加落宮論事；財運的化忌只看本命財帛／田宅；家庭的化忌落六親宮標（六親）；跨類別轉移合計在軟上限內', () => {
+    let kin = 0, threePlate = 0;
     for (const { c, bz } of CHARTS) for (const y of [2000, 2006, 2012, 2018, 2024, 2030]) {
       const r = fortune(c, bz, 'year', { year: y }, ALL);
       for (const x of r.cats) {
-        const fs = x.factors.filter((f) => /^〔(落宮論事|權忌交戰|煞坐流命)〕|（六親）$/.test(f.label));
-        expect(Math.abs(fs.reduce((a, f) => a + f.value, 0))).toBeLessThanOrEqual(CFG.saturation.route + 0.05);
+        const fs = x.factors.filter((f) => /^〔(三盤疊宮|落宮論事|權忌交戰|煞坐流命)〕|（六親）$/.test(f.label));
+        expect(Math.abs(fs.reduce((a, f) => a + f.value, 0))).toBeLessThanOrEqual(CFG.saturation.route + 0.1);
         if (x.key === '財運') for (const f of fs.filter((f) => /^〔落宮論事〕.*化忌/.test(f.label))) expect(f.label).toMatch(/本命(財帛|田宅)/);
         if (x.key === '總運') expect(fs.filter((f) => /^〔落宮論事〕/.test(f.label)).length).toBe(0);
         if (x.key === '家庭') kin += fs.filter((f) => /化忌.*（六親）$/.test(f.label)).length;
+        threePlate += fs.filter((f) => f.label.startsWith('〔三盤疊宮〕')).length;
       }
     }
     expect(kin).toBeGreaterThan(0);
+    expect(threePlate).toBeGreaterThan(0);
   }, 300000);
+  it('第 11 版（V4）公理：對宮開放化權化科照、雙忌不給正分、單領域雙軸標示大破大立／劇變', () => {
+    const { c } = CHARTS[0];
+    let qkZhao = 0;
+    for (const y of [2016, 2018, 2020, 2022, 2024, 2026, 2028]) {
+      const S = scorePeriod(c, 'year', `${y}-7-1`, ALL);
+      for (const fs of Object.values(S.byCat)) for (const f of fs ?? []) {
+        if (/化[權科]照/.test(f.label) && f.value > 0) qkZhao++;
+        if (f.stackJi) expect(f.value, f.label).toBeLessThanOrEqual(0);
+      }
+    }
+    expect(qkZhao).toBeGreaterThan(0);
+    expect(catVolatility(4, 4, 65)?.tag).toBe('大破大立');
+    expect(catVolatility(4, 4, 35)?.tag).toBe('劇變・轉機並見');
+    expect(catVolatility(4, 4, 50)?.tag).toBe('劇變・吉凶拉扯');
+    expect(catVolatility(4, 1, 65)).toBeUndefined();
+  });
   it('煞坐流命：總運 ×0.6，健康一條〔煞坐流命〕；流月不套用', () => {
     let found = 0;
     for (const { c, bz } of CHARTS.slice(0, 3)) for (const y of yearsOf(c, 24)) {

@@ -16,10 +16,10 @@ export interface EngineConfig {
   factorCap: number;
   /** 各類別看的運限宮位與權重 */
   cats: Record<CatKey, [string, number][]>;
-  layers: { upperW: number; birthW: number };
-  hua: { points: Rec; relation: { 入: number; 照: number; 會: number }; stack2: Rec; stack3: Rec };
+  layers: { upperW: number; birthW: number; byScope: Record<string, Rec> };
+  hua: { points: Rec; relation: { 入: number; 照: number; 空宮照: number; 會: number }; stack2: Rec; stack3: Rec; palaceLu2: number; palaceLu3: number };
   base: {
-    major: Rec; majorPts: number; emptyBorrow: number; lucky: number; luCun: number; sha: number;
+    major: Rec; majorPts: number; majorNeutral: number; doubleMiaoBonus: number; emptyBorrow: number; scopeW: Record<string, number>; lucky: number; luCun: number; sha: number;
     shaRelief: { miaoWang: number; strong: number; both: number; huoTan: number }; huoTan: number;
     jia: Rec; ring: { 對宮: number; 三合: number }; birthHua: Rec; birthJi: { min: number; max: number; base: number };
     shuangLu: number; patterns: Rec;
@@ -28,7 +28,8 @@ export interface EngineConfig {
   ji: {
     toPoints: number; standardIn: number; multMin: number; multMax: number; effBand: [number, number]; hui: number;
     brightness: Rec; stars: Record<string, { severity: number; meaning: string }>; defaultStar: { severity: number; meaning: string };
-    layer: { 生年: number; 大限: number; 流年主: number; 流年上層: number; 流月主: number; 流月上層: number; 流日: number };
+    layer: { 生年: number; 大限主: number; 大限: number; 大限月: number; 大限日: number; 流年主: number; 流年上層: number; 流年日: number; 流月主: number; 流月上層: number; 流日: number };
+    sunMoonNuance: { good: number; bad: number; night: number; day: number };
     relief: { 祿同宮: number; 權同宮: number; 科同宮: number; 吉星每顆: number; 吉星上限: number; 同宮上限: number; 祿忌同見: number; 權忌交戰: number };
     sha: { each: number; cap: number }; stack: { 雙忌: number; 三忌: number };
     palace: Record<string, { in: number; eff: number; chong: number }>;
@@ -38,7 +39,7 @@ export interface EngineConfig {
     exchange: { luLu: number; jiJi: number }; laiyin: { base: number; movLu: number; movJi: number }; luSuiJi: { into: number; out: number };
     flowPalaceToMing: { luIn: number; jiIn: number; jiChong: number }; dieGong: Rec;
   };
-  route: { w: number; chong: number; palaces: Record<string, [string, number][]>; kin: { palaces: string[]; shaEach: number; shaCap: number; flowYangTuo: number } };
+  route: { w: number; threePlate: { yearDecade: number; monthYear: number; monthDecade: number; flowShaW: number }; palaces: Record<string, [string, number][]>; kin: { palaces: string[]; shaEach: number; shaCap: number; flowYangTuo: number } };
   theme: { bodyW: number };
   quanJi: { minQuanStack: number; toWork: number; toPeople: number };
   shaMing: { total: number; toHealth: number };
@@ -48,7 +49,7 @@ export interface EngineConfig {
   axes: { quantile: number; bandQuantiles: number[] };
   scale: { floor: number; ceil: number; targetP10: number; targetP90: number; kappaGrid: [number, number, number] };
   /** ⑧ 說明層：起伏大小（被引動的吉凶量，單位見 unit）與顏色門檻；只影響標籤，不影響分數 */
-  energy: { midMass: number; bigMass: number; redMinScore: number; tealMaxScore: number; quietMass: number; toilMinScore: number; areaTop: number };
+  energy: { midMass: number; bigMass: number; redMinScore: number; tealMaxScore: number; quietMass: number; toilMinScore: number; areaTop: number; volMinPos: number; volMinNeg: number };
 }
 
 export const CFG = RAW as unknown as EngineConfig;

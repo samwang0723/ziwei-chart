@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "notes": "紫微運勢評分的全部係數（單一設定檔）。每個數字都對應 docs/algorithm/ 的一條規則；文件表格由 scripts/gen-algorithm-docs.mts 從這裡產生，tests/docs-sync.test.ts 會檢查兩邊一致。係數是一般規則，不擬合任何人的事件。",
+  "version": 2,
+  "notes": "紫微運勢評分的全部係數（單一設定檔，第 11 版／V4 整合版）。每個數字都對應 docs/algorithm/ 的一條規則；文件表格由 scripts/gen-algorithm-docs.mts 從這裡產生，tests/docs-sync.test.ts 會檢查兩邊一致。係數是一般規則，不擬合任何人的事件。",
   "unit": 5,
   "factorCap": 40,
   "cats": {
@@ -10,12 +10,8 @@
         1
       ],
       [
-        "遷移",
-        0.5
-      ],
-      [
         "福德",
-        0.5
+        0.25
       ]
     ],
     "工作": [
@@ -106,8 +102,29 @@
     ]
   },
   "layers": {
-    "upperW": 0.5,
-    "birthW": 0.5
+    "upperW": 0.7,
+    "birthW": 0.4,
+    "byScope": {
+      "decade": {
+        "大限": 1,
+        "生年": 0.4
+      },
+      "year": {
+        "流年": 1,
+        "大限": 0.7
+      },
+      "month": {
+        "流月": 1,
+        "流年": 0.6,
+        "大限": 0.3
+      },
+      "day": {
+        "流日": 1,
+        "流月": 0.55,
+        "流年": 0.35,
+        "大限": 0.15
+      }
+    }
   },
   "hua": {
     "points": {
@@ -117,8 +134,9 @@
     },
     "relation": {
       "入": 1,
-      "照": 0.3333,
-      "會": 0.4
+      "照": 0.5,
+      "空宮照": 0.75,
+      "會": 0.35
     },
     "stack2": {
       "祿": 1.8,
@@ -129,7 +147,9 @@
       "祿": 2.2,
       "權": 1.8,
       "科": 1.6
-    }
+    },
+    "palaceLu2": 1.35,
+    "palaceLu3": 1.55
   },
   "base": {
     "major": {
@@ -142,7 +162,15 @@
       "陷": 0.1
     },
     "majorPts": 10,
-    "emptyBorrow": 0.75,
+    "majorNeutral": 6.5,
+    "doubleMiaoBonus": 1.5,
+    "emptyBorrow": 0.8,
+    "scopeW": {
+      "decade": 0.9,
+      "year": 0.7,
+      "month": 0.4,
+      "day": 0.25
+    },
     "lucky": 5,
     "luCun": 8,
     "sha": -8,
@@ -292,12 +320,22 @@
     },
     "layer": {
       "生年": 0.25,
-      "大限": 0.55,
+      "大限主": 0.8,
+      "大限": 0.7,
+      "大限月": 0.3,
+      "大限日": 0.15,
       "流年主": 1,
       "流年上層": 0.6,
+      "流年日": 0.35,
       "流月主": 0.85,
       "流月上層": 0.5,
       "流日": 0.75
+    },
+    "sunMoonNuance": {
+      "good": 0.9,
+      "bad": 1.08,
+      "night": 0.94,
+      "day": 1.04
     },
     "relief": {
       "祿同宮": 0.35,
@@ -431,7 +469,12 @@
   },
   "route": {
     "w": 0.35,
-    "chong": 0.5,
+    "threePlate": {
+      "yearDecade": 0.45,
+      "monthYear": 0.35,
+      "monthDecade": 0.25,
+      "flowShaW": 0.5
+    },
     "palaces": {
       "工作": [
         [
@@ -539,7 +582,7 @@
   "saturation": {
     "feixing": 10,
     "dieGong": 10,
-    "route": 12,
+    "route": 16,
     "theme": 6
   },
   "spill": {
@@ -587,6 +630,8 @@
     "tealMaxScore": 45,
     "quietMass": 0.5,
     "toilMinScore": 55,
-    "areaTop": 2
+    "areaTop": 2,
+    "volMinPos": 3.5,
+    "volMinNeg": 3.5
   }
 }

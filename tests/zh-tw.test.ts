@@ -98,7 +98,7 @@ describe('節日與庫字轉台灣繁體', () => {
     walkDir(root);
     const hits: string[] = [];
     for (const file of files) {
-      const rel = relative(root, file);
+      const rel = relative(root, file).replace(/\\/g, '/');
       if (rel === 'lib/zhTw.ts') continue; // 對照表本身含簡體鍵
       let text = readFileSync(file, 'utf8');
       text = text.replace(/惊蛰|芒种|谷雨|处暑|小满/g, '');

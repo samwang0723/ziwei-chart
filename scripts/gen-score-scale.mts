@@ -11,6 +11,8 @@
  * 合併：MERGE=1 SHARDS=8 npx tsx scripts/gen-score-scale.mts
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { normalizeBirth } from '../src/lib/input';
 import { buildZiwei } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
@@ -21,7 +23,7 @@ import { syntheticBirths, ALL_CATS } from './audit-scoring-lib';
 export const SEED = 20261207, N = Number(process.env.N || 480);
 const SHARDS = Number(process.env.SHARDS || 1), SHARD = Number(process.env.SHARD || 0);
 const rng = (seed: number) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const file = (i: number) => `/tmp/scale-shard-${i}.json`;
+const file = (i: number) => join(tmpdir(), `scale-shard-${i}.json`);
 type Rec = { lv: string; v: Record<string, number> };
 const LEVELS = ['day', 'month', 'year', 'decade'];
 
@@ -72,7 +74,7 @@ if (process.env.MERGE) {
     const both = rs.filter((r) => r.v._G >= load[lv].g && r.v._X >= load[lv].x).length;
     console.log('load', lv, { g: load[lv].g, x: load[lv].x }, 'both-high share', (both / rs.length).toFixed(3));
   }
-  writeFileSync('src/kb/scoreScale.json', JSON.stringify({ version: 10, engine: CFG.version, seed: SEED, charts: N, generator: 'scripts/gen-score-scale.mts', samples: counts, kappa: best.k, stats, load }));
+  writeFileSync('src/kb/scoreScale.json', JSON.stringify({ version: 11, engine: CFG.version, seed: SEED, charts: N, generator: 'scripts/gen-score-scale.mts', samples: counts, kappa: best.k, stats, load }));
 } else {
   const births = syntheticBirths(N, SEED);
   const out: Rec[] = [];
