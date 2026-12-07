@@ -147,7 +147,8 @@ function trendFor(bz: BaZi, ch: DerivedChart, year: number, gz: string, ev: Year
     else if (!x1 && x2) s.push(`地支${gz[1]}為喜用，根基尚穩`);
   }
   if (ch.tiaohouGan.includes(gz[0])) s.push(`調候用神${gz[0]}${STEM_ELEMENT[gz[0]]}透出`);
-  s.push(LABEL_END[label]);
+  const end = LABEL_END[label];
+  if (end && !s.some((t) => t.includes(end) || (label === '平中帶動' && t.includes('靠專業輸出站穩')))) s.push(end);
   return join(s, '；').replace(/；([^；]*)$/, '，$1');
 }
 

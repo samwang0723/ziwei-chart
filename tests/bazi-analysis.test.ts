@@ -67,6 +67,9 @@ describe('evaluate_year 移植', () => {
     expect(y.trend).toContain('輕忌成局');
     expect(strengthLabel(45.9, 15)).toBe('平中帶動');
     expect(strengthLabel(45.9, 0)).toBe('平');
+    const y25 = rep.years.rows.find((r) => r.year === 2025)!;
+    expect(y25.label).toBe('平中帶動');
+    expect((y25.trend.match(/想法與變動增加/g) || []).length).toBe(1);
   });
   it('round1 對齊 Python round', () => {
     expect(round1(0.25)).toBe(0.2);
