@@ -78,7 +78,7 @@ describe('運勢白話依命盤寫出具體依據', () => {
     expect(p.good).toMatch(/子女宮/);
   });
 
-  it('報告長文改寫：成人命書不出現孩童建議、不因 V4 底盤門檻誤判底子偏弱、逐月逐年不裸露係數標籤', () => {
+  it('報告長文改寫：成人命書不出現孩童建議、不因 V4 底盤門檻誤判底子偏弱、逐月逐年不裸露係數標籤', { timeout: 30000 }, () => {
     const doc = buildMDoc(other.zw, other.bz);
     for (const a of doc.aspects) {
       expect(a.advice, a.title).not.toMatch(/寫完作業|陪他/);

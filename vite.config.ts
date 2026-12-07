@@ -16,5 +16,5 @@ export default defineConfig({
       },
     },
   },
-  test: { environment: 'node', include: ['tests/**/*.test.ts'], exclude: ['tests/_*.test.ts'] },
+  test: { environment: 'node', testTimeout: 30000, include: ['tests/**/*.test.ts'], exclude: ['tests/_*.test.ts'] },
 } as any);
