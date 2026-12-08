@@ -56,6 +56,9 @@
 | 流曜 | 值 |
 |---|---|
 | 羊陀 | -1.5 |
+| 羊陀制化強 | 0.4 |
+| 羊陀制化弱 | 0.65 |
+| 羊陀火金剋 | 1.15 |
 | 祿 | 1.5 |
 | 魁鉞 | 1 |
 | 昌曲 | 0.6 |
@@ -109,6 +112,8 @@
 | quanJi.toPeople | 0.5 |
 | shaMing.total | 0.6 |
 | shaMing.toHealth | 0.4 |
+| shaMing.relievedTotal | 0.8 |
+| shaMing.relievedToHealth | 0.2 |
 <!-- /gen:cfg-misc-route -->
 
 ## C. 總運專屬

@@ -20,11 +20,15 @@ export interface EngineConfig {
   hua: { points: Rec; relation: { 入: number; 照: number; 空宮照: number; 會: number }; stack2: Rec; stack3: Rec; palaceLu2: number; palaceLu3: number };
   base: {
     major: Rec; majorPts: number; majorNeutral: number; doubleMiaoBonus: number; emptyBorrow: number; scopeW: Record<string, number>; lucky: number; luCun: number; sha: number;
-    shaRelief: { miaoWang: number; strong: number; both: number; huoTan: number }; huoTan: number;
+    shaRelief: {
+      miaoWang: number; strong: number; both: number; huoTan: number;
+      majorMiao: number; lucky: number; shaPoLang: number; kongJieCreative: number;
+      majorXianAmp: number; huoJinClashAmp: number; lingShaPoAmp: number;
+    }; huoTan: number;
     jia: Rec; ring: { 對宮: number; 三合: number }; birthHua: Rec; birthJi: { min: number; max: number; base: number };
     shuangLu: number; patterns: Rec;
   };
-  flowStars: { 羊陀: number; 祿: number; 魁鉞: number; 昌曲: number; 馬: { own: number; other: number }; 鸞喜: { own: number; other: number } };
+  flowStars: { 羊陀: number; 羊陀制化強: number; 羊陀制化弱: number; 羊陀火金剋: number; 祿: number; 魁鉞: number; 昌曲: number; 馬: { own: number; other: number }; 鸞喜: { own: number; other: number } };
   ji: {
     toPoints: number; standardIn: number; multMin: number; multMax: number; effBand: [number, number]; hui: number;
     brightness: Rec; stars: Record<string, { severity: number; meaning: string }>; defaultStar: { severity: number; meaning: string };
@@ -42,7 +46,7 @@ export interface EngineConfig {
   route: { w: number; threePlate: { yearDecade: number; monthYear: number; monthDecade: number; flowShaW: number }; palaces: Record<string, [string, number][]>; kin: { palaces: string[]; shaEach: number; shaCap: number; flowYangTuo: number } };
   theme: { bodyW: number };
   quanJi: { minQuanStack: number; toWork: number; toPeople: number };
-  shaMing: { total: number; toHealth: number };
+  shaMing: { total: number; toHealth: number; relievedTotal: number; relievedToHealth: number };
   saturation: { feixing: number; dieGong: number; route: number; theme: number };
   spill: { k: number; weights: Rec };
   decade: { structW: number };

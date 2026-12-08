@@ -9,7 +9,7 @@
  */
 import type { ZChart } from '../ziwei';
 import { opposite, sanfang, palaceIndexFrom, palaceNameFrom } from '../ziwei';
-import { SHA, PALACE_ORDER } from '../consts';
+import { LUCKY, SHA, PALACE_ORDER } from '../consts';
 import { HUA_CITE } from '../../kb/sihua';
 import { JI_PALACE, JI_CITES } from '../../kb/sihuaJi';
 import { LQ_CITES } from '../../kb/liuqin';
@@ -97,20 +97,60 @@ function luRelation(f: Frame, e: HuaEffect, idx: number, palName: string, allowH
   return null;
 }
 
+/** 檢查宮位的煞星制化與忌煞交沖條件（參考六煞星條件判斷：主星亮度、六吉／祿權調和、忌煞交沖、火金相剋） */
+function shaContextOf(f: Frame, effects: Map<string, HuaEffect>, idx: number) {
+  const p = f.c.palaces[idx];
+  const majors = p.major.length ? p.major : f.c.palaces[opposite(idx)].major;
+  const majorNames = majors.map((s) => s.name);
+  const minorNames = p.minor.map((s) => s.name);
+  const hasMiaoMajor = majors.some((s) => s.brightness === '廟' || s.brightness === '旺');
+  const hasLucky = p.minor.some((s) => LUCKY.includes(s.name));
+  const hasStrong = majorNames.includes('紫微') || majorNames.includes('天府') || minorNames.includes('祿存');
+  const hasHuoLing = minorNames.includes('火星') || minorNames.includes('鈴星');
+  let hasJi = false;
+  let hasLuQuan = false;
+  for (const e of effects.values()) {
+    if (e.p.layer.name === '生年') continue;
+    if (e.p.hua === '忌' && (e.p.at === idx || e.p.at === opposite(idx))) hasJi = true;
+    if ((e.p.hua === '祿' || e.p.hua === '權') && e.p.at === idx) hasLuQuan = true;
+  }
+  const huoJinClash = hasHuoLing && !hasLucky;
+  const strongRelief = !hasJi && (hasLuQuan || (hasMiaoMajor && (hasLucky || hasStrong)));
+  const mildRelief = !hasJi && !strongRelief && (hasMiaoMajor || hasLucky || hasStrong);
+  return { hasJi, hasLuQuan, hasMiaoMajor, hasLucky, hasStrong, huoJinClash, strongRelief, mildRelief };
+}
+
 /** 運限流曜（本期＋帶流曜的上一層，例如年運同時看流羊陀與大限運羊陀）入宮 */
-function flowStarFactors(L: Layer, idx: number, palName: string, cat: CatKey): Factor[] {
+function flowStarFactors(f: Frame, effects: Map<string, HuaEffect>, L: Layer, idx: number, palName: string, cat: CatKey): Factor[] {
   if (!L.stars || !L.prefix) return [];
   const FS = CFG.flowStars; const out: Factor[] = [];
+  const ctx = shaContextOf(f, effects, idx);
   for (const s of L.stars[idx] || []) {
     const n: string = s.name; const k = n.slice(1);
-    let v = 0; let why = '';
-    if (/羊|陀/.test(k)) { v = FS.羊陀; why = `${L.name}擎羊／陀羅入宮，主阻礙、衝突、拖延。`; }
+    let v = 0; let why = ''; let snip: Factor['snip']; let plain: string | undefined;
+    if (/羊|陀/.test(k)) {
+      let mult = 1; let note = '';
+      if (ctx.hasJi) {
+        mult = ctx.huoJinClash ? FS.羊陀火金剋 : 1;
+        note = ctx.huoJinClash ? '遇化忌又見火鈴（忌煞交沖＋火金相剋）' : '遇化忌形成忌煞交沖';
+      } else if (ctx.strongRelief) {
+        mult = FS.羊陀制化強;
+        note = ctx.hasLuQuan ? '無化忌且同宮得祿／權制化，轉為魄力與推進力' : '無化忌且同宮主星廟旺會吉制化';
+        plain = `${n}入${palName}（有制化）：節奏加快、衝勁與決斷力明顯，留意急躁與溝通口氣即可。`;
+        snip = { caution: '節奏偏急、容易因求快起小摩擦', tip: '把衝勁用在推進重點目標，開口前先放慢半拍' };
+      } else if (ctx.mildRelief) {
+        mult = FS.羊陀制化弱;
+        note = '無化忌且同宮有廟旺主星或吉星緩衝';
+      }
+      v = FS.羊陀 * mult;
+      why = `${L.name}擎羊／陀羅入宮${note ? `（${note}，×${mult}）` : '，主阻礙、衝突、拖延'}。`;
+    }
     else if (k === '祿') { v = FS.祿; why = `${L.name}祿存入宮，主得財、得利。`; }
     else if (/魁|鉞/.test(k)) { v = FS.魁鉞; why = `${L.name}魁鉞入宮，主貴人、機會。`; }
     else if (/昌|曲/.test(k)) { v = FS.昌曲; why = `${L.name}昌曲入宮，利文書、考試、表達。`; }
     else if (k === '馬') { v = cat === '出行' ? FS.馬.own : FS.馬.other; why = `${L.name}天馬入宮，主變動、出行。`; }
     else if (/鸞|喜/.test(k)) { v = cat === '愛情' ? FS.鸞喜.own : FS.鸞喜.other; why = `${L.name}紅鸞／天喜入宮，主喜慶、桃花。`; }
-    if (v) out.push({ label: `${n}入${palName}`, value: r2(v * L.weight * CFG.unit), why, cites: /羊|陀/.test(k) ? [{ book: '紫微斗數全書', chapter: '太微賦', text: '羊陀憑太歲以引行，病符官符皆作禍' }] : undefined, side: '紫微', src: `flow|${n}|${idx}`, layer: L.name });
+    if (v) out.push({ label: `${n}入${palName}`, value: r2(v * L.weight * CFG.unit), why, ...(plain ? { plain } : {}), ...(snip ? { snip } : {}), cites: /羊|陀/.test(k) ? [{ book: '紫微斗數全書', chapter: '太微賦', text: '羊陀憑太歲以引行，病符官符皆作禍' }] : undefined, side: '紫微', src: `flow|${n}|${idx}`, layer: L.name });
   }
   return out;
 }
@@ -155,7 +195,7 @@ export function framePalace(f: Frame, effects: Map<string, HuaEffect>, idx: numb
     const x = e.p.hua === '忌' ? jiRelation(f, e, idx, pn, palName) : luRelation(f, e, idx, palName);
     if (x) out.push(x);
   }
-  for (const fl of scoredLayers(f)) if (fl.stars) out.push(...flowStarFactors(fl, idx, palName, cat));
+  for (const fl of scoredLayers(f)) if (fl.stars) out.push(...flowStarFactors(f, effects, fl, idx, palName, cat));
   out.push(...palaceBase(f.c, idx, palName, cat, f.layers, f.kind));
   out.push(...movingFeixing(f, idx, palName, effects));
   return out;
@@ -346,11 +386,17 @@ export function routeDomains(f: Frame, effects: Map<string, HuaEffect>, cats: Ca
         if (e.p.at === idx || e.p.at === opposite(idx)) directHitSrc.add(e.p.id);
       }
       let pf = framePalace(f, effects, idx, pn, cat).map((x) => ({ ...x, value: x.value * pw }));
-      if (f.kind === 'year' && cat === '總運' && pn === '命宮') pf = pf.map((x) => {
-        if (!isShaFactor(x.label) || x.value >= 0) return x;
-        shaMoved += x.value * SM.toHealth; shaNames.push(x.label.replace('（底盤）', ''));
-        return { ...x, label: `${x.label}（煞坐流命 ×${SM.total}）`, value: x.value * SM.total, why: `${x.why}煞星坐流年命宮，主要應在健康與突發變動：總運只計 ×${SM.total}，其餘 ×${SM.toHealth} 改計健康。` };
-      });
+      if (f.kind === 'year' && cat === '總運' && pn === '命宮') {
+        const mCtx = shaContextOf(f, effects, idx);
+        const mingRelieved = !mCtx.hasJi && (mCtx.strongRelief || mCtx.mildRelief);
+        const totW = mingRelieved ? SM.relievedTotal : SM.total;
+        const hlW = mingRelieved ? SM.relievedToHealth : SM.toHealth;
+        pf = pf.map((x) => {
+          if (!isShaFactor(x.label) || x.value >= 0) return x;
+          shaMoved += x.value * hlW; shaNames.push(x.label.replace('（底盤）', ''));
+          return { ...x, label: `${x.label}（煞坐流命 ×${totW}）`, value: x.value * totW, why: `${x.why}煞星坐流年命宮${mingRelieved ? '（無化忌且同宮有制化，偏衝勁與節奏加快）' : '，主要應在健康與突發變動'}：總運計 ×${totW}，其餘 ×${hlW} 改計健康。` };
+        });
+      }
       list.push(...pf);
     }
     if (cat === '總運') {

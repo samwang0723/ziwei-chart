@@ -38,7 +38,15 @@ export function palaceBaseItems(c: ZChart, i: number, opt: { isRing?: boolean; s
       why: `主星${majors.map((s) => `${s.name}${s.brightness ? `（${s.brightness} ×${lvl(s.brightness)}）` : ''}`).join('、')}，平均強度 ${B.majorPts} × ${avgBr.toFixed(2)}${doubleMiao ? ` ＋ 雙星廟旺加成 ${B.doubleMiaoBonus}` : ''} − 中性基準 ${B.majorNeutral}${empty ? `，本宮無主星，借對宮主星 ×${B.emptyBorrow}` : ''}。`,
     });
   }
+  const majorNames = majors.map((s) => s.name);
   const strong = names.includes('紫微') || names.includes('天府') || names.includes('祿存') || (empty && majors.some((s) => ['紫微', '天府'].includes(s.name)));
+  const hasMiaoMajor = majors.some((s) => s.brightness === '廟' || s.brightness === '旺');
+  const allXianMajor = majors.length > 0 && majors.every((s) => s.brightness === '陷' || s.brightness === '不');
+  const hasLucky = p.minor.some((s) => LUCKY.includes(s.name));
+  const hasShaPoLang = majorNames.some((n) => n === '七殺' || n === '破軍' || n === '貪狼');
+  const hasYangTuo = p.minor.some((s) => s.name === '擎羊' || s.name === '陀羅');
+  const hasHuoLing = p.minor.some((s) => s.name === '火星' || s.name === '鈴星');
+  const huoJinClash = hasYangTuo && hasHuoLing && !hasLucky;
   const huoTan = names.includes('貪狼') && (names.includes('火星') || names.includes('鈴星'));
   const R = B.shaRelief;
   for (const s of p.minor) {
@@ -46,11 +54,26 @@ export function palaceBaseItems(c: ZChart, i: number, opt: { isRing?: boolean; s
     else if (s.name === '祿存') out.push({ label: '祿存', value: B.luCun, why: `祿存主財祿、保守穩定，+${B.luCun}。` });
     else if (SHA.includes(s.name)) {
       const hi = ['廟', '旺'].includes(s.brightness);
+      const isKongJie = s.name === '地空' || s.name === '地劫';
+      const isLingShaPo = s.name === '鈴星' && (majorNames.includes('七殺') || majorNames.includes('破軍'));
       let D = 1; const why: string[] = [];
-      if (hi) { D = R.miaoWang; why.push('煞星入廟旺'); }
-      if (strong) { D = hi ? R.both : R.strong; why.push('同宮有紫微、天府或祿存'); }
-      if (huoTan && (s.name === '火星' || s.name === '鈴星')) { D = R.huoTan; why.push('火貪、鈴貪格'); }
-      out.push({ label: s.name, value: +(B.sha * D).toFixed(2), why: `${s.name}為六煞，基本 ${B.sha}${D < 1 ? ` × 減免 ${D}（${why.join('、')}）` : ''}。` });
+      if (huoJinClash && !isKongJie) {
+        D = R.huoJinClashAmp; why.push('羊陀火鈴同宮且無六吉調和（火金相剋）');
+      } else if (isLingShaPo) {
+        D = R.lingShaPoAmp; why.push('鈴星遇七殺／破軍');
+      } else {
+        if (hi) { D = Math.min(D, R.miaoWang); why.push('煞星入廟旺'); }
+        if (strong) { D = Math.min(D, hi ? R.both : R.strong); why.push('同宮有紫微、天府或祿存'); }
+        if (hasMiaoMajor) { D = Math.min(D, R.majorMiao); why.push('同宮甲級主星廟旺制煞'); }
+        if (hasLucky) { D = Math.min(D, R.lucky); why.push('同宮六吉星調和'); }
+        if (hasMiaoMajor && (hasLucky || strong)) { D = Math.min(D, R.both); }
+        if (hasShaPoLang && hasMiaoMajor && hasLucky && !isKongJie) { D = Math.min(D, R.shaPoLang); why.push('殺破狼廟旺會吉化煞為用'); }
+        if (isKongJie && ['命宮', '官祿', '福德'].includes(p.name) && (hasMiaoMajor || hasLucky)) { D = Math.min(D, R.kongJieCreative); why.push('空劫落思想／事業宮且有制化，偏創意突破'); }
+        if (huoTan && (s.name === '火星' || s.name === '鈴星')) { D = Math.min(D, R.huoTan); why.push('火貪、鈴貪格'); }
+        if (D === 1 && allXianMajor && !hasLucky && !strong) { D = R.majorXianAmp; why.push('同宮主星落陷且無吉制煞'); }
+      }
+      const modeTxt = D < 1 ? ` × 制化減免 ${D}` : D > 1 ? ` × 加重 ${D}` : '';
+      out.push({ label: s.name, value: +(B.sha * D).toFixed(2), why: `${s.name}為六煞，基本 ${B.sha}${modeTxt}${why.length ? `（${why.join('、')}）` : ''}。` });
     }
   }
   if (huoTan) out.push({ label: names.includes('火星') ? '火貪格' : '鈴貪格', value: B.huoTan, why: `貪狼與火星或鈴星同宮，稱火貪（鈴貪）格，主突發的機遇與爆發力，+${B.huoTan}。` });

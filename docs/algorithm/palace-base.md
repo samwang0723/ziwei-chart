@@ -57,6 +57,13 @@ items(p) = Σ 主星 majorPts × major[廟陷] + 六吉 lucky + 祿存 luCun + �
 | strong | 0.5 |
 | both | 0.3 |
 | huoTan | 0.3 |
+| majorMiao | 0.55 |
+| lucky | 0.6 |
+| shaPoLang | 0.45 |
+| kongJieCreative | 0.55 |
+| majorXianAmp | 1.2 |
+| huoJinClashAmp | 1.25 |
+| lingShaPoAmp | 1.15 |
 <!-- /gen:cfg-base-relief -->
 
 夾宮：

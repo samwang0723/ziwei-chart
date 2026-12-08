@@ -120,18 +120,38 @@ describe('④ 分派', () => {
     expect(catVolatility(4, 4, 50)?.tag).toBe('劇變・吉凶拉扯');
     expect(catVolatility(4, 1, 65)).toBeUndefined();
   });
-  it('煞坐流命：總運 ×0.6，健康一條〔煞坐流命〕；流月不套用', () => {
-    let found = 0;
+  it('煞坐流命：無制化用 ×0.6/×0.4、有制化無忌用 ×0.8/×0.2，健康一條〔煞坐流命〕；流月不套用', () => {
+    let found = 0; let foundRelieved = 0;
     for (const { c, bz } of CHARTS.slice(0, 3)) for (const y of yearsOf(c, 24)) {
       const r = fortune(c, bz, 'year', { year: y }, MAIN_CATS);
-      if (!r.cats.find((x) => x.key === '總運')!.factors.some((f) => /煞坐流命/.test(f.label))) continue;
+      const totF = r.cats.find((x) => x.key === '總運')!.factors;
+      if (!totF.some((f) => /煞坐流命/.test(f.label))) continue;
       found++;
+      if (totF.some((f) => /煞坐流命 ×0\.8/.test(f.label))) foundRelieved++;
       const hf = r.cats.find((x) => x.key === '健康')!.factors.filter((f) => f.label.startsWith('〔煞坐流命〕'));
       expect(hf.length).toBe(1); expect(hf[0].value).toBeLessThan(0);
     }
     expect(found).toBeGreaterThan(3);
+    expect(foundRelieved).toBeGreaterThan(0);
     const r = fortune(CHARTS[1].c, CHARTS[1].bz, 'month', { year: 2030, lunarMonth: 5 }, MAIN_CATS);
     expect(r.cats.flatMap((x) => x.factors).some((f) => /煞坐流命/.test(f.label))).toBe(false);
+  }, 300000);
+  it('六煞星條件判斷：流羊陀遇祿權／廟旺制化減免、忌煞交沖不減免；原局六煞看甲級主星亮度與火金相剋', () => {
+    let relievedFlow = 0; let rawOrJiFlow = 0;
+    for (const { c, bz } of CHARTS.slice(0, 3)) for (const y of yearsOf(c, 24)) {
+      const r = fortune(c, bz, 'year', { year: y }, MAIN_CATS);
+      for (const f of r.cats.flatMap((x) => x.factors)) {
+        if (!/^(運羊|運陀|流羊|流陀)入/.test(f.label)) continue;
+        if (f.why.includes('制化')) {
+          relievedFlow++;
+          expect(Math.abs(f.value)).toBeLessThan(6);
+        } else {
+          rawOrJiFlow++;
+        }
+      }
+    }
+    expect(relievedFlow).toBeGreaterThan(0);
+    expect(rawOrJiFlow).toBeGreaterThan(0);
   }, 300000);
   it('舊的重複規則已移除：沒有〔流命星曜〕〔流命疊大命〕〔祿解忌〕或十年主題的類別份', () => {
     for (const { c, bz } of CHARTS.slice(0, 2)) {

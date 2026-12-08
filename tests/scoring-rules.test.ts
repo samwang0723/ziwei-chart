@@ -35,7 +35,7 @@ describe('規則層：紫微點數（三合派，不擬合）', () => {
         seen.add(it.label.replace(/[廟旺得利平不陷]$/, ''));
         if (/^(左輔|右弼|文昌|文曲|天魁|天鉞)$/.test(it.label)) expect(it.value).toBe(5);
         if (it.label === '祿存') expect(it.value).toBe(8);
-        if (/^(擎羊|陀羅|火星|鈴星|地空|地劫)$/.test(it.label)) { expect(it.value).toBeLessThan(0); expect(it.value).toBeGreaterThanOrEqual(-8); expect([-8, -4, -3.2, -2.4].includes(it.value)).toBe(true); }
+        if (/^(擎羊|陀羅|火星|鈴星|地空|地劫)$/.test(it.label)) { expect(it.value).toBeLessThan(0); expect(it.value).toBeGreaterThanOrEqual(-10); expect([-10, -9.6, -9.2, -8, -4.8, -4.4, -4, -3.6, -3.2, -2.4].includes(it.value)).toBe(true); }
         if (it.label.startsWith('借對宮')) expect(it.value).toBeLessThanOrEqual(9);
       }
     }
