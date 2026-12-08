@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import KB from '../src/kb/baziAnalysis.json';
 import { buildBazi } from '../src/lib/bazi';
 import { deriveChart, evaluateYear, buildBaziReport, round1, scoreLabel, strengthLabel, sanheJiPenalty, kongWangK } from '../src/lib/bazi-analysis';
 
@@ -119,7 +120,7 @@ describe('evaluate_year 移植', () => {
     expect(e29.kong[0].tag).toBe('大運喜神逢空（−10.7）');
     const koRep29 = buildBaziReport(ko, 2029);
     const row29 = koRep29.years.rows.find((r) => r.year === 2029)!;
-    expect(row29.overlay.scene).toContain('逆運');
+    expect(row29.overlay.scene).toContain('偏逆運');
   });
   it('round1 對齊 Python round', () => {
     expect(round1(0.25)).toBe(0.2);
@@ -217,12 +218,40 @@ describe('大運補充：節奏、交脫期、轉折窗、人生階段、疊加�
     expect(a.十神讀法).toContain('身弱逢傷官');
     expect(b.十神讀法).toContain('身弱逢食神');
   });
-  it('大運與流年疊加四種情境：命主大運偏逆，流年順＝喘息之年、逆＝大坎之年（偏輕時註明不是凶）', () => {
-    expect(row(2022).overlay.scene).toBe('逆運＋順流年＝喘息之年');
-    expect(row(2026).overlay.scene).toBe('逆運＋逆流年＝大坎之年');
+  it('大運三級（順運／平運／偏逆運）× 流年順逆：命主 2018–2047 大運分 −5.5、−1.8 是平運，不叫逆；−16 以下才偏逆', () => {
+    const sc = (y: number) => buildBaziReport(sam(), y).years.rows.find((r) => r.year === y)!.overlay.scene;
+    expect(row(2022).overlay.scene).toBe('平運＋順流年＝穩中有進');
+    expect(row(2026).overlay.scene).toBe('平運＋逆流年＝平中小浪');
+    expect(sc(2031)).toBe('平運＋順流年＝穩中有進'); // 甲寅運、75.1 大吉，不再寫「逆運」
+    expect(sc(2040)).toBe('平運＋順流年＝穩中有進'); // 癸丑 −1.8
+    expect(sc(2016)).toBe('偏逆運＋順流年＝喘息之年'); // 丙辰 −16.2
+    expect(sc(2017)).toBe('偏逆運＋順流年＝喘息之年');
+    expect(sc(2050)).toBe('順運＋順流年＝大發之年'); // 壬子 +18
+    expect(sc(2050)).not.toContain('逆運＋');
+    for (let y = 2018; y <= 2047; y++) expect(sc(y)).not.toContain('逆運');
     expect(row(2023).overlay.text).toContain('偏輕');
     expect(row(2026).overlay.text).not.toContain('偏輕');
-    expect(new Set(rep().years.rows.map((r) => r.overlay.key))).toEqual(new Set(['逆順', '逆逆']));
+    expect(new Set(rep().years.rows.map((r) => r.overlay.key))).toEqual(new Set(['平順', '平逆']));
+  });
+  it('偏逆運＋逆流年＝大坎之年；門檻 −8 來自 KB，只換標籤不動分數', () => {
+    const bz = sam();
+    const rows = buildBaziReport(bz, 1996).years.rows.filter((r) => r.dayun === '戊午');
+    const bad = rows.find((r) => r.score < 50)!;
+    expect(bad.overlay.scene).toBe(`偏逆運＋逆流年＝大坎之年`);
+    expect(bad.overlay.key).toBe('逆逆');
+    expect(KB.dayunLevel.mildFloor).toBe(-8);
+  });
+  it('大運補充說明：調候用神的大運天干、傷官損正官格（逢空減輕）；不影響分數', () => {
+    const notes = (y: number) => buildBaziReport(sam(), y).years.rows.find((r) => r.year === y)!.notes.join('');
+    expect(notes(2031)).toContain('調候之用');
+    expect(notes(2031)).toContain('甲木疏土、調候');
+    expect(notes(2031)).not.toContain('傷官容易損正官格');
+    expect(notes(2022)).toContain('傷官容易損正官格');
+    expect(notes(2022)).toContain('逢空力量減輕');
+    expect(notes(2022)).not.toContain('調候之用');
+    expect(notes(2040)).not.toContain('調候之用');
+    expect(row(2031).score).toBe(75.1);
+    expect(row(2022).score).toBe(59.1);
   });
   it('忌神逢空標籤：大運每年都帶，流年只在無沖合時帶，數字等於相對不計空亡的淨差', () => {
     expect(row(2021).extraTags).toContain('大運忌神逢空（減損 +1.8）');

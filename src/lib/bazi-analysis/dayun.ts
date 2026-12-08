@@ -306,12 +306,29 @@ export function yearExtra(bz: BaZi, ch: DerivedChart, year: number, gz: string, 
     if (ganHe(gz[0], d.gz[0])) bits.push('合大運干');
     if (bits.length) { tags.push(`轉折窗應期（${bits.join('、')}）`); notes.push(`第 5→6 年轉折窗：流年${gz}${bits.join('、')}，${d.gz}大運的主題在這年容易轉換、落地，仍要看整體吉凶分。`); }
   }
-  // 順逆：大運看地支加天干的底盤分（含空亡折扣與喜神大運踩空扣分）是否 ≥ 0；流年看吉凶分是否在「中平」(50) 以上。只用來選疊加情境的說法，不動任何分數。
-  const dy = KB.score.dayunW * ev.parts.dayun + ev.parts.dayunKong >= 0 ? '順' : '逆';
+  // 大運三級：看地支加天干的底盤分（含空亡折扣與喜神大運踩空扣分）。正負號以進入吉凶分的值（dayunW×大運分＋踩空）判斷；
+  // 「略偏忌」的門檻則換回年卡上看到的「大運分」尺度（÷dayunW，和大運卡的 −5.5、−16.8 同一把尺）：≥ 0 順運；−8（KB.dayunLevel.mildFloor）到 0 之間是平運；更低才叫偏逆運。
+  // 流年看吉凶分是否在「中平」(50) 以上。只用來選疊加情境的說法與標籤，不動任何分數。
+  const dyScore = KB.score.dayunW * ev.parts.dayun + ev.parts.dayunKong;
+  const dyLv = dyScore >= 0 ? '順' : dyScore / KB.score.dayunW >= KB.dayunLevel.mildFloor ? '平' : '逆';
+  const dyName = dyLv === '順' ? '順運' : dyLv === '平' ? '平運' : '偏逆運';
   const yr = ev.吉凶分 >= 50 ? '順' : '逆';
-  const key = dy + yr;
+  const key = dyLv + yr;
   const o = (KB.overlay as unknown as Record<string, [string, string]>)[key];
   let text = o[1];
-  if (key === '逆逆' && ev.吉凶分 >= 42) text += `；不過這年吉凶分 ${ev.吉凶分} 只落在「${ev.吉凶分 >= 50 ? '中平' : '平'}」，屬偏輕的一種，不是凶`;
-  return { tags, notes, overlay: { scene: `${dy}運＋${yr}流年＝${o[0]}`, text, key } };
+  if ((key === '逆逆' || key === '平逆') && ev.吉凶分 >= 42) text += `；不過這年吉凶分 ${ev.吉凶分} 只落在「${ev.吉凶分 >= 50 ? '中平' : '平'}」，屬偏輕的一種，不是凶`;
+  // 大運天干的補充說明（只寫說明，不動分數）
+  const run = bz.dayun.find((d) => year >= d.startYear && year <= d.endYear);
+  if (run) {
+    const g = run.gz[0], z = run.gz[1];
+    if (ch.tiaohouAll.includes(g)) {
+      const monthEl = BRANCH_ELEMENT[bz.pillars[1].zhi];
+      const how = STEM_ELEMENT[g] === '木' && monthEl === '土' ? `${g}木疏土、調候` : `${g}${STEM_ELEMENT[g]}調候`;
+      notes.push(`大運天干${g}是《窮通寶鑑》的調候用神（${how}），這十年天干有調候之用；這只是說明，不另加分，地支若木多、洩身太過仍要留意。`);
+    }
+    if (tenGod(bz.dayMaster, g) === '傷官' && bz.geju.name === '正官格') {
+      notes.push(`大運天干${g}是傷官，原局是正官格，傷官容易損正官格${ch.kongWang.includes(z) ? `；不過大運地支${z}落日柱空亡，逢空力量減輕` : ''}。這只是說明，分數已照喜忌與空亡折扣算好，不重複扣。`);
+    }
+  }
+  return { tags, notes, overlay: { scene: `${dyName}＋${yr}流年＝${o[0]}`, text, key } };
 }
