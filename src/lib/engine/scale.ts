@@ -1,5 +1,6 @@
 /**
- * ⑦ 顯示分：規則分（點）依「層級 × 類別」的 μ、σ 標準化，顯示分 = 50 + 50·tanh((raw − μ)/(κ·sd))，限制在 floor–ceil。
+ * ⑦ 顯示分：規則分（點）依「層級 × 類別」的 μ、σ 標準化：
+ *   z = tanh((raw − μ) / (κ·sd))，正向幅度 50（50→98）、負向幅度 50−floor（50→20，平滑收斂、不貼底），限制在 floor–ceil。
  * μ、sd、κ 與雙軸門檻都來自 src/kb/scoreScale.json（scripts/gen-score-scale.mts 以固定種子的合成命盤產生）。
  */
 import SCALE from '../../kb/scoreScale.json';
@@ -13,6 +14,7 @@ export const clampDisp = (v: number) => Math.max(CFG.scale.floor, Math.min(CFG.s
 export function zwDisplay(raw: number, kind: ScopeKind, cat: CatKey, zKey?: CatKey | '總運pre') {
   const [m, s] = statOf(kind, zKey ?? cat);
   const z = Math.tanh((raw - m) / (Math.max(s, 1e-9) * (SCORE_SCALE.kappa || 1)));
-  return { score: clampDisp(50 + 50 * z), z: +z.toFixed(4), raw };
+  const span = z >= 0 ? 50 : 50 - CFG.scale.floor;
+  return { score: clampDisp(50 + span * z), z: +z.toFixed(4), raw };
 }
 export const loadThreshold = (kind: ScopeKind) => SCORE_SCALE.load?.[kind];

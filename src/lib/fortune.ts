@@ -80,7 +80,7 @@ export const DEFAULT_WEIGHT = 1;
 /** v3：改回規則評分後預設紫微、八字各半，舊存值不沿用 */
 export const WEIGHT_KEY = 'zw.fortuneWeight.v3';
 export const DIVERGE_GAP = 20;
-export const SCORE_FLOOR = 5;
+export const SCORE_FLOOR = 20;
 export const SCORE_CEIL = 98;
 /** 同向因子堆疊時的飽和上限（與單一因子上限相同），供 softenStack 使用。 */
 export const STACK_CAP = FACTOR_CAP;
@@ -90,7 +90,7 @@ export const TOTAL_PALACE_W = 0.75;
 export const TOTAL_X_CATS: CatKey[] = SPILL_CATS;
 
 export type CalSide = 'ziwei';
-/** 顯示分換算（見 engine/scale.ts）：顯示分 = 50 + 50·tanh((raw − μ)/(κ·sd))，限制在 5–98。 */
+/** 顯示分換算（見 engine/scale.ts）：正向 50＋50·tanh、負向 50＋(50−floor)·tanh，限制在 20–98。 */
 export const SCORE_SCALE = SS;
 export const LOAD_CATS: CatKey[] = LC;
 export const zwDisplay = zwD;
@@ -178,7 +178,9 @@ export function scoreFromFactors(factors: Factor[], opt?: { kind: ScopeKind; cat
   const neg = dyn.filter((x) => x.value < 0).reduce((a, x) => a - x.value, 0) / ZW_UNIT;
   const raw = counted.reduce((a, x) => a + x.value, 0);
   const [m, s] = FALLBACK;
-  const score = Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, Math.round(50 + 50 * Math.tanh((raw - m) / s))));
+  const bzZ = Math.tanh((raw - m) / s);
+  const bzSpan = bzZ >= 0 ? 50 : 50 - SCORE_FLOOR;
+  const score = Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, Math.round(50 + bzSpan * bzZ)));
   return { score, pos: +pos.toFixed(2), neg: +neg.toFixed(2), net: +(pos - neg).toFixed(2), factors: capped, raw: +raw.toFixed(3) };
 }
 

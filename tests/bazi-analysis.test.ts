@@ -158,7 +158,7 @@ describe('命書各段', () => {
       const txt = JSON.stringify({ ...rep, chart: undefined, years: { ...rep.years, rows: rep.years.rows.map((r) => ({ ...r, ev: undefined })) } });
       expect(txt).not.toMatch(/undefined|NaN|null/);
       expect(rep.years.rows).toHaveLength(11);
-      for (const r of rep.years.rows) { expect(r.score).toBeGreaterThanOrEqual(0); expect(r.score).toBeLessThanOrEqual(100); }
+      for (const r of rep.years.rows) { expect(r.score).toBeGreaterThanOrEqual(20); expect(r.score).toBeLessThanOrEqual(100); }
       const ws = Object.values(rep.chart.wuxingScore);
       expect(ws.every((v) => v >= -20 && v <= 20)).toBe(true);
     });

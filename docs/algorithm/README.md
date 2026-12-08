@@ -28,7 +28,7 @@ flowchart LR
 | ④ 分派 | `Frame`、`HuaEffect` → 各類別 `Factor[]` | `src/lib/engine/routing.ts` | [routing.md](routing.md) |
 | ⑤ 吉凶雙軸 | 各類別 `Factor[]` → `{ g, x }`、標籤 | `src/lib/engine/axes.ts` | [axes.md](axes.md) |
 | ⑥ 合成 | 因子 → 規則分；年 → 十年；總運外溢 | `src/lib/engine/compose.ts`、`src/lib/fortune.ts` | [compose.md](compose.md) |
-| ⑦ 顯示分 | 規則分 → 5–98 | `src/lib/engine/scale.ts`、`src/kb/scoreScale.json` | [scale.md](scale.md) |
+| ⑦ 顯示分 | 規則分 → 20–98 | `src/lib/engine/scale.ts`、`src/kb/scoreScale.json` | [scale.md](scale.md) |
 | ⑧ 說明 | 因子、分數 → 標籤、白話、拆解 | `src/lib/engine/explain.ts` | [explain.md](explain.md) |
 | 飽和 | 同族群合計 → 軟上限 | `src/lib/engine/saturate.ts` | [routing.md](routing.md#飽和) |
 
@@ -67,7 +67,7 @@ flowchart LR
 | 外溢 | 總運再看別類最強與最弱的一類，往上帶、往下拉，係數對稱。 |
 | 吉量 g／凶量 x | 當期被引動的吉、凶合計（單位），每個來源只算一次。兩者都高時標「高承重」或「高波動」。 |
 | 規則分 | 各因子點數總和（加外溢）。 |
-| 顯示分 | 規則分依「層級 × 類別」的 μ、σ 換成 5–98，50 是一般命盤的同一段時間。 |
+| 顯示分 | 規則分依「層級 × 類別」的 μ、σ 換成 20–98（最低 20），50 是一般命盤的同一段時間。 |
 | 起伏 | 類別旁的標籤，看被引動的吉凶量大小（小／中／大）與方向（偏吉／偏凶／略偏吉／略偏凶／吉凶參半），不是分數。 |
 
 ## 其他文件

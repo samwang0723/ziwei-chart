@@ -169,7 +169,7 @@ export function BaziAnalysis({ bz, nowYear, focusYear, focusMonthGz, focusDayGz,
         </div>}
         <Gujian quotes={gYear} />
       </div>
-      <div class="note ba-legend">線：吉凶分（0–100，60 為基準）；灰柱：變動值（沖 +30、害 +15）。點一下年份看細節。</div>
+      <div class="note ba-legend">線：吉凶分（20–100，最低 20、60 為基準）；灰柱：變動值（沖 +30、害 +15）。點一下年份看細節。</div>
       <div class="ba-scroll">
         <table class="ba-table">
           <thead><tr><th>年份</th><th>流年</th><th>十神與喜忌</th><th>影響領域與強弱</th><th>重點趨勢</th><th>吉凶分</th><th>變動值</th><th>關鍵標籤</th></tr></thead>

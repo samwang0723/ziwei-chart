@@ -19,7 +19,7 @@
     "tiaohou": 6,
     "volChong": 30,
     "volHai": 15,
-    "min": 0,
+    "min": 20,
     "max": 100
   },
   "wuxing": {
@@ -58,7 +58,7 @@
       "label": "平"
     },
     {
-      "min": 0,
+      "min": 20,
       "label": "凶"
     }
   ],

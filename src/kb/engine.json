@@ -613,7 +613,7 @@
     ]
   },
   "scale": {
-    "floor": 5,
+    "floor": 20,
     "ceil": 98,
     "targetP10": 25,
     "targetP90": 80,
