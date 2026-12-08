@@ -64,7 +64,7 @@ export function Sheet({ title, onClose, children, wide }: { title: string; onClo
     <div class="sheet-head"><h2>{title}</h2><button class="x icon-btn" onClick={onClose} aria-label="關閉"><IconClose /></button></div>
     <div class="sheet-body">{children}</div></div></div>;
 }
-export function Donut({ value, label, sub, size = 74, color }: { value: number; label: string; sub?: string; size?: number; color?: string }) {
+export function Donut({ value, label, sub, hint, size = 74, color }: { value: number; label: string; sub?: string; hint?: string; size?: number; color?: string }) {
   const r = size / 2 - 7, C = 2 * Math.PI * r, v = Math.max(0, Math.min(100, value));
   const col = color ?? (v >= 65 ? '#e0533d' : v >= 45 ? '#e6a700' : '#2a9d8f');
   return <div class="donut" style={{ width: size + 'px' }}>
@@ -75,5 +75,6 @@ export function Donut({ value, label, sub, size = 74, color }: { value: number; 
       <text x="50%" y="68%" text-anchor="middle" font-size={size / 7.5} fill="#8a776a">{sub}</text>
     </svg>
     <div class="donut-label">{label}</div>
+    {hint && <div class="donut-hint">{hint}</div>}
   </div>;
 }

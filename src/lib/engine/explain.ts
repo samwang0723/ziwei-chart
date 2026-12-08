@@ -119,6 +119,37 @@ export function catVolatility(pos: number, neg: number, score: number): { tag: s
   return { tag: '劇變・吉凶拉扯', text: `這個領域分數看似平穩（${score} 分），實際上是強吉化與強衝擊互相抵銷（吉量 ${r1(pos)}、凶量 ${r1(neg)}，不含底盤），變動幅度大，不宜當作平靜無事。` };
 }
 
+/**
+ * 總運（命宮主軸）與其餘主類別平均落差達門檻時的白話拆解，避免誤以為總運是各分項平均。
+ * 不改動任何分數；只做說明層解讀。
+ */
+export function totalGapNote(
+  cats: { key: string; score: number }[],
+  opt: { unit?: string; labelOf?: (key: string) => string; minGap?: number } = {},
+): string | undefined {
+  const total = cats.find((c) => c.key === '總運');
+  const subs = cats.filter((c) => c.key !== '總運');
+  if (!total || subs.length < 2) return undefined;
+  const avg = Math.round(subs.reduce((a, x) => a + x.score, 0) / subs.length);
+  const diff = total.score - avg;
+  const minGap = opt.minGap ?? 15;
+  if (Math.abs(diff) < minGap) return undefined;
+  const unit = opt.unit ?? '這段期間';
+  const nameOf = opt.labelOf ?? ((k: string) => k);
+  if (diff <= -minGap) {
+    const highs = subs.filter((x) => x.score >= E.redMinScore).sort((a, b) => b.score - a.score).slice(0, 3);
+    const highTxt = highs.length
+      ? `${highs.map((x) => `${nameOf(x.key)}（${x.score}）`).join('、')}等外在領域仍屬平穩偏佳`
+      : `各分項平均仍有 ${avg} 分`;
+    return `${unit}總運（命宮主軸 ${total.score} 分）明顯低於各分項平均（${avg} 分）：主要反映當期命宮承壓、內耗或奔波較重，但${highTxt}，屬於本人扛壓較辛苦、並非全面走低。`;
+  }
+  const lows = subs.filter((x) => x.score <= E.tealMaxScore).sort((a, b) => a.score - b.score).slice(0, 3);
+  const lowTxt = lows.length
+    ? `${lows.map((x) => `${nameOf(x.key)}（${x.score}）`).join('、')}仍有明顯短板需要分神照顧`
+    : `各分項平均（${avg} 分）相對平淡`;
+  return `${unit}總運（命宮主軸 ${total.score} 分）明顯高於各分項平均（${avg} 分）：代表你本人的氣勢、主導力與推進能量較強，但${lowTxt}，不宜只看總運而忽略單一領域的風險。`;
+}
+
 // ── 分數拆解 ─────────────────────────────────────────────
 export interface BreakdownRow { label: string; value: number; factor?: Factor; years?: number[] }
 export interface BreakdownGroup {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ZChart } from '../lib/ziwei';
 import type { BaZi } from '../lib/bazi';
-import { fortune, fortuneSpan, weekDays, lunarMonthDays, dominantText, ziweiDecades, intersectedPeriods, lifeYearRange, MAIN_CATS, HEALTH_DISCLAIMER, FAMILY_NOTE, energyClass, type CatKey, type CatResult, type FortuneResult, type Breakdown, type BreakdownGroup } from '../lib/fortune';
+import { fortune, fortuneSpan, weekDays, lunarMonthDays, dominantText, ziweiDecades, intersectedPeriods, lifeYearRange, MAIN_CATS, HEALTH_DISCLAIMER, FAMILY_NOTE, energyClass, totalGapNote, type CatKey, type CatResult, type FortuneResult, type Breakdown, type BreakdownGroup } from '../lib/fortune';
 import type { Factor } from '../lib/engine/types';
 import { ScorePeriodSection } from './ScorePeriodSection';
 import { isYouthAge, youthLife, catDisplayLabel, filterYouthCats, filterYouthKeys, type LifeContext } from '../lib/life';
@@ -147,7 +147,7 @@ function Donuts({ r, youth = false }: { r: FortuneResult; youth?: boolean }) {
   const shown = filterYouthCats(r.cats, youth);
   const n = shown.length;
   const cls = n === 9 ? 'donuts nine' : n === 5 ? 'donuts five' : 'donuts';
-  return <div class={cls}>{shown.map((x) => <div class="donut-wrap" key={x.key}><Donut value={x.score} label={catDisplayLabel(x.key, youth)} sub={x.rating} /></div>)}</div>;
+  return <div class={cls}>{shown.map((x) => <div class="donut-wrap" key={x.key}><Donut value={x.score} label={catDisplayLabel(x.key, youth)} sub={x.rating} hint={x.key === '總運' ? '命宮主軸' : undefined} /></div>)}</div>;
 }
 
 function DayPanel({ c, bz, date, life }: { c: ZChart; bz: BaZi; date: string; life?: LifeContext }) {
@@ -237,6 +237,7 @@ function MonthPanel({ c, bz, date, onEnter, life }: { c: ZChart; bz: BaZi; date:
     </div>
     <button class="enter" onClick={() => onEnter({ year: ly, month: lm })}>進入流月盤 <IconChevronRight size={16} /></button>
     <p class="dom">本月{dominantText(r)}</p>
+    {(() => { const g = totalGapNote(shown, { unit: '本月', labelOf: (k) => catDisplayLabel(k as CatKey, youth) }); return g ? <p class="cc-toil">{g}</p> : null; })()}
     {shown.map((x) => <CatCard key={x.key} r={x} youth={youth} />)}
   </div>;
 }
@@ -289,10 +290,11 @@ function YearPanel({ c, bz, date, onEnter, onJumpMonth, life }: { c: ZChart; bz:
       </div>
     </div>
     <div class="fhead"><h3>{y}年（農曆 {r.range}）</h3><span>{r.zwLabel}　{r.bzLabel}</span></div>
-    <div class="donuts nine">{cats.map((x) => <div class="donut-wrap" key={x.key}><Donut value={x.score} label={catDisplayLabel(x.key, youth)} sub={x.rating} size={68} /></div>)}</div>
+    <div class="donuts nine">{cats.map((x) => <div class="donut-wrap" key={x.key}><Donut value={x.score} label={catDisplayLabel(x.key, youth)} sub={x.rating} hint={x.key === '總運' ? '命宮主軸' : undefined} size={68} /></div>)}</div>
     <LoadCard r={r} unit="這一年" youth={youth} />
     <button class="enter" onClick={() => onEnter({ year: y })}>進入流年盤 <IconChevronRight size={16} /></button>
     <p class="dom">{dominantText(r)}</p>
+    {(() => { const mainShown = cats.filter((x) => MAIN_CATS.includes(x.key)); const g = totalGapNote(mainShown, { unit: '這一年', labelOf: (k) => catDisplayLabel(k as CatKey, youth) }); return g ? <p class="cc-toil">{g}</p> : null; })()}
     <ScorePeriodSection
       uid={`year-${y}`}
       unit="month"
@@ -354,7 +356,7 @@ function DecadePanel({ c, bz, onEnter, onJumpYear, life }: { c: ZChart; bz: BaZi
     <Donuts r={r} youth={youth} />
     <LoadCard r={r} unit="這段期間" youth={youth} />
     {mode !== 'dayun' && <button class="enter" onClick={() => onEnter({ decade: dalims[di].index })}>進入大限盤 <IconChevronRight size={16} /></button>}
-    <div class="catcard"><div class="cc-h"><span class="cc-t">這段總結</span></div><p class="cc-s">{dominantText(r)}分數由 {span.y0}–{span.y1} 的大限結構與各年平均（各占一半）合成：{shown.map((x) => `${catDisplayLabel(x.key, youth)}${x.rating} ${x.score}`).join('、')}。{r.bestYear && r.worstYear && r.bestYear.year !== r.worstYear.year ? `這段期間較旺的是 ${r.bestYear.year} 年（總運 ${r.bestYear.score}），較弱的是 ${r.worstYear.year} 年（總運 ${r.worstYear.score}）。` : ''}</p></div>
+    <div class="catcard"><div class="cc-h"><span class="cc-t">這段總結</span></div><p class="cc-s">{dominantText(r)}分數由 {span.y0}–{span.y1} 的大限結構與各年平均（各占一半）合成：{shown.map((x) => `${catDisplayLabel(x.key, youth)}${x.rating} ${x.score}`).join('、')}。{r.bestYear && r.worstYear && r.bestYear.year !== r.worstYear.year ? `這段期間較旺的是 ${r.bestYear.year} 年（總運 ${r.bestYear.score}），較弱的是 ${r.worstYear.year} 年（總運 ${r.worstYear.score}）。` : ''}</p>{(() => { const g = totalGapNote(shown, { unit: '這段期間', labelOf: (k) => catDisplayLabel(k as CatKey, youth) }); return g ? <p class="cc-toil">{g}</p> : null; })()}</div>
     {r.yearResults && r.years && r.yearResults.length > 0 && <ScorePeriodSection
       uid={`dec-${span.y0}-${span.y1}`}
       unit="year"

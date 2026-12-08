@@ -129,7 +129,7 @@ export function viewFortune(r: FortuneResult, _detail?: DetailMode): FortuneResu
 
 const huaW = (h: string) => CFG.hua.points[h] ?? 0;
 
-export { energyMagLabel, energyRatio, energyClass, isDefiniteJi, isDefiniteLu, balanceSentence } from './engine/explain';
+export { energyMagLabel, energyRatio, energyClass, isDefiniteJi, isDefiniteLu, balanceSentence, totalGapNote } from './engine/explain';
 export type { EnergyTone, EnergyLevel, EnergyClass, Breakdown, BreakdownGroup, BreakdownRow } from './engine/explain';
 
 export function energyLabel(pos: number, neg: number, score?: number, factors: Factor[] = []): { label: string; tone: EnergyTone; why?: string } {
