@@ -7,6 +7,7 @@ import { SIHUA, HUA, LUNAR_MONTH_CN, ELEMENT_CLASS, elementClass } from '../lib/
 import type { BaZi } from '../lib/bazi';
 import type { LifeEvent } from '../lib/input';
 import { flowStarsByPalace, FLOW_LAYER_NAME } from '../lib/flow';
+import { sanfangFocus } from '../lib/sanfangFocus';
 import L from 'lunar-javascript';
 const { LunarMonth } = L as any;
 
@@ -69,7 +70,7 @@ export function ChartView({ c, bz, horo, sel, layers, selected, onSelect, name }
     return m;
   }, [horo, layers, sel, loc]);
   const flows = useMemo(() => flowStarsByPalace(horo, { decadal: layers.decadal, yearly: layers.yearly && !!sel.year, monthly: layers.monthly && !!sel.year && !!sel.month, daily: layers.monthly && !!sel.year && !!sel.month && !!sel.day }), [horo, layers, sel]);
-  const focus = selected ?? c.soulIndex;
+  const focus = sanfangFocus(c, horo, sel, layers, selected).index;
   const boardRef = useRef<HTMLDivElement>(null);
   const cells = c.palaces.map((p) => {
     const [r, col] = POS[p.branch];
