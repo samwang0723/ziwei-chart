@@ -15,7 +15,7 @@ import { overviewFromCats, withTiming, timingFromScores, monthNames, plainFromPa
 import type { SchoolBundle } from './schools/types';
 import { analyzePalaceSchools } from './schools/ziwei';
 import { buildTrends, type CatTrend } from './trend';
-import type { LifeContext } from './life';
+import { isYouthAge, youthLife, catDisplayLabel, filterYouthCats, type LifeContext } from './life';
 
 export interface Report { id: string; title: string; subtitle: string; star: string; gradient: string; sections: Section[]; schools?: SchoolBundle[]; headline?: string; reminders?: string[]; remindTitle?: string; trends?: CatTrend[]; }
 const pickSections = (s: Section[], titles: string[]) => s.filter((x) => titles.includes(x.title));
@@ -46,9 +46,9 @@ function briefFactors(factors: Factor[], limit = 2): string {
   return out.join('、');
 }
 
-function catSectionTitle(x: CatItem): string {
+function catSectionTitle(x: CatItem, youth = false): string {
   const tags = [x.volatility?.tag, x.toil?.tag].filter(Boolean);
-  return `${x.key}：${x.rating}（${x.score}${tags.length ? `・${tags.join('／')}` : ''}）`;
+  return `${catDisplayLabel(x.key, youth)}：${x.rating}（${x.score}${tags.length ? `・${tags.join('／')}` : ''}）`;
 }
 
 function catSummaryText(x: CatItem): string {
@@ -100,22 +100,26 @@ export function natalReport(c: ZChart, b: BaZi, life?: LifeContext): Report {
 }
 
 export function yearReport(c: ZChart, b: BaZi, year: number, id: string, title: string, life?: LifeContext): Report {
+  const birthY = Number(c.solarDate.split('-')[0]);
+  const youth = isYouthAge(birthY, year);
+  const effLife = youthLife(life, youth);
   const h = horoscope(c, `${year}-7-1`);
   const y = h.yearly; const loc = starLocator(c);
   const yp = c.palaces[y.index];
   const secs: Section[] = [];
   const catKeys = ['總運', '工作', '財運', '愛情', '健康', '家庭', '人際', '出行', '父母', '子女'] as CatKey[];
-  const fr = fortune(c, b, 'year', { year, life }, catKeys);
-  const monthFr = Array.from({ length: 12 }, (_, i) => fortune(c, b, 'month', { year, lunarMonth: i + 1, life }, catKeys));
+  const fr = fortune(c, b, 'year', { year, life: effLife }, catKeys);
+  const monthFr = Array.from({ length: 12 }, (_, i) => fortune(c, b, 'month', { year, lunarMonth: i + 1, life: effLife }, catKeys));
   const timingOf = (key: CatKey) => timingFromScores(monthFr.map((r, i) => ({ name: monthNames(i + 1), score: r.cats.find((x) => x.key === key)?.score ?? r.cats[0].score })));
   for (const x of fr.cats) x.plain = withTiming(x.plain, timingOf(x.key));
-  const ov = overviewFromCats(fr.cats, `${year}年`);
-  const volHighlights = fr.cats.filter((x) => x.key !== '總運' && x.volatility).map((x) => `${x.key}（${x.volatility!.tag}）`);
+  const dispCats = filterYouthCats(fr.cats, youth);
+  const ov = overviewFromCats(dispCats, `${year}年`, { youth, life: effLife });
+  const volHighlights = dispCats.filter((x) => x.key !== '總運' && x.volatility).map((x) => `${catDisplayLabel(x.key, youth)}（${x.volatility!.tag}）`);
   secs.push({ title: `${year}年概要（${y.stem}${y.branch}年，${fr.range}）`, paras: [
     { tone: 'info', text: `${dominantText(fr)}這一年虛歲 ${h.age.nominalAge}，流年命宮走到原局${palaceLabel(yp)}（${yp.stem}${yp.branch}），正處於${h.decadal.stem}${h.decadal.branch}大限（原局${palaceLabel(c.palaces[h.decadal.index])}）。${volHighlights.length ? `特別要留意的是，今年在${volHighlights.join('、')}出現明顯的雙向拉扯或變動訊號。` : ''}` },
   ] });
-  for (const x of fr.cats) {
-    secs.push({ title: catSectionTitle(x), plain: x.plain, factors: x.factors, paras: [{ tone: x.score >= 55 ? 'good' : x.score < 45 ? 'bad' : 'mixed', text: catSummaryText(x) }] });
+  for (const x of dispCats) {
+    secs.push({ title: catSectionTitle(x, youth), plain: x.plain, factors: x.factors, paras: [{ tone: x.score >= 55 ? 'good' : x.score < 45 ? 'bad' : 'mixed', text: catSummaryText(x) }] });
   }
   secs.push({ title: '流年四化落宮', paras: SIHUA[y.stem].map((star, k) => { const i = loc[star]; const hua = HUA[k]; const yn = y.palaceNames[i]; return { label: `${star}化${hua} → 流年${yn}（原局${c.palaces[i].name}）`, tone: hua === '忌' ? 'bad' : 'good', text: flySentence(hua, '流年', yn, c.palaces[i].name), cites: k === 3 ? starQA('化忌', 1) : [] } as Para; }) });
   // 太歲
@@ -130,56 +134,68 @@ export function yearReport(c: ZChart, b: BaZi, year: number, id: string, title: 
   tai.push({ tone: 'info', text: `歲前十二神裡的「歲建」隨流年太歲而行，今年落在「${yb}」（原局${palaceLabel(c.palaces[(BRANCHES.indexOf(yb as any) + 10) % 12])}），這個宮位的事也容易成為年度焦點。`, cites: [QF('太微賦', '羊陀憑太歲以引行，病符官符皆作禍'), QF('斗數骨髓賦', '更兼太歲官符至，官非口舌決不空')] });
   secs.push({ title: '太歲與歲建', paras: tai });
   // 流年命宮分析
-  secs.push(...pickSections(analyzePalace(c, y.index, h, { decadal: true, yearly: true }, life), ['主星解析', '大限・流年・流月疊宮']).map((s) => ({ ...s, title: '流年命宮・' + s.title })));
+  secs.push(...pickSections(analyzePalace(c, y.index, h, { decadal: true, yearly: true }, effLife), ['主星解析', '大限・流年・流月疊宮']).map((s) => ({ ...s, title: '流年命宮・' + s.title })));
   // 逐月
   const months: Para[] = [];
   for (let m = 1; m <= 12; m++) {
-    const r = fortune(c, b, 'month', { year, lunarMonth: m, life }, MAIN_CATS);
+    const r = fortune(c, b, 'month', { year, lunarMonth: m, life: effLife }, MAIN_CATS);
     const t = r.cats[0];
-    const mVol = r.cats.filter((x) => x.key !== '總運' && x.volatility).slice(0, 2).map((x) => `${x.key}${x.volatility!.tag}`);
+    const mCats = filterYouthCats(r.cats, youth);
+    const mVol = mCats.filter((x) => x.key !== '總運' && x.volatility).slice(0, 2).map((x) => `${catDisplayLabel(x.key, youth)}${x.volatility!.tag}`);
     const keyTxt = briefFactors(t.factors, 2);
+    const mSummary = (youth ? ['工作', '財運', '健康', '家庭'] as CatKey[] : ['工作', '財運', '愛情', '健康'] as CatKey[])
+      .map((k) => `${catDisplayLabel(k, youth)} ${r.cats.find((x) => x.key === k)!.rating}`)
+      .join('、');
     months.push({
       label: `${r.title}（${r.range}）・${r.gz}・總運 ${t.rating} ${t.score}`,
       tone: t.score >= 55 ? 'good' : t.score < 45 ? 'bad' : 'mixed',
-      text: `${dominantText(r)}工作 ${r.cats[1].rating}、財運 ${r.cats[2].rating}、愛情 ${r.cats[3].rating}、健康 ${r.cats[4].rating}${mVol.length ? `（留意：${mVol.join('、')}）` : ''}。${keyTxt ? `本月主軸在${keyTxt}。` : ''}`,
+      text: `${dominantText(r)}${mSummary}${mVol.length ? `（留意：${mVol.join('、')}）` : ''}。${keyTxt ? `本月主軸在${keyTxt}。` : ''}`,
     });
   }
   secs.push({ title: '逐月展望（農曆）', paras: months });
-  return { id, title, subtitle: '流年命盤分析', star: (yp.major[0] ?? c.palaces[opposite(y.index)].major[0])?.name ?? '流年', gradient: id === 'thisyear' ? 'linear-gradient(135deg,#a18cd1,#fbc2eb)' : 'linear-gradient(135deg,#84fab0,#8fd3f4)', sections: secs, schools: [analyzePalaceSchools(c, y.index, h, { decadal: true, yearly: true }, life)], headline: ov.headline, reminders: ov.reminders, remindTitle: id === 'nextyear' ? '明年重點提醒' : '今年重點提醒', trends: buildTrends(year, fr, monthFr, life) };
+  return { id, title, subtitle: '流年命盤分析', star: (yp.major[0] ?? c.palaces[opposite(y.index)].major[0])?.name ?? '流年', gradient: id === 'thisyear' ? 'linear-gradient(135deg,#a18cd1,#fbc2eb)' : 'linear-gradient(135deg,#84fab0,#8fd3f4)', sections: secs, schools: [analyzePalaceSchools(c, y.index, h, { decadal: true, yearly: true }, effLife)], headline: ov.headline, reminders: ov.reminders, remindTitle: id === 'nextyear' ? '明年重點提醒' : '今年重點提醒', trends: buildTrends(year, fr, monthFr, effLife, youth) };
 }
 
 export function decadeReport(c: ZChart, b: BaZi, decadeIndex: number, life?: LifeContext): Report {
   const p = c.palaces[decadeIndex]; const birthY = Number(c.solarDate.split('-')[0]);
   const y0 = birthY + p.decadal[0] - 1, y1 = birthY + p.decadal[1] - 1;
+  const youth = isYouthAge(birthY, Math.floor((y0 + y1) / 2));
+  const effLife = youthLife(life, youth);
   const h = horoscope(c, `${y0 + 1}-7-1`); const d = h.decadal; const loc = starLocator(c);
-  const fr = fortune(c, b, 'decade', { decadeIndex, life }, MAIN_CATS);
+  const fr = fortune(c, b, 'decade', { decadeIndex, life: effLife }, MAIN_CATS);
   const secs: Section[] = [];
   const yearFr: { y: number; r: FortuneResult }[] = [];
-  for (let y = y0; y <= y1; y++) yearFr.push({ y, r: fortune(c, b, 'year', { year: y, life }, MAIN_CATS) });
+  for (let y = y0; y <= y1; y++) yearFr.push({ y, r: fortune(c, b, 'year', { year: y, life: youthLife(life, isYouthAge(birthY, y)) }, MAIN_CATS) });
   const timingOfD = (key: '總運' | '工作' | '財運' | '愛情' | '健康' | '家庭') => timingFromScores(yearFr.map((x) => ({ name: `${x.y}年`, score: x.r.cats.find((c) => c.key === key)?.score ?? x.r.cats[0].score })), '');
   for (const x of fr.cats) x.plain = withTiming(x.plain, MAIN_CATS.includes(x.key) ? timingOfD(x.key as any) : undefined);
-  const ovD = overviewFromCats(fr.cats, '這十年');
+  const dispCats = filterYouthCats(fr.cats, youth);
+  const ovD = overviewFromCats(dispCats, '這十年', { youth, life: effLife });
   const peak = fr.bestYear && fr.worstYear && fr.bestYear.year !== fr.worstYear.year
     ? `這十年裡，勢頭最強的是 ${fr.bestYear.year} 年（總運 ${fr.bestYear.score}），最需要穩住腳步的則是 ${fr.worstYear.year} 年（總運 ${fr.worstYear.score}）。`
     : '';
   secs.push({ title: `紫微大限概要（${p.decadal[0]}–${p.decadal[1]}歲，${y0}–${y1}）`, paras: [{ tone: 'info', text: `${dominantText(fr)}這一步紫微大限的命宮落在原局${palaceLabel(p)}（${d.stem}${d.branch}），分數由大限本身結構與十年間各年表現各佔一半綜合得出。${peak}` }] });
-  for (const x of fr.cats) secs.push({ title: catSectionTitle(x), plain: x.plain, factors: x.factors, paras: [{ tone: x.score >= 55 ? 'good' : x.score < 45 ? 'bad' : 'mixed', text: catSummaryText(x) }] });
+  for (const x of dispCats) secs.push({ title: catSectionTitle(x, youth), plain: x.plain, factors: x.factors, paras: [{ tone: x.score >= 55 ? 'good' : x.score < 45 ? 'bad' : 'mixed', text: catSummaryText(x) }] });
   secs.push({ title: '大限四化', paras: SIHUA[d.stem].map((star, k) => { const i = loc[star]; const hua = HUA[k]; const dn = d.palaceNames[i]; return { label: `${star}化${hua} → 大限${dn}（原局${c.palaces[i].name}）`, tone: hua === '忌' ? 'bad' : 'good', text: `${flySentence(hua, '大限', dn, c.palaces[i].name)}這十年的${hua === '忌' ? '主要壓力與考驗' : '資源與發揮空間'}會集中在「${dn}」。` } as Para; }) });
-  secs.push(...pickSections(analyzePalace(c, decadeIndex, h, { decadal: true, yearly: false }, life), ['主星解析', '格局']).map((s) => ({ ...s, title: '大限命宮・' + s.title })));
+  secs.push(...pickSections(analyzePalace(c, decadeIndex, h, { decadal: true, yearly: false }, effLife), ['主星解析', '格局']).map((s) => ({ ...s, title: '大限命宮・' + s.title })));
   const yrs: Para[] = [];
   for (let y = y0; y <= y1; y++) {
-    const r = fortune(c, b, 'year', { year: y, life }, MAIN_CATS);
+    const yYouth = isYouthAge(birthY, y);
+    const r = yearFr.find((x) => x.y === y)!.r;
     const t = r.cats[0];
-    const yVol = r.cats.filter((x) => x.key !== '總運' && x.volatility).slice(0, 2).map((x) => `${x.key}${x.volatility!.tag}`);
+    const yCats = filterYouthCats(r.cats, yYouth);
+    const yVol = yCats.filter((x) => x.key !== '總運' && x.volatility).slice(0, 2).map((x) => `${catDisplayLabel(x.key, yYouth)}${x.volatility!.tag}`);
     const keyTxt = briefFactors(t.factors, 2);
+    const ySummary = (yYouth ? ['工作', '財運', '健康', '家庭'] as CatKey[] : ['工作', '財運', '愛情', '健康'] as CatKey[])
+      .map((k) => `${catDisplayLabel(k, yYouth)} ${r.cats.find((x) => x.key === k)!.rating}`)
+      .join('、');
     yrs.push({
       label: `${y}（${r.gz}）總運 ${t.rating} ${t.score}`,
       tone: t.score >= 55 ? 'good' : t.score < 45 ? 'bad' : 'mixed',
-      text: `工作 ${r.cats[1].rating}、財運 ${r.cats[2].rating}、愛情 ${r.cats[3].rating}、健康 ${r.cats[4].rating}${yVol.length ? `（留意：${yVol.join('、')}）` : ''}。${keyTxt ? `當年重心在${keyTxt}。` : ''}`,
+      text: `${ySummary}${yVol.length ? `（留意：${yVol.join('、')}）` : ''}。${keyTxt ? `當年重心在${keyTxt}。` : ''}`,
     });
   }
   secs.push({ title: '逐年重點', paras: yrs });
-  return { id: 'decade', title: '大限報告', subtitle: '紫微大限運勢', star: (p.major[0] ?? c.palaces[opposite(decadeIndex)].major[0])?.name ?? '大限', gradient: 'linear-gradient(135deg,#f6d365,#fda085)', sections: secs, schools: [analyzePalaceSchools(c, decadeIndex, h, { decadal: true, yearly: false }, life)], headline: ovD.headline, reminders: ovD.reminders, remindTitle: '這十年重點提醒' };
+  return { id: 'decade', title: '大限報告', subtitle: '紫微大限運勢', star: (p.major[0] ?? c.palaces[opposite(decadeIndex)].major[0])?.name ?? '大限', gradient: 'linear-gradient(135deg,#f6d365,#fda085)', sections: secs, schools: [analyzePalaceSchools(c, decadeIndex, h, { decadal: true, yearly: false }, effLife)], headline: ovD.headline, reminders: ovD.reminders, remindTitle: '這十年重點提醒' };
 }
 
 export function marriageReport(c: ZChart, b: BaZi, life?: LifeContext): Report {

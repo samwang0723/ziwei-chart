@@ -118,11 +118,12 @@ function firstSentence(s: string | undefined): string {
 }
 
 /** 從既有的因子說明整理出這一年／月要關注的理由與建議。 */
-export function focusDetail(r: FortuneResult, cat: CatKey = '總運'): FocusDetail {
-  const main = r.cats.find((c) => c.key === cat) ?? r.cats[0];
+export function focusDetail(r: FortuneResult, cat: CatKey = '總運', allowKeys?: CatKey[]): FocusDetail {
+  const poolCats = allowKeys ? r.cats.filter((c) => allowKeys.includes(c.key)) : r.cats;
+  const main = poolCats.find((c) => c.key === cat) ?? poolCats[0] ?? r.cats[0];
   const factors = [
     ...main.factors,
-    ...r.cats.filter((c) => c.key !== main.key).flatMap((c) => c.factors),
+    ...poolCats.filter((c) => c.key !== main.key).flatMap((c) => c.factors),
   ];
   const seen = new Set<string>();
   const uniq: Factor[] = [];
@@ -141,7 +142,7 @@ export function focusDetail(r: FortuneResult, cat: CatKey = '總運'): FocusDeta
     score: main.score,
     rating: main.rating,
     reasons,
-    cats: affectedCats(r.cats),
+    cats: affectedCats(poolCats),
     advice,
   };
 }

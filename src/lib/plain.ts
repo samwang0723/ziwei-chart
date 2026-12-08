@@ -10,7 +10,7 @@ import { SIHUA, HUA, LUCKY, SHA, STEM_ELEMENT, BRANCH_ELEMENT } from './consts';
 import type { BaZi } from './bazi';
 import { tenGod, tenGodOfBranch, GOD_GROUP, relationsBetween } from './bazi';
 import { LUNAR_MONTH_CN } from './consts';
-import { adaptTalk, domainOf, HEALTH_DISCLAIMER, type LifeContext } from './life';
+import { adaptTalk, domainOf, catDisplayLabel, HEALTH_DISCLAIMER, type LifeContext } from './life';
 import { PALACE_PLAIN, MINOR_PLAIN, PATTERN_PLAIN } from '../kb/plainText';
 
 export interface PlainTalk {
@@ -531,28 +531,35 @@ export function monthNames(m: number) {
   return LUNAR_MONTH_CN[m - 1] || `${m}月`;
 }
 
-export function overviewFromCats(cats: { key: CatKey; score: number; rating: string; plain: PlainTalk; factors: Factor[] }[], scope: string): Overview {
+export function overviewFromCats(
+  cats: { key: CatKey; score: number; rating: string; plain: PlainTalk; factors: Factor[] }[],
+  scope: string,
+  opts?: { youth?: boolean; life?: LifeContext },
+): Overview {
+  const youth = !!opts?.youth;
+  const dom = (k: CatKey) => (opts?.life ? domainOf(k, opts.life) : CAT_DOMAIN[k]);
+  const lab = (k: CatKey) => catDisplayLabel(k, youth);
   const total = cats.find((c) => c.key === '總運') ?? cats[0];
   const best = [...cats].sort((a, b) => b.score - a.score)[0];
   const worst = [...cats].sort((a, b) => a.score - b.score)[0];
   let headline: string;
   const otherLow = [...cats].filter((c) => c.key !== '總運').sort((a, b) => a.score - b.score)[0];
   const lowKey = (worst.key === '總運' && otherLow) ? otherLow.key : worst.key;
-  if (total && total.score >= 65) headline = `${scope}整體走得比較順，尤其${CAT_DOMAIN[best.key]}較有發揮空間；即使如此，該講清楚的約定還是要寫下來。`;
-  else if (total && total.score < 45) headline = `${scope}步調宜放慢，先顧好${CAT_DOMAIN[lowKey]}這塊比較費心的地方；不是要你停下，而是把範圍縮小再推進。`;
-  else headline = `${scope}有機會也有功課：${CAT_DOMAIN[best.key]}相對較有助力，${CAT_DOMAIN[lowKey]}則需要多花心思溝通與整理。`;
+  if (total && total.score >= 65) headline = `${scope}整體走得比較順，尤其${dom(best.key)}較有發揮空間；即使如此，該講清楚的約定還是要寫下來。`;
+  else if (total && total.score < 45) headline = `${scope}步調宜放慢，先顧好${dom(lowKey)}這塊比較費心的地方；不是要你停下，而是把範圍縮小再推進。`;
+  else headline = `${scope}有機會也有功課：${dom(best.key)}相對較有助力，${dom(lowKey)}則需要多花心思溝通與整理。`;
   const reminders: string[] = [];
   const seenTip: string[] = [];
   if (best && best.score >= 55) {
     const g = firstLine(best.plain.good);
-    if (g) { reminders.push(`${best.key}的助力：${g}。不妨主動往這方面安排時間。`); seenTip.push(g); }
+    if (g) { reminders.push(`${lab(best.key)}的助力：${g}。不妨主動往這方面安排時間。`); seenTip.push(g); }
   }
   const cautionCats = [...cats].sort((a, b) => a.score - b.score);
   for (const c of cautionCats) {
     const tip = firstLine(c.plain.advice);
     if (!tip || seenTip.some((s) => similar(s, tip))) continue;
     seenTip.push(tip);
-    reminders.push(`${c.key}：${tip}。`);
+    reminders.push(`${lab(c.key)}：${tip}。`);
     if (reminders.length >= 6) break;
   }
   return { headline, reminders };

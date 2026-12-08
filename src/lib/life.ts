@@ -45,6 +45,28 @@ export function jobGroupOf(job?: string): JobGroup {
   return JOB_GROUP[job || ''] || 'other';
 }
 
+/** 實歲未滿 16 歲時，紫微運勢與報告以「學業」取代「工作」，並隱藏「愛情」「子女」。 */
+export function isYouthAge(birthYear: number, targetYear: number): boolean {
+  return targetYear - birthYear < 16;
+}
+export function youthLife(life: LifeContext | undefined, youth: boolean): LifeContext | undefined {
+  if (!youth) return life;
+  return { job: '學生', marriage: '未填', children: '未填' };
+}
+export function catDisplayLabel(cat: CatKey, youth: boolean): string {
+  if (!youth) return cat;
+  if (cat === '工作') return '學業';
+  return cat;
+}
+export function filterYouthCats<T extends { key: CatKey }>(list: T[], youth: boolean): T[] {
+  if (!youth) return list;
+  return list.filter((x) => x.key !== '愛情' && x.key !== '子女');
+}
+export function filterYouthKeys(keys: CatKey[], youth: boolean): CatKey[] {
+  if (!youth) return keys;
+  return keys.filter((k) => k !== '愛情' && k !== '子女');
+}
+
 /** 類別在白話標題裡的稱呼，隨職業／婚姻／子女調整。 */
 export function domainOf(cat: CatKey, life?: LifeContext): string {
   const g = jobGroupOf(life?.job);

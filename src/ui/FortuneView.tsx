@@ -4,7 +4,7 @@ import type { BaZi } from '../lib/bazi';
 import { fortune, fortuneSpan, weekDays, lunarMonthDays, dominantText, ziweiDecades, intersectedPeriods, lifeYearRange, MAIN_CATS, HEALTH_DISCLAIMER, FAMILY_NOTE, energyClass, type CatKey, type CatResult, type FortuneResult, type Breakdown, type BreakdownGroup } from '../lib/fortune';
 import type { Factor } from '../lib/engine/types';
 import { ScorePeriodSection } from './ScorePeriodSection';
-import type { LifeContext } from '../lib/life';
+import { isYouthAge, youthLife, catDisplayLabel, filterYouthCats, filterYouthKeys, type LifeContext } from '../lib/life';
 import { liunianList } from '../lib/bazi';
 import { withTiming, timingFromScores, monthNames } from '../lib/plain';
 import { LUNAR_MONTH_CN } from '../lib/consts';
@@ -53,13 +53,20 @@ function DateStrip({ base, setBase }: { base: string; setBase: (s: string) => vo
 }
 
 /** 吉凶雙軸：吉量（機會、成就）與凶量（壓力、耗損）分開看；兩者都高時標「高承重／高波動」 */
-function LoadCard({ r, unit }: { r: FortuneResult; unit: string }) {
+function LoadCard({ r, unit, youth = false }: { r: FortuneResult; unit: string; youth?: boolean }) {
   const l = r.load; if (!l) return null;
   const lv = (v: number, q: number, pos?: string) => `${Number.isFinite(q) && v >= q ? '偏強' : '一般'}${pos ? `（同層級${pos}）` : ''}`;
+  const fmtAreas = (arr?: string[]) => {
+    if (!arr?.length) return [];
+    const filtered = youth ? arr.filter((k) => k !== '愛情' && k !== '子女') : arr;
+    return filtered.map((k) => (youth && k === '工作' ? '學業' : k));
+  };
+  const good = fmtAreas(l.good);
+  const risk = fmtAreas(l.risk);
   return <div class={`loadcard${l.kind ? ` k-${l.kind === '高承重' ? 'bear' : 'wave'}` : ''}`}>
     <div class="ld-h">{l.kind && <span class="ld-badge">{l.kind}</span>}<span class="ld-axes">吉凶雙軸：吉（機會、成就）<b>{lv(l.g, l.gq, l.gPos)}</b>・凶（壓力、耗損）<b>{lv(l.x, l.xq, l.xPos)}</b></span></div>
     {l.kind && <p class="ld-t">{unit}{l.text!.replace(/^高承重：|^高波動：/, '屬於' + l.kind + '：')}</p>}
-    {(l.kind || l.notes?.length) && (l.good?.length || l.risk?.length) ? <p class="ld-areas">{l.good?.length ? <span>助力在<b>{l.good.join('、')}</b></span> : null}{l.risk?.length ? <span>風險在<b>{l.risk.join('、')}</b></span> : null}</p> : null}
+    {(l.kind || l.notes?.length) && (good.length || risk.length) ? <p class="ld-areas">{good.length ? <span>助力在<b>{good.join('、')}</b></span> : null}{risk.length ? <span>風險在<b>{risk.join('、')}</b></span> : null}</p> : null}
     {l.notes?.length ? <ul class="ld-notes">{l.notes.map((n) => <li key={n}>{n}</li>)}</ul> : null}
   </div>;
 }
@@ -70,12 +77,12 @@ function ScoreBits({ r }: { r: CatResult }) {
   </span>;
 }
 
-function CatCard({ r, title }: { r: CatResult; title?: string }) {
+function CatCard({ r, title, youth = false }: { r: CatResult; title?: string; youth?: boolean }) {
   const [open, setOpen] = useState(false);
   const factors = r.factors;
   return <div class={`catcard t-${r.tone}`}>
     <div class="cc-h" onClick={() => setOpen(!open)}>
-      <span class="cc-t">{title ?? r.key}</span>
+      <span class="cc-t">{title ?? catDisplayLabel(r.key, youth)}</span>
       <span class={`elabel t-${r.tone}`}>{r.label}</span>
       {r.toil && <span class="toil-badge">{r.toil.tag}</span>}
       {!r.toil && r.volatility && <span class="toil-badge">{r.volatility.tag}</span>}
@@ -136,23 +143,28 @@ function BreakdownView({ b }: { b: Breakdown }) {
   </div>;
 }
 
-function Donuts({ r }: { r: FortuneResult }) {
-  const n = r.cats.length;
+function Donuts({ r, youth = false }: { r: FortuneResult; youth?: boolean }) {
+  const shown = filterYouthCats(r.cats, youth);
+  const n = shown.length;
   const cls = n === 9 ? 'donuts nine' : n === 5 ? 'donuts five' : 'donuts';
-  return <div class={cls}>{r.cats.map((x) => <div class="donut-wrap" key={x.key}><Donut value={x.score} label={x.key} sub={x.rating} /></div>)}</div>;
+  return <div class={cls}>{shown.map((x) => <div class="donut-wrap" key={x.key}><Donut value={x.score} label={catDisplayLabel(x.key, youth)} sub={x.rating} /></div>)}</div>;
 }
 
 function DayPanel({ c, bz, date, life }: { c: ZChart; bz: BaZi; date: string; life?: LifeContext }) {
-  const r = useMemo(() => (fortune(c, bz, 'day', { date, life })), [c, bz, date, life]);
+  const youth = isYouthAge(bz.birthYear, Number(date.split('-')[0]));
+  const effLife = useMemo(() => youthLife(life, youth), [life, youth]);
+  const r = useMemo(() => (fortune(c, bz, 'day', { date, life: effLife })), [c, bz, date, effLife]);
+  const shown = filterYouthCats(r.cats, youth);
   return <div class="fpanel">
     <div class="fhead"><h3>{r.title}</h3><span>{r.zwLabel}　{r.bzLabel}</span></div>
-    <Donuts r={r} />
+    <Donuts r={r} youth={youth} />
     <p class="dom">{dominantText(r)}</p>
-    {r.cats.map((x) => <CatCard key={x.key} r={x} />)}
+    {shown.map((x) => <CatCard key={x.key} r={x} youth={youth} />)}
   </div>;
 }
 
-const SUB: { k: CatKey; t: string }[] = [{ k: '總運', t: '總體' }, { k: '工作', t: '工作' }, { k: '財運', t: '財運' }, { k: '愛情', t: '愛情' }, { k: '健康', t: '健康' }, { k: '家庭', t: '家庭' }];
+const subTabs = (youth: boolean): { k: CatKey; t: string }[] =>
+  filterYouthKeys(MAIN_CATS, youth).map((k) => ({ k, t: k === '總運' ? '總體' : catDisplayLabel(k, youth) }));
 
 function EnergyBars({ items, today }: { items: { key: string; md: string; wd?: string; prefix?: string; cat: CatResult }[]; today?: string }) {
   return <div class="bars clean">{items.map((d) => {
@@ -169,19 +181,23 @@ function EnergyBars({ items, today }: { items: { key: string; md: string; wd?: s
 
 function WeekPanel({ c, bz, date, life }: { c: ZChart; bz: BaZi; date: string; life?: LifeContext }) {
   const days = weekDays(date);
-  const res = useMemo(() => days.map((d) => (fortune(c, bz, 'day', { date: d.date, life }))), [c, bz, date, life]);
+  const youth = isYouthAge(bz.birthYear, Number(date.split('-')[0]));
+  const effLife = useMemo(() => youthLife(life, youth), [life, youth]);
+  const res = useMemo(() => days.map((d) => (fortune(c, bz, 'day', { date: d.date, life: effLife }))), [c, bz, date, effLife]);
+  const subs = subTabs(youth);
   const [sub, setSub] = useState<CatKey>('總運');
-  const ci = SUB.findIndex((s) => s.k === sub);
+  const activeSub: CatKey = subs.some((s) => s.k === sub) ? sub : '總運';
+  const pickCat = (r: FortuneResult, k: CatKey) => r.cats.find((x) => x.key === k) ?? r.cats[0];
   return <div class="fpanel">
     <div class="fhead"><h3>本周能量（{days[0].md}-{days[6].md}）</h3></div>
-    <div class="subtabs">{SUB.map((s) => <button key={s.k} class={s.k === sub ? 'on' : ''} onClick={() => setSub(s.k)}>{s.t}</button>)}</div>
+    <div class="subtabs">{subs.map((s) => <button key={s.k} class={s.k === activeSub ? 'on' : ''} onClick={() => setSub(s.k)}>{s.t}</button>)}</div>
     <div class="energy-box">
       <div class="blegend above"><span><i class="t-pos" />偏吉</span><span><i class="t-neg" />偏凶</span><span><i class="t-mix" />吉凶並見</span></div>
-      <EnergyBars today={ymd(new Date())} items={res.map((r, i) => ({ key: days[i].date, md: days[i].md, wd: days[i].wd, cat: r.cats[ci] }))} />
+      <EnergyBars today={ymd(new Date())} items={res.map((r, i) => ({ key: days[i].date, md: days[i].md, wd: days[i].wd, cat: pickCat(r, activeSub) }))} />
     </div>
-    {SUB.map((s, k) => { const best = res.reduce((a, r, i) => (r.cats[k].score > res[a].cats[k].score ? i : a), 0); const worst = res.reduce((a, r, i) => (r.cats[k].score < res[a].cats[k].score ? i : a), 0); return <div key={s.k}>
-      <CatCard r={res[best].cats[k]} title={`${s.k === '總運' ? '總運' : s.t} 週${days[best].wd}最強`} />
-      {s.k === sub && <p class="note">最弱：週{days[worst].wd}（{res[worst].cats[k].rating}・{res[worst].cats[k].score}）</p>}
+    {subs.map((s) => { const best = res.reduce((a, r, i) => (pickCat(r, s.k).score > pickCat(res[a], s.k).score ? i : a), 0); const worst = res.reduce((a, r, i) => (pickCat(r, s.k).score < pickCat(res[a], s.k).score ? i : a), 0); return <div key={s.k}>
+      <CatCard r={pickCat(res[best], s.k)} title={`${s.k === '總運' ? '總運' : s.t} 週${days[best].wd}最強`} youth={youth} />
+      {s.k === activeSub && <p class="note">最弱：週{days[worst].wd}（{pickCat(res[worst], s.k).rating}・{pickCat(res[worst], s.k).score}）</p>}
     </div>; })}
   </div>;
 }
@@ -201,23 +217,27 @@ function MonthPanel({ c, bz, date, onEnter, life }: { c: ZChart; bz: BaZi; date:
     setLm((p) => (p === nm ? p : nm));
   }, [date]);
   useCenterSelected(() => [monthRow.current], [ly, lm]);
-  const r = useMemo(() => (fortune(c, bz, 'month', { year: ly, lunarMonth: lm, life })), [c, bz, ly, lm, life]);
-  const list = useMemo(() => Array.from({ length: 12 }, (_, i) => fortune(c, bz, 'month', { year: ly, lunarMonth: i + 1, life }, ['總運'])), [c, bz, ly, life]);
+  const youth = isYouthAge(bz.birthYear, ly);
+  const effLife = useMemo(() => youthLife(life, youth), [life, youth]);
+  const r = useMemo(() => (fortune(c, bz, 'month', { year: ly, lunarMonth: lm, life: effLife })), [c, bz, ly, lm, effLife]);
+  const list = useMemo(() => Array.from({ length: 12 }, (_, i) => fortune(c, bz, 'month', { year: ly, lunarMonth: i + 1, life: effLife }, ['總運'])), [c, bz, ly, effLife]);
   const days = useMemo(() => lunarMonthDays(ly, lm), [ly, lm]);
-  const dayRes = useMemo(() => days.map((d) => fortune(c, bz, 'day', { date: d.date, life })), [c, bz, days, life]);
-  const ci = SUB.findIndex((s) => s.k === sub);
+  const dayRes = useMemo(() => days.map((d) => fortune(c, bz, 'day', { date: d.date, life: effLife })), [c, bz, days, effLife]);
+  const subs = subTabs(youth);
+  const activeSub: CatKey = subs.some((s) => s.k === sub) ? sub : '總運';
+  const shown = filterYouthCats(r.cats, youth);
   return <div class="fpanel">
     <div class="fhead"><h3>{ly}年 農曆{LUNAR_MONTH_CN[lm - 1]}（{r.range}）</h3><span>{r.zwLabel}　{r.bzLabel}</span></div>
     <div class="msel" ref={monthRow}><button onClick={() => setLy(ly - 1)} aria-label="上一年"><IconChevronLeft size={16} />{ly - 1}</button>{list.map((x, i) => <button key={i} class={i + 1 === lm ? 'on' : ''} onClick={() => setLm(i + 1)}><b>{LUNAR_MONTH_CN[i]}</b><small>{x.range}</small></button>)}<button onClick={() => setLy(ly + 1)} aria-label="下一年">{ly + 1}<IconChevronRight size={16} /></button></div>
-    <Donuts r={r} />
-    <div class="subtabs">{SUB.map((s) => <button key={s.k} class={s.k === sub ? 'on' : ''} onClick={() => setSub(s.k)}>{s.t}</button>)}</div>
+    <Donuts r={r} youth={youth} />
+    <div class="subtabs">{subs.map((s) => <button key={s.k} class={s.k === activeSub ? 'on' : ''} onClick={() => setSub(s.k)}>{s.t}</button>)}</div>
     <div class="energy-box">
       <div class="blegend above"><span><i class="t-pos" />偏吉</span><span><i class="t-neg" />偏凶</span><span><i class="t-mix" />吉凶並見</span></div>
-      <MonthEnergyChart today={ymd(new Date())} items={dayRes.map((fr, i) => ({ date: days[i].date, md: days[i].md, wd: days[i].wd, lunar: days[i].lunar, cat: fr.cats[ci] }))} />
+      <MonthEnergyChart today={ymd(new Date())} items={dayRes.map((fr, i) => ({ date: days[i].date, md: days[i].md, wd: days[i].wd, lunar: days[i].lunar, cat: fr.cats.find((x) => x.key === activeSub) ?? fr.cats[0] }))} />
     </div>
     <button class="enter" onClick={() => onEnter({ year: ly, month: lm })}>進入流月盤 <IconChevronRight size={16} /></button>
     <p class="dom">本月{dominantText(r)}</p>
-    {r.cats.map((x) => <CatCard key={x.key} r={x} />)}
+    {shown.map((x) => <CatCard key={x.key} r={x} youth={youth} />)}
   </div>;
 }
 
@@ -244,10 +264,12 @@ function YearPanel({ c, bz, date, onEnter, onJumpMonth, life }: { c: ZChart; bz:
     setY(todayY >= a && todayY <= b ? todayY : a);
   };
   const cur = years.find((x) => x.year === y);
+  const youth = isYouthAge(bz.birthYear, y);
+  const effLife = useMemo(() => youthLife(life, youth), [life, youth]);
   const all: CatKey[] = ['總運', '工作', '財運', '愛情', '健康', '家庭', '人際', '出行', '父母', '子女'];
-  const r = useMemo(() => (fortune(c, bz, 'year', { year: y, life }, all)), [c, bz, y, life]);
-  const months = useMemo(() => Array.from({ length: 12 }, (_, i) => (fortune(c, bz, 'month', { year: y, lunarMonth: i + 1, life }, all))), [c, bz, y, life]);
-  const cats = useMemo(() => r.cats.map((x) => ({ ...x, plain: withTiming(x.plain, timingFromScores(months.map((m, i) => ({ name: monthNames(i + 1), score: m.cats.find((c) => c.key === x.key)?.score ?? m.cats[0].score })))) })), [r, months]);
+  const r = useMemo(() => (fortune(c, bz, 'year', { year: y, life: effLife }, all)), [c, bz, y, effLife]);
+  const months = useMemo(() => Array.from({ length: 12 }, (_, i) => (fortune(c, bz, 'month', { year: y, lunarMonth: i + 1, life: effLife }, all))), [c, bz, y, effLife]);
+  const cats = useMemo(() => filterYouthCats(r.cats, youth).map((x) => ({ ...x, plain: withTiming(x.plain, timingFromScores(months.map((m, i) => ({ name: monthNames(i + 1), score: m.cats.find((c) => c.key === x.key)?.score ?? m.cats[0].score })))) })), [r, months, youth]);
   return <div class="fpanel">
     <div class="ysel">
       <div class="ysel-nav">
@@ -267,19 +289,20 @@ function YearPanel({ c, bz, date, onEnter, onJumpMonth, life }: { c: ZChart; bz:
       </div>
     </div>
     <div class="fhead"><h3>{y}年（農曆 {r.range}）</h3><span>{r.zwLabel}　{r.bzLabel}</span></div>
-    <div class="donuts nine">{cats.map((x) => <div class="donut-wrap" key={x.key}><Donut value={x.score} label={x.key} sub={x.rating} size={68} /></div>)}</div>
-    <LoadCard r={r} unit="這一年" />
+    <div class="donuts nine">{cats.map((x) => <div class="donut-wrap" key={x.key}><Donut value={x.score} label={catDisplayLabel(x.key, youth)} sub={x.rating} size={68} /></div>)}</div>
+    <LoadCard r={r} unit="這一年" youth={youth} />
     <button class="enter" onClick={() => onEnter({ year: y })}>進入流年盤 <IconChevronRight size={16} /></button>
     <p class="dom">{dominantText(r)}</p>
     <ScorePeriodSection
       uid={`year-${y}`}
       unit="month"
-      cats={MAIN_CATS}
+      cats={filterYouthKeys(MAIN_CATS, youth)}
+      labelOf={(k) => catDisplayLabel(k, youth)}
       currentId={(() => { const t = new Date(); const l = Solar.fromYmd(t.getFullYear(), t.getMonth() + 1, t.getDate()).getLunar(); return l.getYear() === y ? String(Math.abs(l.getMonth())) : undefined; })()}
       items={months.map((m, i) => ({ id: String(i + 1), label: LUNAR_MONTH_CN[i], result: m }))}
       onOpen={(id) => onJumpMonth(y, Number(id))}
     />
-    {cats.map((x) => <CatCard key={x.key} r={x} />)}
+    {cats.map((x) => <CatCard key={x.key} r={x} youth={youth} />)}
   </div>;
 }
 
@@ -300,8 +323,11 @@ function DecadePanel({ c, bz, onEnter, onJumpYear, life }: { c: ZChart; bz: BaZi
   const span = mode === 'dalim' ? { y0: dalims[di].startYear, y1: dalims[di].endYear }
     : mode === 'dayun' ? { y0: dayuns[yi].startYear, y1: dayuns[yi].endYear }
     : { y0: segs[si].startYear, y1: segs[si].endYear };
+  const youth = isYouthAge(bz.birthYear, Math.floor((span.y0 + span.y1) / 2));
+  const effLife = useMemo(() => youthLife(life, youth), [life, youth]);
   const cats: CatKey[] = MAIN_CATS;
-  const r = useMemo(() => (fortuneSpan(c, bz, span.y0, span.y1, cats, undefined, true, life)), [c, bz, span.y0, span.y1, life]);
+  const r = useMemo(() => (fortuneSpan(c, bz, span.y0, span.y1, cats, undefined, true, effLife)), [c, bz, span.y0, span.y1, effLife]);
+  const shown = filterYouthCats(r.cats, youth);
   useCenterSelected(() => [dalimRow.current, dayunRow.current, segRow.current], [span.y0, span.y1, mode]);
   const pickDalim = (k: number) => { setMode('dalim'); setDi(k); const hits = segs.map((s, i) => ({ s, i })).filter((x) => x.s.dalim.index === dalims[k].index); if (hits[0]) setSi(hits[0].i); const yk = dayuns.findIndex((d) => d.endYear >= dalims[k].startYear && d.startYear <= dalims[k].endYear); if (yk >= 0) setYi(yk); };
   const pickDayun = (k: number) => { setMode('dayun'); setYi(k); const hits = segs.map((s, i) => ({ s, i })).filter((x) => x.s.dayun.gz === dayuns[k].gz && x.s.dayun.startYear === dayuns[k].startYear); if (hits[0]) setSi(hits[0].i); const dk = dalims.findIndex((d) => d.endYear >= dayuns[k].startYear && d.startYear <= dayuns[k].endYear); if (dk >= 0) setDi(dk); };
@@ -325,18 +351,19 @@ function DecadePanel({ c, bz, onEnter, onJumpYear, life }: { c: ZChart; bz: BaZi
       })}</div>
     </>}
     <div class="fhead"><h3>{r.title}</h3><span>{r.zwLabel}</span><span>{r.bzLabel}</span></div>
-    <Donuts r={r} />
-    <LoadCard r={r} unit="這段期間" />
+    <Donuts r={r} youth={youth} />
+    <LoadCard r={r} unit="這段期間" youth={youth} />
     {mode !== 'dayun' && <button class="enter" onClick={() => onEnter({ decade: dalims[di].index })}>進入大限盤 <IconChevronRight size={16} /></button>}
-    <div class="catcard"><div class="cc-h"><span class="cc-t">這段總結</span></div><p class="cc-s">{dominantText(r)}分數由 {span.y0}–{span.y1} 的大限結構與各年平均（各占一半）合成：{r.cats.map((x) => `${x.key}${x.rating} ${x.score}`).join('、')}。{r.bestYear && r.worstYear && r.bestYear.year !== r.worstYear.year ? `這段期間較旺的是 ${r.bestYear.year} 年（總運 ${r.bestYear.score}），較弱的是 ${r.worstYear.year} 年（總運 ${r.worstYear.score}）。` : ''}</p></div>
+    <div class="catcard"><div class="cc-h"><span class="cc-t">這段總結</span></div><p class="cc-s">{dominantText(r)}分數由 {span.y0}–{span.y1} 的大限結構與各年平均（各占一半）合成：{shown.map((x) => `${catDisplayLabel(x.key, youth)}${x.rating} ${x.score}`).join('、')}。{r.bestYear && r.worstYear && r.bestYear.year !== r.worstYear.year ? `這段期間較旺的是 ${r.bestYear.year} 年（總運 ${r.bestYear.score}），較弱的是 ${r.worstYear.year} 年（總運 ${r.worstYear.score}）。` : ''}</p></div>
     {r.yearResults && r.years && r.yearResults.length > 0 && <ScorePeriodSection
       uid={`dec-${span.y0}-${span.y1}`}
       unit="year"
-      cats={MAIN_CATS}
+      cats={filterYouthKeys(MAIN_CATS, youth)}
+      labelOf={(k) => catDisplayLabel(k, youth)}
       currentId={now >= span.y0 && now <= span.y1 ? String(now) : undefined}
       items={r.yearResults.map((yr, i) => ({ id: String(r.years![i]), label: String(r.years![i]), result: yr }))}
       onOpen={(id) => onJumpYear(Number(id))}
     />}
-    {r.cats.map((x) => <CatCard key={x.key} r={x} />)}
+    {shown.map((x) => <CatCard key={x.key} r={x} youth={youth} />)}
   </div>;
 }

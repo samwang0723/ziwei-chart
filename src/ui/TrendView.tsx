@@ -71,7 +71,7 @@ function LoveSplit({ love, side, marriage }: { love: NonNullable<CatTrend['love'
 }
 
 export function TrendCard({ t, idx, life }: { t: CatTrend; idx: number; life?: LifeContext }) {
-  const shortHead = ({ 總運: '自身', 工作: '事業', 財運: '財運', 愛情: '感情', 健康: '健康', 家庭: '家庭' } as Record<string, string>)[t.key];
+  const shortHead = t.short ?? ({ 總運: '自身', 工作: '事業', 財運: '財運', 愛情: '感情', 健康: '健康', 家庭: '家庭' } as Record<string, string>)[t.key];
   const tone = t.energy.dir === '正能量' ? 'pos' : t.energy.dir === '負能量' ? 'neg' : 'mix';
   return <section class="trend-card" id={`trend-${t.key}`}>
     <h3 class="trend-title">{t.title}</h3>
@@ -108,7 +108,7 @@ export function TrendCard({ t, idx, life }: { t: CatTrend; idx: number; life?: L
 export function TrendSection({ trends, life, caption }: { trends: CatTrend[]; life?: LifeContext; caption?: string }) {
   return <div class="trends">
     {caption ? <p class="mode-cap">{caption}</p> : null}
-    <div class="trend-nav noprint">{trends.map((t) => <button key={t.key} onClick={() => document.getElementById(`trend-${t.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{({ 總運: '自身', 工作: '事業', 財運: '財運', 愛情: '感情', 健康: '健康', 家庭: '家庭' } as any)[t.key]}</button>)}</div>
+    <div class="trend-nav noprint">{trends.map((t) => <button key={t.key} onClick={() => document.getElementById(`trend-${t.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{t.short ?? ({ 總運: '自身', 工作: '事業', 財運: '財運', 愛情: '感情', 健康: '健康', 家庭: '家庭' } as any)[t.key]}</button>)}</div>
     {trends.map((t, i) => <TrendCard key={t.key} t={t} idx={i} life={life} />)}
     <p class="note trend-disclaimer">{TREND_DISCLAIMER}</p>
   </div>;

@@ -27,7 +27,7 @@ export interface PeriodNote { m: number; head: string; text: string; score: numb
 export interface Energy { head: string; dir: '正能量' | '負能量' | '平衡'; degree: string; score: number; pos: number; neg: number }
 export interface CatTrend {
   leapNote?: string;
-  key: CatKey; label: string; title: string; year: number; points: MonthPoint[]; energy: Energy;
+  key: CatKey; label: string; short?: string; title: string; year: number; points: MonthPoint[]; energy: Energy;
   best: PeriodNote[]; worst: PeriodNote[]; flat: boolean;
   love?: { best: { partner: string; single: string }; worst: { partner: string; single: string } };
   summary: { fortune: string; trouble: string; doGood: string; avoid: string };
@@ -120,13 +120,34 @@ const DO_AVOID: Record<string, { hi: [string[], string[]]; mid: [string[], strin
   },
 };
 
+const YOUTH_DO_AVOID: Partial<Record<CatKey, { hi: [string[], string[]]; mid: [string[], string[]]; lo: [string[], string[]] }>> = {
+  工作: {
+    hi: [['把想加強的科目或才藝排進固定計畫，主動爭取表現機會', '多閱讀、整理重點筆記，趁吸收快把基礎打紮實', '參加社團、競賽或嘗試新的學習方式'], ['因為學得順就掉以輕心、跳過基礎練習', '把課後活動排太滿，壓縮到睡眠與休息']],
+    mid: [['每天固定留一段專心讀書與寫作業的時間', '把不熟的單元拆小、錯題整理成自己的筆記', '有不懂的地方及早問師長或同學，不要堆到考前'], ['考前才臨時抱佛腳或熬夜趕進度', '邊讀書邊分心滑手機，拉長耗時卻沒記住']],
+    lo: [['先顧好基本功與課堂作業，把進度拆成每天做得到的小目標', '放慢步調、找老師或家人一起整理卡關的地方', '先顧好作息與睡眠，精神穩了學習效率才會回來'], ['因為一次考差就否定自己或直接放棄', '熬夜硬撐、一次把所有科目混在一起焦慮']],
+  },
+  財運: {
+    hi: [['練習把零用錢或紅包分成儲蓄與日常花費兩份', '買喜歡的東西前先列清單，存到目標再入手', '順手記錄花費，培養對金錢的基本感覺'], ['拿到零用錢或紅包就一時興起全部花掉', '跟風買自己其實用不到的東西']],
+    mid: [['先區分「需要」與「想要」，大一點的花費先和家人討論', '養成每週核對零用錢與儲蓄的小習慣', '把想買的東西寫下來，隔幾天再看還想不想要'], ['衝動課金、抽盲盒或跟風網購', '沒跟家人商量就和同學有金錢借貸']],
+    lo: [['把零用錢與紅包先存起來，減少衝動小額花費', '需要買學習用品或大件物品時先和家人一起規劃', '收好隨身物品與錢包，避免遺失'], ['為了面子請客或跟風消費', '把錢借給別人或隨意在網路上付費']],
+  },
+  家庭: {
+    hi: [['多和爸媽或家人分享學校和日常發生的事', '主動幫忙分擔一件家務，安排一起出遊或吃飯', '把感謝家人的話直接說出口'], ['因為相處順就把家人的付出當成理所當然', '答應家人的約定卻忘記做到']],
+    mid: [['固定留時間和家人聊聊天，有想法直接好好說', '尊重彼此的生活空間與作息，減少小摩擦', '有煩惱或課業壓力時可以找家人商量'], ['把心事悶在心裡，或用不說話表達生氣', '一直把答應家人的事往後拖']],
+    lo: [['多體諒家人的辛苦，家裡氣氛緊繃時先冷靜再溝通', '遇到委屈或壓力時找信任的長輩或老師聊聊', '把自己的作息與本分顧好，減少家人擔心'], ['在情緒上來時對家人說重話', '一有意見不合就關門冷戰']],
+  },
+};
+
 const pickTier = (score: number) => (score >= 58 ? 'hi' : score >= 45 ? 'mid' : 'lo') as 'hi' | 'mid' | 'lo';
 const list = (xs: string[]) => xs.join('；');
 const names = (ps: { m: number }[]) => ps.map((p) => `農曆${MONTH_LABEL[p.m - 1]}`).join('、');
 
-export function buildTrends(year: number, fr: FortuneResult, monthFr: FortuneResult[], life?: LifeContext): CatTrend[] {
+export function buildTrends(year: number, fr: FortuneResult, monthFr: FortuneResult[], life?: LifeContext, youth = false): CatTrend[] {
   const leap = leapMonthOf(year);
-  return TREND_CATS.filter((t) => fr.cats.some((c) => c.key === t.key) && monthFr.every((r) => r.cats.some((c) => c.key === t.key))).map(({ key, label, chart }) => {
+  const specs = TREND_CATS
+    .filter((t) => (!youth || t.key !== '愛情') && fr.cats.some((c) => c.key === t.key) && monthFr.every((r) => r.cats.some((c) => c.key === t.key)))
+    .map((t) => (youth && t.key === '工作' ? { ...t, label: '學業進修', chart: '學業運勢', short: '學業' } : t));
+  return specs.map(({ key, label, chart, short }) => {
     const points: MonthPoint[] = monthFr.map((r, i) => {
       const x = r.cats.find((c) => c.key === key)!;
       const jq = jieqiMonthOf(year, i + 1);
@@ -139,22 +160,22 @@ export function buildTrends(year: number, fr: FortuneResult, monthFr: FortuneRes
     const bestPts = sorted.slice(0, 2).sort((a, b) => a.m - b.m);
     const worstPts = sorted.slice(-2).sort((a, b) => a.m - b.m);
     const note = (pt: MonthPoint, best: boolean): PeriodNote => {
-      const p = plainFromFactors(pt.factors, key, { rating: pt.rating });
+      const p = plainFromFactors(pt.factors, key, { rating: pt.rating, life });
       const rel = best ? (pt.score >= 55 ? '' : '（相對於全年算是比較順的月份）') : (pt.score < 45 ? '' : '（相對於全年算是比較吃力的月份）');
       const text = best ? `${p.good}${rel}${p.advice}` : `${p.caution}${rel}${p.advice}`;
       return { m: pt.m, head: `農曆${pt.label}（${pt.range.text}）`, text, score: pt.score };
     };
     const t: CatTrend = {
-      key, label, title: `${year}年${chart}${chart.endsWith('走勢圖') ? '' : '走勢圖'}`, year, points, energy: energyOf(yr), flat,
+      key, label, short, title: `${year}年${chart}${chart.endsWith('走勢圖') ? '' : '走勢圖'}`, year, points, energy: energyOf(yr), flat,
       best: bestPts.map((p) => note(p, true)), worst: worstPts.map((p) => note(p, false)),
       yearFactors: yr.factors, yearScore: yr.score,
       leapNote: leap ? `這一年有閏${MONTH_LABEL[leap - 1].replace('月', '')}月，圖中以正常月份為準，閏月不另列。` : undefined,
       summary: { fortune: '', trouble: '', doGood: '', avoid: '' },
     };
     if (key === '愛情') t.love = { best: loveAdvice(sorted[0], true), worst: loveAdvice(sorted[sorted.length - 1], false) };
-    const p = plainFromFactors(yr.factors, key, { rating: yr.rating });
+    const p = plainFromFactors(yr.factors, key, { rating: yr.rating, life });
     const tier = pickTier(yr.score);
-    const [dos, donts] = DO_AVOID[key][tier];
+    const [dos, donts] = ((youth && YOUTH_DO_AVOID[key]) || DO_AVOID[key])[tier];
     const trend = flat ? '各月起伏不大，整年的節奏相當平穩。' : `${names(bestPts)}是比較順的時期，${names(worstPts)}則要放慢腳步。`;
     t.summary = {
       fortune: `${year}年${label}整體「${yr.rating}」（${yr.score} 分）。${p.headline}${p.good}${trend}`,
