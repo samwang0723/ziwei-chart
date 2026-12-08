@@ -62,13 +62,19 @@ function FocusList({ unit, cat, cats, labelOf, picks, onOpen }: {
   onOpen: (id: string) => void;
 }) {
   const unitName = unit === 'year' ? '年' : '月';
+  const highTitle = picks.highs.length > 0 && picks.highs.every((x) => x.item.score < 55)
+    ? `相對較穩的${unitName}`
+    : `較旺的${unitName}`;
+  const lowTitle = picks.lows.length > 0 && picks.lows.every((x) => x.item.score >= 45)
+    ? `相對偏低的${unitName}（仍屬平穩）`
+    : `較弱的${unitName}`;
   return <div class="focus-sec">
     <h4>重點關注</h4>
     {picks.flat
       ? <p class="note">這段期間各{unitName}的{labelOf(cat)}都接近，沒有特別突出的好{unitName}或弱{unitName}。</p>
       : <>
-        {picks.highs.length > 0 && <FocusGroup title={`較旺的${unitName}`} side="high" cat={cat} cats={cats} labelOf={labelOf} unit={unit} items={picks.highs} onOpen={onOpen} />}
-        {picks.lows.length > 0 && <FocusGroup title={`較弱的${unitName}`} side="low" cat={cat} cats={cats} labelOf={labelOf} unit={unit} items={picks.lows} onOpen={onOpen} />}
+        {picks.highs.length > 0 && <FocusGroup title={highTitle} side="high" cat={cat} cats={cats} labelOf={labelOf} unit={unit} items={picks.highs} onOpen={onOpen} />}
+        {picks.lows.length > 0 && <FocusGroup title={lowTitle} side="low" cat={cat} cats={cats} labelOf={labelOf} unit={unit} items={picks.lows} onOpen={onOpen} />}
       </>}
   </div>;
 }
@@ -86,7 +92,7 @@ function FocusGroup({ title, side, cat, cats, labelOf, unit, items, onOpen }: {
   return <div class={`focus-group ${side === 'high' ? 'hi' : 'lo'}`}>
     <h5>{title}</h5>
     {items.map((p) => {
-      const d = focusDetail(p.item.result, cat, cats);
+      const d = focusDetail(p.item.result, cat, cats, side);
       const catText = d.cats.length
         ? d.cats.map((c) => `${labelOf(c.key)} ${c.score}（${c.kind}）`).join('、')
         : '各類別差距不大';

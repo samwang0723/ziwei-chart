@@ -55,38 +55,73 @@ export function pickFocus<T extends { score: number }>(
 }
 
 const HUA = /化[祿權科忌]/;
-const LIU = /流(?:羊|陀|祿|馬|魁|鉞|昌|曲|鸞|喜)/;
+const LIU = /(?:流|運)(?:羊|陀|祿|馬|魁|鉞|昌|曲|鸞|喜)|煞坐流命|擎羊|陀羅|火星|鈴星|地空|地劫/;
 const GE = /朝垣|並明|火貪|鈴貪|雙祿|殺破狼|機月同梁|空宮|夾/;
 
 export function isHighlightFactor(f: Factor): boolean {
   return HUA.test(f.label) || LIU.test(f.label) || GE.test(f.label);
 }
 
-/** 挑出最能說明這一年／月的紫微因子：四化落宮、流羊流陀等流曜、被觸發的格局。 */
-export function pickReasonFactors(factors: Factor[], n = 5): Factor[] {
+/** 挑出最能說明這一年／月的紫微因子：四化落宮、流曜煞星、被觸發的格局。指定 side 時依「偏旺／偏弱」優先挑同方向因子。 */
+export function pickReasonFactors(factors: Factor[], n = 5, side?: FocusSide): Factor[] {
   const usable = factors.filter((f) => !f.noRaw);
+  const byMag = (a: Factor, b: Factor) => Math.abs(b.value) - Math.abs(a.value);
+  if (side) {
+    const match = usable.filter((f) => (side === 'low' ? f.value < 0 : f.value > 0));
+    if (match.length) {
+      const hi = match.filter(isHighlightFactor).sort(byMag);
+      const rest = match.filter((f) => !isHighlightFactor(f)).sort(byMag);
+      return [...hi, ...rest].slice(0, n);
+    }
+  }
   const prefer = usable.filter(isHighlightFactor);
   const pool = prefer.length ? prefer : usable.filter((f) => Math.abs(f.value) >= 5);
   const src = pool.length ? pool : usable;
-  return [...src].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, n);
+  return [...src].sort(byMag).slice(0, n);
 }
 
-export function formatReason(f: Factor): string {
+export function formatReason(f: Factor, withSign = false): string {
   // 標籤本身已含四化、流曜與落宮；過長的 why／plain 改留給建議欄，避免重點變成一整段。
-  return f.label.replace(/\s+/g, ' ').trim();
+  const clean = f.label.replace(/\s+/g, ' ').trim();
+  if (!withSign) return clean;
+  const s = f.value >= 0 ? `+${f.value.toFixed(1)}` : `−${Math.abs(f.value).toFixed(1)}`;
+  return `${clean}（${s}）`;
 }
 
-export type AffectedCat = { key: CatKey; score: number; kind: '高' | '低' };
+export type AffectedCat = { key: CatKey; score: number; kind: '高' | '低' | '偏高' | '偏低' };
 
-/** 列出明顯偏高（≥70）或偏低（≤35）的類別；若都在中段，只在高低差至少 15 分時標出最高與最低。 */
-export function affectedCats(cats: Pick<CatResult, 'key' | 'score'>[], opt?: { high?: number; low?: number; gap?: number }): AffectedCat[] {
+/** 列出明顯偏高（≥70）或偏低（≤35）的類別；指定 side 時也會補上該側最突出的類別（例如較弱卡的偏低項），避免只剩反方向類別。 */
+export function affectedCats(
+  cats: Pick<CatResult, 'key' | 'score'>[],
+  opt?: { high?: number; low?: number; gap?: number; side?: FocusSide },
+): AffectedCat[] {
   const hi = opt?.high ?? FOCUS_HIGH;
   const lo = opt?.low ?? FOCUS_LOW;
   const gap = opt?.gap ?? 15;
+  const side = opt?.side;
   const rest = cats.filter((c) => c.key !== '總運');
   const highs = rest.filter((c) => c.score >= hi).sort((a, b) => b.score - a.score);
   const lows = rest.filter((c) => c.score <= lo).sort((a, b) => a.score - b.score);
-  if (highs.length || lows.length) {
+
+  if (side === 'low') {
+    const weakList: AffectedCat[] = lows.length
+      ? lows.map((c) => ({ key: c.key, score: c.score, kind: '低' as const }))
+      : rest.filter((c) => c.score < 45).sort((a, b) => a.score - b.score).map((c) => ({ key: c.key, score: c.score, kind: '偏低' as const }));
+    if (!weakList.length && rest.length) {
+      const weakest = [...rest].sort((a, b) => a.score - b.score)[0];
+      if (weakest.score < 50) weakList.push({ key: weakest.key, score: weakest.score, kind: '偏低' });
+    }
+    if (weakList.length || highs.length) {
+      return [...weakList, ...highs.map((c) => ({ key: c.key, score: c.score, kind: '高' as const }))];
+    }
+  } else if (side === 'high') {
+    const strongList: AffectedCat[] = highs.length
+      ? highs.map((c) => ({ key: c.key, score: c.score, kind: '高' as const }))
+      : rest.filter((c) => c.score >= 60).sort((a, b) => b.score - a.score).map((c) => ({ key: c.key, score: c.score, kind: '偏高' as const }));
+    if (strongList.length || lows.length) {
+      return [...strongList, ...lows.map((c) => ({ key: c.key, score: c.score, kind: '低' as const }))];
+    }
+  } else if (highs.length || lows.length) {
     return [
       ...highs.map((c) => ({ key: c.key, score: c.score, kind: '高' as const })),
       ...lows.map((c) => ({ key: c.key, score: c.score, kind: '低' as const })),
@@ -118,31 +153,54 @@ function firstSentence(s: string | undefined): string {
 }
 
 /** 從既有的因子說明整理出這一年／月要關注的理由與建議。 */
-export function focusDetail(r: FortuneResult, cat: CatKey = '總運', allowKeys?: CatKey[]): FocusDetail {
+export function focusDetail(r: FortuneResult, cat: CatKey = '總運', allowKeys?: CatKey[], side?: FocusSide): FocusDetail {
   const poolCats = allowKeys ? r.cats.filter((c) => allowKeys.includes(c.key)) : r.cats;
   const main = poolCats.find((c) => c.key === cat) ?? poolCats[0] ?? r.cats[0];
-  const factors = [
-    ...main.factors,
-    ...poolCats.filter((c) => c.key !== main.key).flatMap((c) => c.factors),
-  ];
-  const seen = new Set<string>();
-  const uniq: Factor[] = [];
-  for (const f of factors) {
-    if (seen.has(f.label)) continue;
-    seen.add(f.label);
-    uniq.push(f);
+  const dedup = (fs: Factor[]) => {
+    const seen = new Set<string>();
+    const out: Factor[] = [];
+    for (const f of fs) {
+      if (seen.has(f.label)) continue;
+      seen.add(f.label);
+      out.push(f);
+    }
+    return out;
+  };
+  let chosen: Factor[];
+  if (side) {
+    // 優先從所選類別本身挑出同方向（偏弱挑扣分、偏旺挑加分）因子，避免被其他類別反方向大項洗版。
+    const mainPicked = pickReasonFactors(dedup(main.factors), 5, side);
+    if (mainPicked.length >= 3) {
+      chosen = mainPicked;
+    } else {
+      const others = poolCats
+        .filter((c) => c.key !== main.key)
+        .sort((a, b) => (side === 'low' ? a.score - b.score : b.score - a.score));
+      const extra = pickReasonFactors(dedup(others.flatMap((c) => c.factors)), 5, side);
+      chosen = dedup([...mainPicked, ...extra]).slice(0, 5);
+    }
+  } else {
+    const uniq = dedup([
+      ...main.factors,
+      ...poolCats.filter((c) => c.key !== main.key).flatMap((c) => c.factors),
+    ]);
+    chosen = pickReasonFactors(uniq);
   }
-  const reasons = pickReasonFactors(uniq).map(formatReason);
-  const advice = firstSentence(main.plain?.advice)
-    || firstSentence(main.plain?.caution)
-    || firstSentence(uniq.find((f) => f.snip?.tip)?.snip?.tip)
+  const reasons = chosen.map((f) => formatReason(f, !!side));
+  const advice = (side === 'low'
+    ? firstSentence(main.plain?.caution)
+      || firstSentence(chosen.find((f) => f.value < 0 && f.snip?.tip)?.snip?.tip)
+      || firstSentence(main.plain?.advice)
+    : firstSentence(main.plain?.advice)
+      || firstSentence(main.plain?.caution))
+    || firstSentence(chosen.find((f) => f.snip?.tip)?.snip?.tip)
     || firstSentence(main.summary)
     || '宜按這段的流年（或流月）四化與宮位提醒，穩妥安排，不必把分數當成預測。';
   return {
     score: main.score,
     rating: main.rating,
     reasons,
-    cats: affectedCats(poolCats),
+    cats: affectedCats(poolCats, { side }),
     advice,
   };
 }

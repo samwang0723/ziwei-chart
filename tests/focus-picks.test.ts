@@ -110,4 +110,44 @@ describe('受影響類別與紫微理由', () => {
     expect(d.cats.map((c) => c.key)).toEqual(['工作', '家庭', '愛情']);
     expect(d.advice).toBe('宜穩妥安排，先顧本業。');
   });
+
+  it('focusDetail 指定 side=low 時，只優先列出所選類別的扣分因子、補出偏低類別並優先顯示 caution', () => {
+    const cat = (key: CatKey, score: number, extra: Partial<CatResult> = {}): CatResult => ({
+      key, score, pos: 1, neg: 1, label: key, tone: 'mix', rating: score >= 70 ? '良好' : score < 45 ? '欠佳' : '平穩',
+      factors: extra.factors ?? [], energyWhy: '', summary: '摘要',
+      plain: { good: '', caution: extra.plain?.caution ?? '', advice: extra.plain?.advice ?? '正向建議。', headline: '' },
+      ziwei: { score, pos: 1, neg: 1, factors: [] }, weight: 1, ...extra,
+    });
+    const r = {
+      kind: 'year', title: '2033年', range: '', mingIndex: 0, stem: '', branch: '', gz: '', dominant: [], horoDate: '', weight: 1,
+      cats: [
+        cat('總運', 48, {
+          factors: [
+            { label: '流年巨門化權入大限命宮（三權）', value: 9, why: '權' },
+            { label: '運羊入流命宮', value: -5.3, why: '羊' },
+            { label: '流羊入流命宮（煞坐流命 ×0.6）', value: -4.5, why: '煞' },
+            { label: '火星（底盤）（煞坐流命 ×0.6）', value: -3.4, why: '火' },
+          ],
+          plain: { good: '', caution: '運羊入命宮：過程較容易碰到阻礙。', advice: '流年巨門化權：先寫再送。', headline: '' },
+        }),
+        cat('工作', 75, { factors: [{ label: '流年破軍化祿入流官祿（三祿）', value: 18, why: '祿' }] }),
+        cat('愛情', 73, { factors: [{ label: '流年巨門化權入流夫妻（三權）', value: 16, why: '權' }] }),
+        cat('財運', 70, { factors: [{ label: '流年太陰化科入流財帛（三科）', value: 12, why: '科' }] }),
+        cat('健康', 41, { factors: [] }),
+        cat('家庭', 57, { factors: [] }),
+      ],
+    } as FortuneResult;
+    const lowD = focusDetail(r, '總運', undefined, 'low');
+    expect(lowD.reasons).toEqual([
+      '運羊入流命宮（−5.3）',
+      '流羊入流命宮（煞坐流命 ×0.6）（−4.5）',
+      '火星（底盤）（煞坐流命 ×0.6）（−3.4）',
+    ]);
+    expect(lowD.cats[0]).toEqual({ key: '健康', score: 41, kind: '偏低' });
+    expect(lowD.advice).toBe('運羊入命宮：過程較容易碰到阻礙。');
+
+    const highD = focusDetail(r, '總運', undefined, 'high');
+    expect(highD.reasons[0]).toBe('流年巨門化權入大限命宮（三權）（+9.0）');
+    expect(highD.advice).toBe('流年巨門化權：先寫再送。');
+  });
 });
