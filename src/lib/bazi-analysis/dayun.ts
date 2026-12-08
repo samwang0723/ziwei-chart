@@ -8,6 +8,7 @@ import { tenGod, tenGodOfBranch, relationsBetween, HIDDEN, liunianList } from '.
 import { STEM_ELEMENT, BRANCH_ELEMENT } from '../consts';
 import type { DerivedChart } from './chart';
 import { evaluateYear, kongEffect, CHONG_MAP, type Element, type KongEffect } from './score';
+import { jobGroupOf, type LifeContext } from '../life';
 
 const PILLAR = ['年柱', '月柱', '日柱', '時柱'];
 const PILLAR_GONG = ['長輩、根基', '父母、職場', '夫妻宮、身體', '子女、專案、居所'];
@@ -146,17 +147,29 @@ function turnWindow(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
   return hits.length ? `${head}這步大運的窗內有：${hits.join('、')}，留意主題轉換。` : `${head}這步大運窗內沒有這類流年，轉折感不會特別集中在這兩年。`;
 }
 
-function handoverOf(dy: DaYun, bz: BaZi): string {
+function handoverOf(dy: DaYun, bz: BaZi, life?: LifeContext): string {
   const next = bz.dayun.find((d) => d.startYear === dy.endYear + 1);
   const inW = `${dy.startYear - 1}–${dy.startYear + 1}`;
   const outW = next ? `${dy.endYear}–${dy.endYear + 2}（接${next.gz}大運）` : '';
-  return `換運前後一年是交脫期：舊運的氣未退、新運的氣未穩。入運交脫期 ${inW}${outW ? `；出運交脫期 ${outW}` : ''}，這幾年在年表上會標「交脫期」。建議：重大且不可逆的決定（離職創業、大額投資、搬遷結婚）盡量延到新運的第 2–3 年再定；健康檢查可提早做；交脫期的起伏多半來自交接，不等於新運的全貌。`;
+  const jg = jobGroupOf(life?.job);
+  let examples = '離職創業、大額投資、搬遷結婚';
+  if (dy.endAge <= 18 || jg === 'student') examples = '轉學轉系、升學抉擇、轉換環境';
+  else if (dy.startAge >= 60 || jg === 'retire') examples = '大額資產變動、搬遷、醫療與養老安排';
+  else if (jg === 'owner') examples = '重大擴張、合夥變動、大額投資、搬遷';
+  else if (life?.marriage === '單身' || life?.marriage === '離婚/喪偶') examples = '離職轉職、大額投資、搬遷、重大關係承諾';
+  else if (life?.marriage === '已婚') examples = '離職創業、大額投資、置產搬遷';
+  return `換運前後一年是交脫期：舊運的氣未退、新運的氣未穩。入運交脫期 ${inW}${outW ? `；出運交脫期 ${outW}` : ''}，這幾年在年表上會標「交脫期」。建議：重大且不可逆的決定（${examples}）盡量延到新運的第 2–3 年再定；健康檢查可提早做；交脫期的起伏多半來自交接，不等於新運的全貌。`;
 }
 
 function lifeStageOf(dy: DaYun, bz: BaZi): string {
   const n = bz.dayun.findIndex((d) => d.startYear === dy.startYear) + 1;
-  const st = (KB.lifeStage as { max: number; name: string; text: string }[]).find((x) => n <= x.max)!;
-  return `這是第 ${n} 步大運（${dy.startAge}–${dy.endAge} 歲），${st.text}。`;
+  const midAge = (dy.startAge + dy.endAge) / 2;
+  let stageText: string;
+  if (midAge <= 15) stageText = '屬童年與求學打底期：環境、家庭與學習習慣的底色';
+  else if (midAge <= 35) stageText = '屬青年探索與累積期：學業、職涯起步、感情與第一桶金';
+  else if (midAge <= 55) stageText = '屬中年決勝與兌現期：前面累積的實力與人脈在這裡見分曉';
+  else stageText = '屬熟齡與晚年收成期：健康、精神、傳承與家庭重心';
+  return `這是第 ${n} 步大運（${dy.startAge}–${dy.endAge} 歲），${stageText}。`;
 }
 
 function shishenReading(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
@@ -165,14 +178,18 @@ function shishenReading(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
   const who = `日主${bz.strength.verdict}`;
   const el = (z: string) => xiWord(ch, z);
   const gEl = STEM_ELEMENT[dy.gz[0]], zEl = BRANCH_ELEMENT[dy.gz[1]];
-  const gT = SHISHEN_DY[gG]?.[side], zT = SHISHEN_DY[zG]?.[side];
+  const soften = (t?: string) => {
+    if (!t || !ch.neutral) return t ?? '';
+    return t.replace(/^身強/, '中和偏強').replace(/^身弱/, '中和偏弱');
+  };
+  const gT = soften(SHISHEN_DY[gG]?.[side]), zT = soften(SHISHEN_DY[zG]?.[side]);
   if (!gT) return '';
   if (gG === zG) return `${who}：天干地支都是${gG}（${gEl === zEl ? `${gEl}${el(gEl)}` : `${gEl}${el(gEl)}、${zEl}${el(zEl)}`}）。${gT}。`;
-  return `${who}：天干${gG}（${gEl}${el(gEl)}）——${gT}；地支主氣${zG}（${zEl}${el(zEl)}）——${zT ?? ''}。`;
+  return `${who}：天干${gG}（${gEl}${el(gEl)}）——${gT}；地支主氣${zG}（${zEl}${el(zEl)}）——${zT}。`;
 }
 
 /** 與前後五年表重疊的大運（含當步與下一步），各自寫一份結構。 */
-export function buildDayunStructures(bz: BaZi, ch: DerivedChart, fromYear: number, toYear: number, nowYear: number): DayunStructure[] {
+export function buildDayunStructures(bz: BaZi, ch: DerivedChart, fromYear: number, toYear: number, nowYear: number, life?: LifeContext): DayunStructure[] {
   const hit = bz.dayun.filter((d) => d.endYear >= fromYear && d.startYear <= toYear);
   return hit.map((d) => {
     const kong = kongEffect('大運', d.gz[1], ch, false);
@@ -189,7 +206,7 @@ export function buildDayunStructures(bz: BaZi, ch: DerivedChart, fromYear: numbe
       節奏參考: paceOf(d, bz, ch),
       應期: yingqiOf(d, bz, ch),
       轉折窗: turnWindow(d, bz, ch),
-      交脫期: handoverOf(d, bz),
+      交脫期: handoverOf(d, bz, life),
       人生階段: lifeStageOf(d, bz),
       十神讀法: shishenReading(d, bz, ch),
       tags: kong ? [kong.tag] : [],

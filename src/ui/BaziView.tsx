@@ -36,10 +36,14 @@ export function MingGongSwitch({ value, onChange }: { value: MingGongMethod; onC
   </div>;
 }
 
+type BaziFocus = { year: number; monthGz?: string; dayGz?: string };
+
 export function BaziView({ bz, nowYear, life }: { bz: BaZi; nowYear: number; life?: LifeContext }) {
   const [mode, setMode] = useState<'fine' | 'simple'>('fine');
   const [method, setMethod] = useState<MingGongMethod>(() => loadMingGongMethod());
+  const [focus, setFocus] = useState<BaziFocus>({ year: nowYear });
   useEffect(() => saveMingGongMethod(method), [method]);
+  useEffect(() => { setFocus({ year: nowYear }); }, [bz.birthYear, bz.solar.y, bz.solar.m, bz.solar.d, bz.solar.h, bz.gender, nowYear]);
   return <div class="bazi">
     <div class="toolbar">
       <div class="seg">
@@ -48,13 +52,13 @@ export function BaziView({ bz, nowYear, life }: { bz: BaZi; nowYear: number; lif
       </div>
       <MingGongSwitch value={method} onChange={setMethod} />
     </div>
-    {mode === 'fine' ? <FineChart bz={bz} nowYear={nowYear} method={method} life={life} /> : <SimpleBazi bz={bz} nowYear={nowYear} method={method} life={life} />}
+    {mode === 'fine' ? <FineChart bz={bz} nowYear={nowYear} method={method} life={life} onFocus={setFocus} /> : <SimpleBazi bz={bz} nowYear={nowYear} method={method} life={life} onFocus={setFocus} />}
     <ChengguCard bz={bz} />
-    <BaziAnalysis bz={bz} nowYear={nowYear} />
+    <BaziAnalysis bz={bz} nowYear={nowYear} focusYear={focus.year} focusMonthGz={focus.monthGz} focusDayGz={focus.dayGz} life={life} />
   </div>;
 }
 
-function SimpleBazi({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; method: MingGongMethod; life?: LifeContext }) {
+function SimpleBazi({ bz, nowYear, method, life, onFocus }: { bz: BaZi; nowYear: number; method: MingGongMethod; life?: LifeContext; onFocus?: (f: BaziFocus) => void }) {
   const dm = bz.dayMaster;
   const curIdx = Math.max(0, bz.dayun.findIndex((d) => nowYear >= d.startYear && nowYear <= d.endYear));
   const [dyi, setDyi] = useState(curIdx);
@@ -68,6 +72,7 @@ function SimpleBazi({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; 
   const sYear = useRef<HTMLDivElement>(null);
   const sMonth = useRef<HTMLDivElement>(null);
   useCenterSelected(() => [sYun.current, sYear.current, sMonth.current], [dyi, yr, mi, years, months]);
+  useEffect(() => { onFocus?.({ year: yr, monthGz: mi != null ? months[mi]?.gz : undefined }); }, [yr, mi, months, onFocus]);
   const GZ = ({ gz, label, sub }: { gz: string; label?: string; sub?: string }) => <div class="gz">
     {label && <div class="gz-l">{label}</div>}
     <div class="gz-god">{short(tenGod(dm, gz[0]))}</div>
@@ -113,7 +118,7 @@ function SimpleBazi({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; 
 }
 
 
-function FineChart({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; method: MingGongMethod; life?: LifeContext }) {
+function FineChart({ bz, nowYear, method, life, onFocus }: { bz: BaZi; nowYear: number; method: MingGongMethod; life?: LifeContext; onFocus?: (f: BaziFocus) => void }) {
   const dm = bz.dayMaster;
   const today = new Date();
   const ty = today.getFullYear(), todayStr = ymd(today);
@@ -183,6 +188,9 @@ function FineChart({ bz, nowYear, method, life }: { bz: BaZi; nowYear: number; m
   const yGz = yInfo?.gz;
   const m = months[mi];
   const dInfo = day ? days.find((x) => x.date === day) : undefined;
+  useEffect(() => {
+    onFocus?.({ year: yr, monthGz: m?.gz, dayGz: showDay && dInfo ? dInfo.gz : undefined });
+  }, [yr, m?.gz, showDay, dInfo?.gz, onFocus]);
 
   const cols = useMemo(() => [
     ...natalCols(bz),

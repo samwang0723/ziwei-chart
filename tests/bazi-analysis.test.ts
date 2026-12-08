@@ -216,3 +216,53 @@ describe('大運補充：節奏、交脫期、轉折窗、人生階段、疊加�
     expect(rep().dayunStructures.every((d) => d.tags[0] === '大運忌神逢空（減損 +1.8）')).toBe(true);
   });
 });
+
+describe('時間與人物情境動態（幼童／高齡／平衡盤／選年連動／LifeContext）', () => {
+  it('幼童盤（2024 年生）不出現出生前年份或負歲數，也不出現「中年」與育兒建議', () => {
+    const rep = buildBaziReport(buildBazi(2024, 5, 1, 10, 0, '女'), 2026);
+    expect(rep.years.rows).toHaveLength(11);
+    expect(rep.years.rows[0].year).toBe(2024);
+    expect(rep.years.rows.every((r) => r.age >= 1)).toBe(true);
+    expect(rep.topics[6].t).not.toContain('中年');
+    expect(rep.topics[4].t).not.toContain('孩子有主見');
+    expect(rep.topics[0].h).toContain('課業');
+  });
+
+  it('高齡已過大運盤（1920 年生）空亡不倒回童年大運，學業不寫中年', () => {
+    const rep = buildBaziReport(buildBazi(1920, 5, 1, 8, 0, '男'), 2026);
+    expect(rep.kong.runs).toHaveLength(0);
+    expect(rep.kong.conclusion).not.toContain('1921');
+    expect(rep.topics[6].t).not.toContain('中年');
+  });
+
+  it('明面五行均衡且無沖害的盤，健康段不出現殘缺開頭「→；」', () => {
+    const rep = buildBaziReport(buildBazi(1962, 3, 10, 14, 0, '男'), 2026);
+    expect(rep.topics[2].t.startsWith('→')).toBe(false);
+    expect(rep.topics[2].t).toContain('均衡');
+  });
+
+  it('跟隨上方所選年份／流月／流日動態切換視窗並產生當期解讀', () => {
+    const rep = buildBaziReport(sam(), 2036, { realNowYear: 2026, focusMonthGz: '庚寅', focusDayGz: '丙午' });
+    expect(rep.years.rows[0].year).toBe(2031);
+    expect(rep.years.rows[rep.years.rows.length - 1].year).toBe(2041);
+    expect(rep.years.intro).toContain('2036年');
+    expect(rep.focusDetails).toHaveLength(2);
+    expect(rep.focusDetails[0].label).toBe('所選流月');
+    expect(rep.focusDetails[1].text).toContain('沖日支');
+  });
+
+  it('依 LifeContext（職業／婚姻／子女）動態調整分項、建議、交脫期與追問', () => {
+    const ownerSingle = buildBaziReport(sam(), 2026, { life: { job: '創業/老闆', marriage: '單身', children: '無' } });
+    expect(ownerSingle.topics[0].t).toContain('產品');
+    expect(ownerSingle.topics[4].h).toContain('作品');
+    expect(ownerSingle.topics[4].t).toContain('無子女者');
+    expect(ownerSingle.advice[3].t).not.toContain('高層或伴侶');
+    expect(ownerSingle.dayunStructures[0].交脫期).toContain('重大擴張');
+    expect(ownerSingle.questions[2]).toContain('事業擴張');
+
+    const retiree = buildBaziReport(sam(), 2026, { life: { job: '退休', marriage: '已婚', children: '有' } });
+    expect(retiree.topics[0].h).toContain('生活與重心');
+    expect(retiree.topics[1].t).toContain('穩健保本');
+    expect(retiree.questions[2]).toContain('資產守成');
+  });
+});

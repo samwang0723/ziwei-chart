@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:regression": "vitest run tests/engine-pipeline.test.ts tests/scoring-rules.test.ts tests/scoring-levels.test.ts tests/fortune-spread.test.ts tests/fortune-yimao.test.ts tests/fortune-combined.test.ts tests/t17-explain.test.ts tests/public-figures.test.ts tests/plain-specific.test.ts tests/docs-sync.test.ts tests/zh-tw.test.ts",
+    "test:regression": "vitest run tests/engine-pipeline.test.ts tests/scoring-rules.test.ts tests/scoring-levels.test.ts tests/fortune-spread.test.ts tests/fortune-yimao.test.ts tests/fortune-combined.test.ts tests/t17-explain.test.ts tests/public-figures.test.ts tests/plain-specific.test.ts tests/bazi-analysis.test.ts tests/bazi-gujian.test.ts tests/docs-sync.test.ts tests/zh-tw.test.ts",
     "classics": "node scripts/build-classics.mjs"
   },
   "dependencies": {

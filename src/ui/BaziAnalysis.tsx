@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { BaZi } from '../lib/bazi';
+import type { LifeContext } from '../lib/life';
 import { buildBaziReport, type YearRow } from '../lib/bazi-analysis';
 import { kongQuotes, gejuQuotes, dayunQuotes, yearQuotes, rishiQuotes, type Quote, type RishiTable } from '../lib/bazi-analysis/gujian';
 import { STEM_ELEMENT, BRANCH_ELEMENT, ELEMENT_CLASS } from '../lib/consts';
@@ -83,10 +84,21 @@ function Extras({ r, brief = false }: { r: YearRow; brief?: boolean }) {
   </div>;
 }
 
-export function BaziAnalysis({ bz, nowYear }: { bz: BaZi; nowYear: number }) {
-  const rep = useMemo(() => buildBaziReport(bz, nowYear), [bz, nowYear]);
+export function BaziAnalysis({ bz, nowYear, focusYear, focusMonthGz, focusDayGz, life }: { bz: BaZi; nowYear: number; focusYear?: number; focusMonthGz?: string; focusDayGz?: string; life?: LifeContext }) {
+  const activeYear = focusYear ?? nowYear;
+  const rep = useMemo(
+    () => buildBaziReport(bz, activeYear, { life, realNowYear: nowYear, focusMonthGz, focusDayGz }),
+    [bz, activeYear, life, nowYear, focusMonthGz, focusDayGz],
+  );
   const rows = rep.years.rows;
-  const [sel, setSel] = useState(() => Math.max(0, rows.findIndex((r) => r.isNow)));
+  const [sel, setSel] = useState(() => {
+    const idx = rows.findIndex((r) => r.year === activeYear);
+    return idx >= 0 ? idx : Math.max(0, rows.findIndex((r) => r.isNow));
+  });
+  useEffect(() => {
+    const idx = rows.findIndex((r) => r.year === activeYear);
+    setSel(idx >= 0 ? idx : Math.max(0, rows.findIndex((r) => r.isNow)));
+  }, [bz, activeYear, rows]);
   const cur = rows[Math.min(sel, rows.length - 1)];
   const [showWs, setShowWs] = useState(false);
   const [rishi, setRishi] = useState<RishiTable | null>(null);
@@ -126,6 +138,7 @@ export function BaziAnalysis({ bz, nowYear }: { bz: BaZi; nowYear: number }) {
 
     <section class="ba-sec">
       <h4>三、前後五年大運流年走勢（{rows[0].year}–{rows[rows.length - 1].year}）</h4>
+      {activeYear !== nowYear && <p class="note">已連動上方所選年份：{activeYear} 年（點上方「今」按鈕可切回今年 {nowYear}）。</p>}
       <p>{rep.years.intro}</p>
       {rep.dayunStructures.length ? <div class="ba-dy-list">
         {rep.dayunStructures.map((d) => <article key={d.gz + d.startYear} class={`ba-dy ${d.isCurrent ? 'now' : ''}`}>
@@ -151,6 +164,9 @@ export function BaziAnalysis({ bz, nowYear }: { bz: BaZi; nowYear: number }) {
         <span class={`elabel t-${TONE[cur.label]}`}>{cur.label}</span>
         <span class="mr-ratio">變動值 {cur.vol}</span>
         <Extras r={cur} />
+        {cur.year === rep.focusYear && rep.focusDetails.length > 0 && <div class="ba-ext">
+          {rep.focusDetails.map((d) => <div key={d.label} class="ba-nt"><b>{d.label}</b> <Gz gz={d.gz} />：{d.text}</div>)}
+        </div>}
         <Gujian quotes={gYear} />
       </div>
       <div class="note ba-legend">線：吉凶分（0–100，60 為基準）；灰柱：變動值（沖 +30、害 +15）。點一下年份看細節。</div>
