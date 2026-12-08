@@ -5,7 +5,7 @@
 import type { BaZi, DaYun } from '../bazi';
 import { tenGod, tenGodOfBranch, GOD_GROUP, elementOfGroup, changsheng, HIDDEN, liunianList } from '../bazi';
 import { STEM_ELEMENT, BRANCH_ELEMENT } from '../consts';
-import { jobGroupOf, type LifeContext } from '../life';
+import { isYouthAge, jobGroupOf, type LifeContext } from '../life';
 import { deriveChart, elementsVisible, KE, SHENG, type DerivedChart } from './chart';
 import { evaluateYear, scoreLabel, LIUHE_MAP, CHONG_MAP, HAI_MAP, type YearEval, type Element } from './score';
 import { buildDayunStructures, yearExtra, type DayunStructure } from './dayun';
@@ -21,6 +21,7 @@ export const DISCLAIMER = '本分析為文化娛樂參考，非專業決策依�
 const PILLAR = ['年柱', '月柱', '日柱', '時柱'];
 const PILLAR_SHORT = ['年', '月', '日', '時'];
 const PILLAR_AREA = ['長輩、根基', '職場環境、父母', '感情、身體', '子女、專案、居所'];
+const YOUTH_PILLAR_AREA = ['家庭根基', '師長與學習環境', '情緒、作息', '才藝、興趣與目標'];
 const GOD_CH: Record<string, string> = { 比肩: '比', 劫財: '劫', 食神: '食', 傷官: '傷', 偏財: '才', 正財: '財', 七殺: '殺', 正官: '官', 偏印: '梟', 正印: '印' };
 const SEASON: Record<string, string> = { 寅: '初春木旺', 卯: '仲春木旺', 辰: '暮春土旺木餘', 巳: '初夏火旺', 午: '仲夏火旺', 未: '土旺火餘', 申: '初秋金旺', 酉: '仲秋金旺', 戌: '土燥金餘', 亥: '初冬水旺', 子: '隆冬水旺', 丑: '寒土凍水' };
 const ORGAN: Record<string, string> = { 木: '肝膽、筋骨', 火: '心血管、睡眠與神經緊繃', 土: '脾胃', 金: '肺與呼吸、皮膚', 水: '泌尿腎臟' };
@@ -32,6 +33,7 @@ const CHILD_TRAIT: Record<string, string> = { 食神: '聰明，表達與創意�
 const SPOUSE_TONE: Record<string, string> = { 比劫: '主見強', 官殺: '伴侶有主導性', 印: '重照顧與安全感', 財: '重實際生活', 食傷: '重感受與表達' };
 const KONG_HARM: Record<string, string> = { 食傷: '食傷洩身、傷官見官的折損是非', 財: '財多身弱的消耗', 官殺: '官殺攻身的壓力', 印: '印旺的拖延依賴', 比劫: '比劫爭財的耗損' };
 const NEXT_RUN: Record<string, string> = { 食傷: '從實戰執行轉向輸出與創新', 印: '從實戰執行轉向資源整合與傳承', 財: '把專業累積轉成資產', 官殺: '承接更大的權責', 比劫: '經營團隊與合作關係' };
+const YOUTH_NEXT_RUN: Record<string, string> = { 食傷: '把好奇心與想法轉化成專長作品與表達力', 印: '打好學科基礎、培養長期閱讀與思考習慣', 財: '建立時間管理、自律與務實執行的好習慣', 官殺: '在升學與規範要求下穩住心態、提升抗壓力', 比劫: '在同儕合作與良性競爭中找到自己的定位' };
 
 const fmt = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 const uniq = <T,>(a: T[]) => [...new Set(a)];
@@ -110,9 +112,18 @@ function yearGodText(bz: BaZi, ch: DerivedChart, gz: string) {
   return { gods: `${g1}/${g2}`, text: `${g1}/${g2}（${el}）`, g1, g2 };
 }
 
-function areasFor(bz: BaZi, gz: string, ev: YearEval): string[] {
+function areasFor(bz: BaZi, gz: string, ev: YearEval, youth = false): string[] {
   const dm = bz.dayMaster; const male = bz.gender === '男';
   const map = (grp: string): string[] => {
+    if (youth) {
+      switch (grp) {
+        case '比劫': return ['同儕', '合作'];
+        case '印': return ['學業', '考試', '師長'];
+        case '食傷': return ['才藝', '表達', '學習'];
+        case '財': return ['自律', '專注'];
+        default: return ['學業要求', '考評'];
+      }
+    }
     switch (grp) {
       case '比劫': return ['人脈', '合作'];
       case '印': return ['學業', '資產', '貴人'];
@@ -122,11 +133,12 @@ function areasFor(bz: BaZi, gz: string, ev: YearEval): string[] {
     }
   };
   const ga = map(GOD_GROUP[tenGod(dm, gz[0])]); const za = map(GOD_GROUP[tenGodOfBranch(dm, gz[1])]);
+  const pillarAreas = youth ? YOUTH_PILLAR_AREA : PILLAR_AREA;
   const hitAreas: string[] = [];
   for (const h of ev.hits) {
-    if (h.kind === '沖') hitAreas.push(...(h.dayZhi ? ['感情', '變動'] : [PILLAR_AREA[bz.pillars.findIndex((p) => p.zhi === h.with)].split('、')[0], '變動']));
+    if (h.kind === '沖') hitAreas.push(...(h.dayZhi ? (youth ? ['情緒', '作息變動'] : ['感情', '變動']) : [pillarAreas[bz.pillars.findIndex((p) => p.zhi === h.with)].split('、')[0], '變動']));
     if (h.kind === '害') hitAreas.push('健康');
-    if (h.kind === '三合' && h.xi) hitAreas.push('佈局');
+    if (h.kind === '三合' && h.xi) hitAreas.push(youth ? '學習順勢' : '佈局');
   }
   return uniq([ga[0], za[0], ...hitAreas, ...ga, ...za]).slice(0, 3);
 }
@@ -138,22 +150,35 @@ const GROUP_PHRASE: Record<string, [string, string]> = {
   財: ['財星得用，利進財、投資與談判', '財運機會多但消耗大，開支與情緒起伏需控'],
   官殺: ['官殺得用，利升遷、權責提升與名聲', '責任與難度升級，壓力偏大'],
 };
+const YOUTH_GROUP_PHRASE: Record<string, [string, string]> = {
+  比劫: ['比劫幫身，同儕互動熱絡、一起切磋學習有助力', '比劫偏重，容易和同學比較或分心貪玩，專注度需顧'],
+  印: ['印星生身，利讀書吸收、考運與師長貴人提點', '印星過旺，容易想太多或拖延，讀書宜配合練習與輸出'],
+  食傷: ['食傷洩秀，思維靈活、利才藝創作與解題表達', '想法活躍但容易坐不住，學業上宜定下固定複習節奏'],
+  財: ['財星得用，做事條理分明，能把讀書計畫落實執行', '外務與分心事較多，讀書專注力與日常花費需控管'],
+  官殺: ['官殺得用，自律度提升、利考試評比與學業表現', '課業要求與考試壓力偏重，宜分段消化、避免硬扛'],
+};
 const PAIR_PHRASE: Record<string, string> = {
   '官殺+印': '官印相生，專業認可與職位穩升', '印+官殺': '印星化官殺生身，利權責提升、貴人相助',
   '食傷+財': '食傷生財，利專業變現', '財+官殺': '財生官殺，事業擴張伴隨壓力', '官殺+財': '財官並見，責任與報酬同步放大',
 };
+const YOUTH_PAIR_PHRASE: Record<string, string> = {
+  '官殺+印': '官印相生，學業評比與讀書吸收同步提升，師長認可', '印+官殺': '印星化壓力為學習動力，利考試表現與師長提點',
+  '食傷+財': '思考與執行銜接順暢，利把想法轉成具體學習成果', '財+官殺': '自律與學業目標並進，但課業負擔也較明顯', '官殺+財': '課業要求與日常安排同步加重，須顧好時間管理',
+};
 const LABEL_END: Record<string, string> = { 大吉: '近十年最具收穫感的年份之一', 吉: '宜主動佈局', 中吉: '穩中有進', 中平: '動中求穩', 平: '宜守成整頓', 平中帶動: '想法與變動增加，靠專業輸出站穩', 凶: '忌衝動與過勞，重大決定多做沙盤推演' };
+const YOUTH_LABEL_END: Record<string, string> = { 大吉: '學習吸收與表現最亮眼的年份之一', 吉: '適合主動把握學習與才藝機會', 中吉: '學業穩中有進', 中平: '在變動中穩住讀書節奏', 平: '宜先顧好基本功與作息', 平中帶動: '想法與變動增加，靠固定複習節奏站穩', 凶: '忌熬夜硬撐，先把基礎課業與身心節奏顧穩' };
 
-function trendFor(bz: BaZi, ch: DerivedChart, year: number, gz: string, ev: YearEval, label: string): string {
+function trendFor(bz: BaZi, ch: DerivedChart, year: number, gz: string, ev: YearEval, label: string, youth = false): string {
   const dm = bz.dayMaster;
   const s: string[] = [];
   const next = bz.dayun.find((d) => d.startYear === year);
   const cur = bz.dayun.find((d) => year >= d.startYear && year <= d.endYear);
   if (next) s.push(`入${next.gz}大運`);
   else if (cur && cur.endYear === year && bz.dayun.some((d) => d.startYear === year + 1)) s.push('大運交脫前一年');
+  const pillarAreas = youth ? YOUTH_PILLAR_AREA : PILLAR_AREA;
   for (const h of ev.hits) {
     const pi = bz.pillars.findIndex((p) => p.zhi === h.with);
-    if (h.kind === '沖') s.push(h.dayZhi ? `${gz[1]}${h.with}沖夫妻宮與日支根基` : `${gz[1]}${h.with}沖引動${PILLAR[pi]}（${PILLAR_AREA[pi]}）`);
+    if (h.kind === '沖') s.push(h.dayZhi ? (youth ? `${gz[1]}${h.with}沖日支，情緒、作息或學習環境較有變動` : `${gz[1]}${h.with}沖夫妻宮與日支根基`) : `${gz[1]}${h.with}沖引動${PILLAR[pi]}（${pillarAreas[pi]}）`);
     if (h.kind === '害') s.push(`引動${gz[1]}${h.with}相害${h.dayZhi ? '（日支）' : ''}`);
     if (h.kind === '三合') s.push(`${h.with}三合${h.element}局（${h.xi ? '喜用' : (h.jiName ? h.jiName + '成局' : '忌神成局')}）`);
   }
@@ -161,10 +186,12 @@ function trendFor(bz: BaZi, ch: DerivedChart, year: number, gz: string, ev: Year
   if (fu !== undefined) s.push(`伏吟${fu === 1 ? '月令' : '日支'}${gz[1]}${BRANCH_ELEMENT[gz[1]]}`);
   const g1 = GOD_GROUP[tenGod(dm, gz[0])], g2 = GOD_GROUP[tenGodOfBranch(dm, gz[1])];
   const x1 = isXi(ch, STEM_ELEMENT[gz[0]]), x2 = isXi(ch, BRANCH_ELEMENT[gz[1]]);
-  const pair = PAIR_PHRASE[`${g1}+${g2}`];
+  const pairTbl = youth ? YOUTH_PAIR_PHRASE : PAIR_PHRASE;
+  const grpTbl = youth ? YOUTH_GROUP_PHRASE : GROUP_PHRASE;
+  const pair = pairTbl[`${g1}+${g2}`];
   if (pair && x1 !== x2) s.push(pair);
   else {
-    s.push(GROUP_PHRASE[g1][x1 ? 0 : 1]);
+    s.push(grpTbl[g1][x1 ? 0 : 1]);
     if (x1 && !x2) s.push(`但地支${gz[1]}為忌，後勁需顧`);
     else if (!x1 && x2) s.push(`地支${gz[1]}為喜用，根基尚穩`);
   }
@@ -175,8 +202,8 @@ function trendFor(bz: BaZi, ch: DerivedChart, year: number, gz: string, ev: Year
     else s.push(`地支${gz[1]}落日柱空亡且為喜用：${ky.before}→${ky.after}，助力減半（吉凶分少 ${Math.abs(ky.effect).toFixed(1)}）；勢微而非絕，要靠實務補強（民俗有「填實」之說，本站不改分數）`);
   }
   if (ch.tiaohouGan.includes(gz[0])) s.push(`調候用神${gz[0]}${STEM_ELEMENT[gz[0]]}透出`);
-  const end = LABEL_END[label];
-  if (end && !s.some((t) => t.includes(end) || (label === '平中帶動' && t.includes('靠專業輸出站穩')))) s.push(end);
+  const end = (youth ? YOUTH_LABEL_END : LABEL_END)[label];
+  if (end && !s.some((t) => t.includes(end) || (label === '平中帶動' && (t.includes('靠專業輸出站穩') || t.includes('靠固定複習節奏站穩'))))) s.push(end);
   return join(s, '；').replace(/；([^；]*)$/, '，$1');
 }
 
@@ -224,7 +251,7 @@ export function buildBaziReport(bz: BaZi, nowYear: number, opts?: BaziReportOpts
   const realNowYear = opts?.realNowYear ?? nowYear;
   const focusYear = Math.max(bz.birthYear, nowYear);
   const curAge = Math.max(1, focusYear - bz.birthYear + 1);
-  const isChild = curAge <= 16;
+  const isChild = isYouthAge(bz.birthYear, focusYear);
   const jg = jobGroupOf(life?.job);
   const favEls = [...bz.yongshen.favorable].sort((a, b) => ch.wuxingScore[b as Element] - ch.wuxingScore[a as Element]);
   const jiEls = (['木', '火', '土', '金', '水'] as string[]).filter((e) => !favEls.includes(e));
@@ -240,11 +267,13 @@ export function buildBaziReport(bz: BaZi, nowYear: number, opts?: BaziReportOpts
     const label = strengthLabel(ev.吉凶分, ev.變動值);
     const gt = yearGodText(bz, ch, gz);
     const ex = yearExtra(bz, ch, year, gz, ev);
+    const rowYouth = isYouthAge(bz.birthYear, year);
+    const rowTags = rowYouth ? ev.關鍵標籤.map((t) => (t === '沖夫妻宮/根基動盪' ? '沖日支／環境變動' : t)) : ev.關鍵標籤;
     const kongLines = ev.kong.map((k) => `${k.who}${k.zhi}（${k.element}，${k.ji ? '忌' : '喜'}${k.before > 0 ? '+' : ''}${k.before}）落日柱空亡：${k.cleared ? '遇沖合害解空，不打折' : `${k.before} → ${k.after}（×${k.k}），吉凶分${k.ji ? ' +' : ' −'}${Math.abs(k.effect).toFixed(1)}（相對不打空亡折扣）`}`);
     return {
       year, age, gz, dayun: run.gz, dayunLabel: run.label, gods: gt.gods, godText: gt.text,
-      areas: `${join(areasFor(bz, gz, ev))}（${label}）`, label,
-      trend: trendFor(bz, ch, year, gz, ev, label), score: ev.吉凶分, vol: ev.變動值, tags: ev.關鍵標籤, isNow: year === realNowYear, ev,
+      areas: `${join(areasFor(bz, gz, ev, rowYouth))}（${label}）`, label,
+      trend: trendFor(bz, ch, year, gz, ev, label, rowYouth), score: ev.吉凶分, vol: ev.變動值, tags: rowTags, isNow: year === realNowYear, ev,
       extraTags: [...ev.kong.map((k) => k.tag), ...ex.tags], kongLines, notes: ex.notes, overlay: ex.overlay,
     };
   });
@@ -402,16 +431,26 @@ export function buildBaziReport(bz: BaZi, nowYear: number, opts?: BaziReportOpts
   }
   const cai = elementOfGroup(dm, '財'); const caiXi = isXi(ch, cai);
   const caiYears = futureRows.filter((r) => STEM_ELEMENT[r.gz[0]] === cai || BRANCH_ELEMENT[r.gz[1]] === cai).map((r) => r.year);
-  const wealth: string[] = [vis[cai] === 0 ? `明面無財星（${cai}）→${zhengguan || qisha ? '以官護財、' : ''}以專業換財` : `財星${cai}${caiXi ? '為喜' : '為忌'}，明面見${vis[cai]}處`];
-  if (isChild || jg === 'student') {
-    wealth.push('現階段重在培養記帳、預算與分辨「需要與想要」的理財習慣');
-  } else if (jg === 'retire' || curAge >= 68) {
-    wealth.push('資產配置以穩健保本、高流動與守住現金流為主，避開高風險投機');
-  } else if (!caiXi || ch.weak) {
-    const src = jg === 'owner' ? '營收、產品壁壘與長期現金流配置' : jg === 'free' ? '專業定價、穩定客源與長期配置' : jg === 'home' ? '家用預算規劃與穩健長期配置' : '晉升、專業溢價、長期配置';
-    wealth.push(`財富來自${src}，非短線投機`);
+  const wealth: string[] = isChild
+    ? [
+        vis[cai] === 0 ? `明面無財星（${cai}）→較重視興趣與成就感，對物質計較少` : `財星${cai}${caiXi ? '為喜' : '為忌'}，明面見${vis[cai]}處`,
+        '現階段重在培養時間管理、讀書自律與分辨「需要與想要」的零用錢習慣',
+        caiXi ? `${cai}旺流年${caiYears.length ? `（${caiYears.slice(0, 3).join('、')}）` : ''}執行力與自律度較穩` : `${cai}旺流年容易被外務或玩樂分心，學習專注度與日常開支宜多留心`,
+      ]
+    : [
+        vis[cai] === 0 ? `明面無財星（${cai}）→${zhengguan || qisha ? '以官護財、' : ''}以專業換財` : `財星${cai}${caiXi ? '為喜' : '為忌'}，明面見${vis[cai]}處`,
+      ];
+  if (!isChild) {
+    if (jg === 'student') {
+      wealth.push('現階段重在培養記帳、預算與分辨「需要與想要」的理財習慣');
+    } else if (jg === 'retire' || curAge >= 68) {
+      wealth.push('資產配置以穩健保本、高流動與守住現金流為主，避開高風險投機');
+    } else if (!caiXi || ch.weak) {
+      const src = jg === 'owner' ? '營收、產品壁壘與長期現金流配置' : jg === 'free' ? '專業定價、穩定客源與長期配置' : jg === 'home' ? '家用預算規劃與穩健長期配置' : '晉升、專業溢價、長期配置';
+      wealth.push(`財富來自${src}，非短線投機`);
+    }
+    wealth.push(caiXi ? `${cai}旺流年${caiYears.length ? `（${caiYears.slice(0, 3).join('、')}）` : ''}利進財` : `${cai}旺流年機會多但${cai}為忌，伴隨勞累或開支放大`);
   }
-  wealth.push(caiXi ? `${cai}旺流年${caiYears.length ? `（${caiYears.slice(0, 3).join('、')}）` : ''}利進財` : `${cai}旺流年機會多但${cai}為忌，伴隨勞累或開支放大`);
 
   const heavy = (['木', '火', '土', '金', '水'] as string[]).filter((e) => vis[e] >= 3).sort((a, b) => vis[b] - vis[a]).slice(0, 2);
   const harmRels = bz.relations.filter((r) => r.type === '相害' || r.type === '六沖');
@@ -431,19 +470,23 @@ export function buildBaziReport(bz: BaZi, nowYear: number, opts?: BaziReportOpts
   });
   const starEl = elementOfGroup(dm, male ? '財' : '官殺'); const starName = male ? '妻星' : '夫星';
   const clash = dzRel.some((t) => /害|沖|刑/.test(t));
-  let loveTip: string;
+  let love: string;
   if (isChild) {
-    loveTip = '現階段主要反映在同儕與親近關係的互動模式，練習尊重彼此界線與好好表達情緒';
-  } else if (life?.marriage === '單身' || life?.marriage === '離婚/喪偶') {
-    loveTip = clash ? '未來互動或認識新對象時，放慢磨合步調、給彼此空間，不必把工作控制節奏帶進關係' : '按自己的步調認識對象，互動以真誠溝通與穩定相處為主';
-  } else if (life?.marriage === '交往中') {
-    loveTip = clash ? '與交往對象相處時多留緩衝空間，少把工作或外部壓力帶進感情' : '與交往對象多溝通、重陪伴，把期待說清楚';
-  } else if (life?.marriage === '已婚') {
-    loveTip = clash ? '婚姻裡給配偶留空間，分工與期待講明白，別把職場節奏帶回家' : '與配偶維持日常溝通與陪伴，細水長流';
+    const peerTone = ({ 比劫: '主見較強、重義氣', 官殺: '在意規則與評價', 印: '慢熟、重安全感與信任', 財: '務實、重公平與承諾', 食傷: '表達直率、重相處感受' } as Record<string, string>)[GOD_GROUP[dzGod]] ?? '個性鮮明';
+    love = `日支${dz}${BRANCH_ELEMENT[dz]}${changsheng(dm, dz)}${dzGod}${dzRel.length ? `，${dzRel.join('，')}` : ''}→與同學和親近的人相處偏向${peerTone}${clash ? '，情緒上來時容易起小摩擦' : '，互動整體偏穩定'}；現階段重在練習尊重彼此界線、傾聽與好好表達情緒`;
   } else {
-    loveTip = ['比劫', '官殺'].includes(GOD_GROUP[dzGod]) || clash ? '給彼此留空間，別把職場控制節奏帶入感情' : '多溝通、重陪伴';
+    let loveTip: string;
+    if (life?.marriage === '單身' || life?.marriage === '離婚/喪偶') {
+      loveTip = clash ? '未來互動或認識新對象時，放慢磨合步調、給彼此空間，不必把工作控制節奏帶進關係' : '按自己的步調認識對象，互動以真誠溝通與穩定相處為主';
+    } else if (life?.marriage === '交往中') {
+      loveTip = clash ? '與交往對象相處時多留緩衝空間，少把工作或外部壓力帶進感情' : '與交往對象多溝通、重陪伴，把期待說清楚';
+    } else if (life?.marriage === '已婚') {
+      loveTip = clash ? '婚姻裡給配偶留空間，分工與期待講明白，別把職場節奏帶回家' : '與配偶維持日常溝通與陪伴，細水長流';
+    } else {
+      loveTip = ['比劫', '官殺'].includes(GOD_GROUP[dzGod]) || clash ? '給彼此留空間，別把職場控制節奏帶入感情' : '多溝通、重陪伴';
+    }
+    love = `日支${dz}${BRANCH_ELEMENT[dz]}${changsheng(dm, dz)}${dzGod}${dzRel.length ? `，${dzRel.join('，')}` : ''}，明面${vis[starEl] ? `見${starName}（${starEl}）` : `無${starName}（${starEl}）`}→${clash ? `容易因壓力或${SPOUSE_TONE[GOD_GROUP[dzGod]]}產生摩擦疏離` : `${SPOUSE_TONE[GOD_GROUP[dzGod]]}，感情以穩定經營為主`}；${loveTip}`;
   }
-  const love = `日支${dz}${BRANCH_ELEMENT[dz]}${changsheng(dm, dz)}${dzGod}${dzRel.length ? `，${dzRel.join('，')}` : ''}，明面${vis[starEl] ? `見${starName}（${starEl}）` : `無${starName}（${starEl}）`}→${clash ? `容易因壓力或${SPOUSE_TONE[GOD_GROUP[dzGod]]}產生摩擦疏離` : `${SPOUSE_TONE[GOD_GROUP[dzGod]]}，感情以穩定經營為主`}；${loveTip}`;
 
   const hz = P[3].zhi; const hzGod = tenGodOfBranch(dm, hz);
   let kids: string;
@@ -462,20 +505,32 @@ export function buildBaziReport(bz: BaZi, nowYear: number, opts?: BaziReportOpts
   const shiStem = [P[3].gan, P[0].gan, P[1].gan].find((g) => GOD_GROUP[tenGod(dm, g)] === '食傷');
   const studyRuns = foundCi >= 0 ? bz.dayun.slice(foundCi, foundCi + 3).filter((d) => ['食傷', '印'].includes(GOD_GROUP[tenGod(dm, d.gz[0])])) : [];
   const studyStage = studyRuns.length ? ageStageName((studyRuns[0].startAge + studyRuns[0].endAge) / 2) : '';
-  const studyFocus = studyRuns.length && (studyRuns[0].startAge + studyRuns[0].endAge) / 2 > 55 ? '興趣進修、經驗整理與傳承' : '跨領域學習、技術深造';
+  const studyFocus = studyRuns.length && (studyRuns[0].startAge + studyRuns[0].endAge) / 2 > 55
+    ? '興趣進修、經驗整理與傳承'
+    : isChild ? '學科深化、升學準備與專長培養' : '跨領域學習、技術深造';
   const study = [
-    lacks('印') ? `缺印→不適合死記硬背，靠實作、解題、輸出${shiStem ? `（${shiStem}${STEM_ELEMENT[shiStem]}${tenGod(dm, shiStem)}）` : ''}反向吸收` : isXi(ch, yin) ? '印星得用，系統化學習、考證有利' : '印星為忌，學習易流於空想，宜目標導向、學以致用',
+    lacks('印') ? `缺印→不適合死記硬背，靠實作、解題、輸出${shiStem ? `（${shiStem}${STEM_ELEMENT[shiStem]}${tenGod(dm, shiStem)}）` : ''}反向吸收` : isXi(ch, yin) ? (isChild ? '印星得用，系統化整理筆記與學科吸收有利' : '印星得用，系統化學習、考證有利') : '印星為忌，學習易流於空想，宜目標導向、配合練習與輸出',
     studyRuns.length ? `${studyStage}${STEM_ELEMENT[studyRuns[0].gz[0]]}運（${studyRuns.map((d) => d.gz).join('、')}）利${studyFocus}` : '',
   ];
-  const topics: Para[] = [
-    { h: isChild || jg === 'student' ? '① 課業與發展' : jg === 'retire' ? '① 生活與重心' : '① 事業', t: join(career, '；') + '。' },
-    { h: '② 財運', t: join(wealth, '；') + '。' },
-    { h: '③ 健康', t: health + '。' },
-    { h: isChild ? '④ 情感與同儕' : '④ 婚戀', t: love + '。' },
-    { h: isChild ? `⑤ 潛力與時柱（${P[3].gz}）` : life?.children === '無' ? `⑤ 作品、晚輩與時柱（${P[3].gz}）` : `⑤ 子女（時柱${P[3].gz}）`, t: kids + '。' },
-    { h: '⑥ 六親', t: `${kin(0)}；${kin(1)}。` },
-    { h: '⑦ 學業進修', t: join(study, '；') + '。' },
-  ];
+  const topics: Para[] = isChild
+    ? [
+        { h: '① 學業與課業表現', t: join(career, '；') + '。' },
+        { h: '② 學習方式與進修節奏', t: join(study, '；') + '。' },
+        { h: `③ 潛力與才藝（時柱${P[3].gz}）`, t: kids + '。' },
+        { h: '④ 健康與作息', t: health + '。' },
+        { h: '⑤ 同儕互動與情緒表達', t: love + '。' },
+        { h: '⑥ 家庭與師長六親', t: `${kin(0)}；${kin(1)}。` },
+        { h: '⑦ 零用錢與自律習慣', t: join(wealth, '；') + '。' },
+      ]
+    : [
+        { h: jg === 'student' ? '① 課業與發展' : jg === 'retire' ? '① 生活與重心' : '① 事業', t: join(career, '；') + '。' },
+        { h: '② 財運', t: join(wealth, '；') + '。' },
+        { h: '③ 健康', t: health + '。' },
+        { h: '④ 婚戀', t: love + '。' },
+        { h: life?.children === '無' ? `⑤ 作品、晚輩與時柱（${P[3].gz}）` : `⑤ 子女（時柱${P[3].gz}）`, t: kids + '。' },
+        { h: '⑥ 六親', t: `${kin(0)}；${kin(1)}。` },
+        { h: '⑦ 學業進修', t: join(study, '；') + '。' },
+      ];
 
   // ---------- 4 核心建議 ----------
   const weakYrs = futureRows.filter((r) => r.score < 50);
@@ -488,48 +543,57 @@ export function buildBaziReport(bz: BaZi, nowYear: number, opts?: BaziReportOpts
   const goodEls = elsOf(goodYrs).filter((e) => isXi(ch, e));
   const advice: Para[] = [];
   const stratTitle = isChild || jg === 'student' ? '學業與節奏策略' : jg === 'retire' ? '生活與節奏策略' : '事業策略';
-  const stratRisk = isChild || jg === 'student' ? '重大升學或轉折選擇多聽意見、穩紮穩打' : jg === 'retire' ? '大額決策或生活大改動宜放慢、多做評估' : '重大轉換或高風險擴張多做沙盤推演';
+  const stratRisk = isChild ? '課業與升學選擇多聽師長家人意見、穩紮穩打打好基本功' : jg === 'student' ? '重大升學或轉折選擇多聽意見、穩紮穩打' : jg === 'retire' ? '大額決策或生活大改動宜放慢、多做評估' : '重大轉換或高風險擴張多做沙盤推演';
   advice.push(weakBlock.length
-    ? { h: `${stratTitle}（${span(weakBlock)}穩健過渡）`, t: `${elsOf(weakBlock).filter((e) => !isXi(ch, e)).join('')}忌神旺年${transitionIn ? '又逢大運交脫' : ''}，${stratRisk}${goodYrs.length ? `；加速期在${span(goodYrs)}${goodEls.length ? `（${goodEls.join('')}喜用）` : ''}` : ''}。` }
-    : { h: stratTitle, t: `未來五年沒有明顯低谷${goodYrs.length ? `，${span(goodYrs)}${goodEls.length ? `（${goodEls.join('')}喜用）` : ''}是主動佈局的窗口` : '，穩步累積即可'}。` });
+    ? { h: `${stratTitle}（${span(weakBlock)}穩健過渡）`, t: `${elsOf(weakBlock).filter((e) => !isXi(ch, e)).join('')}忌神旺年${transitionIn ? '又逢大運交脫' : ''}，${stratRisk}${goodYrs.length ? `；${isChild ? '學習吸收與衝刺期' : '加速期'}在${span(goodYrs)}${goodEls.length ? `（${goodEls.join('')}喜用）` : ''}` : ''}。` }
+    : { h: stratTitle, t: `未來五年沒有明顯低谷${goodYrs.length ? `，${span(goodYrs)}${goodEls.length ? `（${goodEls.join('')}喜用）` : ''}是${isChild ? '培養學科優勢與才藝' : '主動佈局'}的窗口` : '，穩步累積即可'}。` });
   const caiRisk = futureRows.filter((r) => (GOD_GROUP[tenGod(dm, r.gz[0])] === '財' || GOD_GROUP[tenGodOfBranch(dm, r.gz[1])] === '財') && r.score < 56);
   const fin = caiRisk.length ? caiRisk : weakBlock;
-  advice.push({ h: '財務控管', t: isChild || jg === 'student'
-    ? '養成記帳與先預算再消費的習慣，不跟風衝動花費。'
-    : `${fin.length ? `${span(fin)}${caiRisk.length ? (caiXi ? '財星雖喜但整體偏弱' : '忌神財星過旺') : '整體偏弱'}，大額支出或投資波動，` : ''}保留現金流、避免高槓桿；以客觀數據與專業理財意見為準。` });
+  advice.push({ h: isChild ? '專注與零用錢管理' : '財務控管', t: isChild
+    ? '先排好讀書與休息時間再娛樂，養成記帳與區分「需要與想要」的習慣，不跟風衝動花費。'
+    : jg === 'student'
+      ? '養成記帳與先預算再消費的習慣，不跟風衝動花費。'
+      : `${fin.length ? `${span(fin)}${caiRisk.length ? (caiXi ? '財星雖喜但整體偏弱' : '忌神財星過旺') : '整體偏弱'}，大額支出或投資波動，` : ''}保留現金流、避免高槓桿；以客觀數據與專業理財意見為準。` });
   const dayHitsF = futureRows.flatMap((r) => r.ev.hits.filter((h) => h.dayZhi && h.kind !== '三合').map((h) => `${r.year}${h.kind}日支`));
   const jiHeavy = jiEls.find((e) => KE[e] === dmEl);
-  advice.push({ h: '健康與節奏', t: `${jiHeavy ? `${dmEl}${jiHeavy}交戰，` : ''}${dayHitsF.length ? `${dayHitsF.slice(0, 3).join('、')}，` : ''}規律作息定期健檢，不適就醫。` });
+  advice.push({ h: isChild ? '健康與作息' : '健康與節奏', t: isChild
+    ? `${jiHeavy ? `${dmEl}${jiHeavy}交戰，` : ''}${dayHitsF.length ? `${dayHitsF.slice(0, 3).join('、')}，` : ''}規律作息與充足睡眠，少熬夜滑手機，身體不適及早告訴家人並就醫。`
+    : `${jiHeavy ? `${dmEl}${jiHeavy}交戰，` : ''}${dayHitsF.length ? `${dayHitsF.slice(0, 3).join('、')}，` : ''}規律作息定期健檢，不適就醫。` });
   const curRunGroup = curDy ? GOD_GROUP[tenGod(dm, curDy.gz[0])] : '';
   const nextRunGroup = nextDy ? GOD_GROUP[tenGod(dm, nextDy.gz[0])] : '';
   const shiHeavy = [curRunGroup, nextRunGroup].includes('食傷');
-  const audience = isChild || jg === 'student'
-    ? '師長或同儕'
-    : jg === 'owner'
-      ? (life?.marriage === '單身' || life?.marriage === '離婚/喪偶' ? '合夥人或重要客戶' : '合夥人、客戶或伴侶')
-      : jg === 'retire'
-        ? '家人或老友'
-        : (life?.marriage === '單身' || life?.marriage === '離婚/喪偶' ? '主管、同事或親友' : '高層或伴侶');
-  advice.push({ h: '人際與溝通', t: lacks('印') && shiHeavy ? `缺印、食傷運重，表達直接犀利；面對${audience}放慢語速、留緩衝。`
+  const audience = isChild
+    ? '師長、家人或同學'
+    : jg === 'student'
+      ? '師長或同儕'
+      : jg === 'owner'
+        ? (life?.marriage === '單身' || life?.marriage === '離婚/喪偶' ? '合夥人或重要客戶' : '合夥人、客戶或伴侶')
+        : jg === 'retire'
+          ? '家人或老友'
+          : (life?.marriage === '單身' || life?.marriage === '離婚/喪偶' ? '主管、同事或親友' : '高層或伴侶');
+  advice.push({ h: isChild ? '同儕與師長溝通' : '人際與溝通', t: lacks('印') && shiHeavy ? `缺印、食傷運重，表達直接犀利；面對${audience}放慢語速、留緩衝。`
     : shiHeavy ? `食傷運重，想法多、說話快；面對${audience}先寫下重點、留緩衝。`
-    : relyGroup === '比劫' ? '自主性強，合作時先對齊目標與分工，避免各做各的。'
-    : relyGroup === '官殺' ? '責任心重，學會授權與說不，別一個人扛。'
+    : relyGroup === '比劫' ? (isChild ? '自主性強，分組學習或團隊活動時先分工並傾聽同學想法。' : '自主性強，合作時先對齊目標與分工，避免各做各的。')
+    : relyGroup === '官殺' ? (isChild ? '自我要求高，遇到課業或考試壓力時主動向師長或家人求助，別一個人悶著扛。' : '責任心重，學會授權與說不，別一個人扛。')
     : '多傾聽、少預設立場，重要決定前先聽兩方意見。' });
 
   // ---------- 5 追問 ----------
   const worst = futureRows.reduce((a, r) => (r.score < a.score ? r : a), futureRows[0] ?? rows[rows.length - 1]);
   const worstWhy = worst.ev.hits.map((h) => (h.kind === '三合' ? `${h.with}三合` : `${worst.gz[1]}${h.with}${h.kind}`)).join('、');
-  const q1Area = isChild || jg === 'student' ? '課業、情緒、同儕' : jg === 'retire' ? '健康、財務、家庭' : '職場、財務、人際';
-  const q3Choice = isChild || jg === 'student'
-    ? '特定現實選擇評估：升學、選系、實習與考證的時機點。'
-    : jg === 'owner'
-      ? '特定現實選擇評估：事業擴張、合夥、置產與資金配置的時機點。'
-      : jg === 'retire'
-        ? '特定現實選擇評估：資產守成、搬遷、旅遊與健康安排的時機點。'
-        : '特定現實選擇評估：換工作、置產、投資、進修的時機點。';
+  const q1Area = isChild ? '課業節奏、情緒與作息' : jg === 'student' ? '課業、情緒、同儕' : jg === 'retire' ? '健康、財務、家庭' : '職場、財務、人際';
+  const q3Choice = isChild
+    ? '特定學業與成長選擇評估：升學考試、興趣探索、才藝培養與讀書節奏的重點年份。'
+    : jg === 'student'
+      ? '特定現實選擇評估：升學、選系、實習與考證的時機點。'
+      : jg === 'owner'
+        ? '特定現實選擇評估：事業擴張、合夥、置產與資金配置的時機點。'
+        : jg === 'retire'
+          ? '特定現實選擇評估：資產守成、搬遷、旅遊與健康安排的時機點。'
+          : '特定現實選擇評估：換工作、置產、投資、進修的時機點。';
+  const nextRunPhrase = nextDy && (isChild || nextDy.startAge < 18) ? YOUTH_NEXT_RUN[nextRunGroup] : NEXT_RUN[nextRunGroup];
   const questions = [
     `${worst.year}${worst.gz}年${worstWhy ? `（${worstWhy}）` : ''}具體應對：哪些月份需留意${q1Area}？`,
-    nextDy ? `${nextDy.startYear}交入${nextDy.gz}大運的長期規劃：${nextDy.startAge}–${nextDy.endAge}歲十年如何${NEXT_RUN[nextRunGroup]}？` : curDy ? `${curDy.gz}大運剩下的${Math.max(1, curDy.endYear - focusYear + 1)}年，怎麼把握${best.year}${best.gz}這類高分年？` : '起運前後或現階段的成長與生活重點是什麼？',
+    nextDy ? `${nextDy.startYear}交入${nextDy.gz}大運的長期規劃：${nextDy.startAge}–${nextDy.endAge}歲十年如何${nextRunPhrase}？` : curDy ? `${curDy.gz}大運剩下的${Math.max(1, curDy.endYear - focusYear + 1)}年，怎麼把握${best.year}${best.gz}這類高分年？` : '起運前後或現階段的學習與成長重點是什麼？',
     q3Choice,
   ];
 

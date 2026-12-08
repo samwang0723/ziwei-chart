@@ -8,12 +8,68 @@ import { tenGod, tenGodOfBranch, relationsBetween, HIDDEN, liunianList } from '.
 import { STEM_ELEMENT, BRANCH_ELEMENT } from '../consts';
 import type { DerivedChart } from './chart';
 import { evaluateYear, kongEffect, CHONG_MAP, type Element, type KongEffect } from './score';
-import { jobGroupOf, type LifeContext } from '../life';
+import { isYouthAge, jobGroupOf, type LifeContext } from '../life';
 
 const PILLAR = ['年柱', '月柱', '日柱', '時柱'];
 const PILLAR_GONG = ['長輩、根基', '父母、職場', '夫妻宮、身體', '子女、專案、居所'];
+const YOUTH_PILLAR_GONG = ['家庭、根基', '父母、學習環境', '情緒、作息與身體', '才藝、興趣與目標'];
 const XIANG = KB.shishenXiang as Record<string, { upper: string; lower: string }>;
+const YOUTH_XIANG: Record<string, { upper: string; lower: string }> = {
+  正財: { upper: '讀書計畫落實、日常自律見效', lower: '好習慣與專注力逐步累積' },
+  偏財: { upper: '課外興趣活躍、接觸新事物', lower: '多元學習與時間管理慢慢成形' },
+  正官: { upper: '學業評比進步、受師長肯定', lower: '自我要求穩定、學習規律鞏固' },
+  七殺: { upper: '課業難度提升、考試競爭壓力', lower: '長期抗壓、專注與耐力考驗' },
+  正印: { upper: '師長貴人提點、讀書吸收順利', lower: '內在成長、學科基礎沉澱' },
+  偏印: { upper: '特殊才藝、數理或冷門興趣', lower: '獨立思考與專長慢慢顯現' },
+  食神: { upper: '創意、表達與才藝發揮', lower: '理解力熟成、學習節奏較穩' },
+  傷官: { upper: '想法活躍、表現慾與提問多', lower: '專長深耕，也需留意與師長溝通分寸' },
+  比肩: { upper: '新同學、同儕切磋或合作', lower: '交友圈穩固、團隊學習助力' },
+  劫財: { upper: '同儕競爭、注意力容易被分散', lower: '團體互動多，宜顧好自己的讀書節奏' },
+};
 const SHISHEN_DY = KB.shishenDayun as Record<string, { strong: string; weak: string }>;
+const YOUTH_SHISHEN_DY: Record<string, { strong: string; weak: string }> = {
+  比肩: {
+    strong: '身強再逢比肩，同儕間較易暗自較勁或分心，宜專注自己的學習節奏、避免盲目比較',
+    weak: '身弱逢比肩是幫身，同學、社團與同儕一起切磋學習很有助力',
+  },
+  劫財: {
+    strong: '身強再逢劫財，容易好勝心強或因玩樂分心，宜控管時間與零用錢花費',
+    weak: '身弱逢劫財有同儕相伴的助力，但也要分清哪些活動該先放一邊、顧好課業',
+  },
+  食神: {
+    strong: '身強逢食神是洩秀得用，理解力、才藝與作品表達容易被看見，利創意與學習發揮',
+    weak: '身弱逢食神偏洩氣，想法多但體力與專注容易吃緊，宜先顧好作息與睡眠',
+  },
+  傷官: {
+    strong: '身強逢傷官，思考敏銳、才藝外放，利突破瓶頸，與師長溝通時記得放軟語氣',
+    weak: '身弱逢傷官洩身較多，思緒活躍但也容易坐不住或頂嘴，宜用固定複習節奏穩住',
+  },
+  正財: {
+    strong: '身強逢正財能穩住執行，讀書計畫踏實落地，按部就班累積成績較有成',
+    weak: '身弱逢正財容易被太多課業或外務牽著跑，目標要拆小、量力而為，不貪多',
+  },
+  偏財: {
+    strong: '身強逢偏財活力足，適合多元興趣與課外探索，同時把時間管理練好',
+    weak: '身弱逢偏財注意力容易分散、節奏不穩，先把核心科目顧好再加課外活動',
+  },
+  正官: {
+    strong: '身強逢正官能承擔要求，自律度高，利學業評比、班級幹部與考試表現',
+    weak: '身弱逢正官對課業規範與考試壓力感受較重，需要師長引導與充足休息來緩衝',
+  },
+  七殺: {
+    strong: '身強逢七殺若有制（有食傷或印化），壓力能轉成學習衝勁與突破力；無制則易急躁衝動',
+    weak: '身弱逢七殺又無制，課業與升學壓力容易讓人喘不過氣，宜先顧身心、找師長家人商量',
+  },
+  正印: {
+    strong: '身強再逢正印容易想得多、動得慢，讀書別只看不練，宜配合解題與實作',
+    weak: '身弱逢正印是師長與貴人庇蔭，非常利於讀書吸收、打好學科底子與考運',
+  },
+  偏印: {
+    strong: '身強再逢偏印，思考獨特但容易鑽牛角尖，宜多和師長同學討論、把想法落地',
+    weak: '身弱逢偏印在特定興趣或數理靈感上有助力，但發揮較起伏，宜穩住基本科目',
+  },
+};
+const isYouthDayun = (dy: DaYun, bz: BaZi) => isYouthAge(bz.birthYear, Math.floor((dy.startYear + dy.endYear) / 2));
 const GAN_HE: [string, string][] = [['甲', '己'], ['乙', '庚'], ['丙', '辛'], ['丁', '壬'], ['戊', '癸']];
 const ganHe = (a: string, b: string) => GAN_HE.some(([x, y]) => (a === x && b === y) || (a === y && b === x));
 
@@ -59,12 +115,13 @@ function rootsOf(gan: string, yunZhi: string, bz: BaZi): { rooted: boolean; text
   return { rooted: false, text: `坐${yunZhi}，原局與大運地支都少通根，天干偏虛浮，不一定能在前五年成氣候` };
 }
 
-function baseTone(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
+function baseTone(dy: DaYun, bz: BaZi, ch: DerivedChart, youth = false): string {
   const z = dy.gz[1];
   const gans = [{ k: '大運', v: dy.gz[0] }, ...bz.pillars.map((p) => ({ k: p.label, v: p.gan }))];
   const zhis = [{ k: '大運', v: z }, ...bz.pillars.map((p) => ({ k: p.label, v: p.zhi }))];
   const rel = relationsBetween(gans, zhis).filter((r) => r.members.includes('大運') && r.type !== '天干相克');
   const zhiRel = rel.filter((r) => !r.type.startsWith('天干'));
+  const gongMap = youth ? YOUTH_PILLAR_GONG : PILLAR_GONG;
   const bits: string[] = [];
   if (!zhiRel.length) bits.push(`與原局地支沒有直接的沖合刑害`);
   else {
@@ -72,7 +129,7 @@ function baseTone(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
       const others = r.members.filter((m) => m !== '大運');
       const gong = others.map((o) => {
         const pi = PILLAR.indexOf(o);
-        return pi >= 0 ? `${o}（${PILLAR_GONG[pi]}）` : o;
+        return pi >= 0 ? `${o}（${gongMap[pi]}）` : o;
       }).join('、');
       bits.push(gong ? `${r.desc}，動${gong}` : r.desc);
     }
@@ -91,14 +148,15 @@ function themeOf(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
   return `天干${gan}${el}為${god}（${xiWord(ch, el)}）${tiao}，${root.text}。這十年的主題偏在${god}所主之事。`;
 }
 
-function paceOf(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
+function paceOf(dy: DaYun, bz: BaZi, ch: DerivedChart, youth = false): string {
   const mid = dy.startYear + 5;
   const gGod = tenGod(bz.dayMaster, dy.gz[0]);
   const zGod = tenGodOfBranch(bz.dayMaster, dy.gz[1]);
   const gEl = STEM_ELEMENT[dy.gz[0]], zEl = BRANCH_ELEMENT[dy.gz[1]];
   const gXi = isXi(ch, gEl), zXi = isXi(ch, zEl);
-  const xiangG = XIANG[gGod]?.upper ?? gGod;
-  const xiangZ = XIANG[zGod]?.lower ?? zGod;
+  const xiangTbl = youth ? YOUTH_XIANG : XIANG;
+  const xiangG = xiangTbl[gGod]?.upper ?? gGod;
+  const xiangZ = xiangTbl[zGod]?.lower ?? zGod;
   let arc: string;
   if (gXi && !zXi) arc = '整體走向較像先盛後衰（前半喜用較顯、後半忌神沉下去）';
   else if (!gXi && zXi) arc = '整體走向較像先苦後甘（前半忌神較顯、後半喜用比較能沉住）';
@@ -110,10 +168,11 @@ function paceOf(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
   const body = weak
     ? `日主${bz.strength.verdict}，上五年的外顯衝擊宜保守承接，下五年較有時間調整布局`
     : `日主${bz.strength.verdict}，上五年來得猛時較接得住，仍要看流年何時點火`;
-  return `若以參考刻度（非鐵律）來看：上五年（${dy.startYear}–${mid - 1}）偏天干${gGod}主導，外顯、來得快而銳，可見「${xiangG}」，多半是「看得到但未落實」——消息、機會、形象、社交先動；下五年（${mid}–${dy.endYear}）偏地支主氣${zGod}，內在、來得慢而久，可見「${xiangZ}」，多半是「落地事件」——婚姻、房產搬家、慢性健康、六親，日支沖合傳統上也多應在後半。${arc}。${body}。真正應期仍看流年與大運、原局的強互動，不是平均切在第五年。`;
+  const lowerEvents = youth ? '升學轉學、學習環境調整、作息健康、家庭互動' : '婚姻、房產搬家、慢性健康、六親';
+  return `若以參考刻度（非鐵律）來看：上五年（${dy.startYear}–${mid - 1}）偏天干${gGod}主導，外顯、來得快而銳，可見「${xiangG}」，多半是「看得到但未落實」——消息、機會、形象、社交先動；下五年（${mid}–${dy.endYear}）偏地支主氣${zGod}，內在、來得慢而久，可見「${xiangZ}」，多半是「落地事件」——${lowerEvents}，日支沖合傳統上也多應在後半。${arc}。${body}。真正應期仍看流年與大運、原局的強互動，不是平均切在第五年。`;
 }
 
-function yingqiOf(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
+function yingqiOf(dy: DaYun, bz: BaZi, ch: DerivedChart, youth = false): string {
   const years = liunianList(dy.startYear, dy.endYear - dy.startYear + 1, bz.birthYear);
   const evs = years.map((y) => ({ year: y.year, gz: y.gz, ev: evaluateYear(dy.gz[0], dy.gz[1], y.gz[0], y.gz[1], ch) }));
   const weight = (e: typeof evs[0]) => {
@@ -127,7 +186,8 @@ function yingqiOf(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
   const ranked = evs.map((e) => ({ ...e, w: weight(e) })).sort((a, b) => b.w - a.w || a.year - b.year);
   const top = ranked.filter((e) => e.w > 0 && e.w >= ranked[0].w * 0.7).slice(0, 3);
   if (!top.length) return '這十年沒有特別強的沖害合流年，應期較散，不必把某一年當成鐵定轉折。';
-  const desc = top.map((e) => `${e.year}${e.gz}（${e.ev.關鍵標籤[0] ?? '互動'}，變動值${e.ev.變動值}）`);
+  const fmtTag = (t?: string) => (youth && t === '沖夫妻宮/根基動盪' ? '沖日支／環境變動' : (t ?? '互動'));
+  const desc = top.map((e) => `${e.year}${e.gz}（${fmtTag(e.ev.關鍵標籤[0])}，變動值${e.ev.變動值}）`);
   return `這步大運主題較可能在流年與大運、原局發生強互動的年份顯現：${desc.join('、')}。跟「第幾年」關係不大。`;
 }
 
@@ -147,13 +207,13 @@ function turnWindow(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
   return hits.length ? `${head}這步大運的窗內有：${hits.join('、')}，留意主題轉換。` : `${head}這步大運窗內沒有這類流年，轉折感不會特別集中在這兩年。`;
 }
 
-function handoverOf(dy: DaYun, bz: BaZi, life?: LifeContext): string {
+function handoverOf(dy: DaYun, bz: BaZi, life?: LifeContext, youth = false): string {
   const next = bz.dayun.find((d) => d.startYear === dy.endYear + 1);
   const inW = `${dy.startYear - 1}–${dy.startYear + 1}`;
   const outW = next ? `${dy.endYear}–${dy.endYear + 2}（接${next.gz}大運）` : '';
   const jg = jobGroupOf(life?.job);
   let examples = '離職創業、大額投資、搬遷結婚';
-  if (dy.endAge <= 18 || jg === 'student') examples = '轉學轉系、升學抉擇、轉換環境';
+  if (youth || dy.endAge <= 18 || jg === 'student') examples = '轉學轉系、升學抉擇、轉換學習環境';
   else if (dy.startAge >= 60 || jg === 'retire') examples = '大額資產變動、搬遷、醫療與養老安排';
   else if (jg === 'owner') examples = '重大擴張、合夥變動、大額投資、搬遷';
   else if (life?.marriage === '單身' || life?.marriage === '離婚/喪偶') examples = '離職轉職、大額投資、搬遷、重大關係承諾';
@@ -172,7 +232,7 @@ function lifeStageOf(dy: DaYun, bz: BaZi): string {
   return `這是第 ${n} 步大運（${dy.startAge}–${dy.endAge} 歲），${stageText}。`;
 }
 
-function shishenReading(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
+function shishenReading(dy: DaYun, bz: BaZi, ch: DerivedChart, youth = false): string {
   const gG = tenGod(bz.dayMaster, dy.gz[0]), zG = tenGodOfBranch(bz.dayMaster, dy.gz[1]);
   const side = ch.weak ? 'weak' : 'strong';
   const who = `日主${bz.strength.verdict}`;
@@ -182,7 +242,8 @@ function shishenReading(dy: DaYun, bz: BaZi, ch: DerivedChart): string {
     if (!t || !ch.neutral) return t ?? '';
     return t.replace(/^身強/, '中和偏強').replace(/^身弱/, '中和偏弱');
   };
-  const gT = soften(SHISHEN_DY[gG]?.[side]), zT = soften(SHISHEN_DY[zG]?.[side]);
+  const tbl = youth ? YOUTH_SHISHEN_DY : SHISHEN_DY;
+  const gT = soften(tbl[gG]?.[side]), zT = soften(tbl[zG]?.[side]);
   if (!gT) return '';
   if (gG === zG) return `${who}：天干地支都是${gG}（${gEl === zEl ? `${gEl}${el(gEl)}` : `${gEl}${el(gEl)}、${zEl}${el(zEl)}`}）。${gT}。`;
   return `${who}：天干${gG}（${gEl}${el(gEl)}）——${gT}；地支主氣${zG}（${zEl}${el(zEl)}）——${zT}。`;
@@ -193,6 +254,7 @@ export function buildDayunStructures(bz: BaZi, ch: DerivedChart, fromYear: numbe
   const hit = bz.dayun.filter((d) => d.endYear >= fromYear && d.startYear <= toYear);
   return hit.map((d) => {
     const kong = kongEffect('大運', d.gz[1], ch, false);
+    const youth = isYouthDayun(d, bz);
     return {
       gz: d.gz,
       startYear: d.startYear,
@@ -201,14 +263,14 @@ export function buildDayunStructures(bz: BaZi, ch: DerivedChart, fromYear: numbe
       endAge: d.endAge,
       midYear: d.startYear + 5,
       isCurrent: nowYear >= d.startYear && nowYear <= d.endYear,
-      基調: baseTone(d, bz, ch),
+      基調: baseTone(d, bz, ch, youth),
       主題: themeOf(d, bz, ch),
-      節奏參考: paceOf(d, bz, ch),
-      應期: yingqiOf(d, bz, ch),
+      節奏參考: paceOf(d, bz, ch, youth),
+      應期: yingqiOf(d, bz, ch, youth),
       轉折窗: turnWindow(d, bz, ch),
-      交脫期: handoverOf(d, bz, life),
+      交脫期: handoverOf(d, bz, life, youth),
       人生階段: lifeStageOf(d, bz),
-      十神讀法: shishenReading(d, bz, ch),
+      十神讀法: shishenReading(d, bz, ch, youth),
       tags: kong ? [kong.tag] : [],
       kong: kong ?? undefined,
     };

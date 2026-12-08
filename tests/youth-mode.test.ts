@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { normalizeBirth } from '../src/lib/input';
 import { buildZiwei } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
+import { buildBaziReport } from '../src/lib/bazi-analysis';
 import { fortune, MAIN_CATS } from '../src/lib/fortune';
 import { yearReport, decadeReport } from '../src/lib/reports';
 import { focusDetail } from '../src/lib/focusPicks';
@@ -93,5 +94,49 @@ describe('未滿 16 歲紫微學業模式', () => {
     expect(filterYouthCats(fr.cats, true).map((c) => c.key)).toEqual(allowed);
     const detail = focusDetail(fr, '總運', allowed);
     expect(detail.cats.some((c) => c.key === '愛情' || c.key === '子女')).toBe(false);
+  });
+});
+
+describe('未滿 16 歲八字學業模式', () => {
+  it('未滿 16 歲（11 歲）：分項解讀以學業／學習方式／才藝為先，不出現事業、婚戀、妻夫星或進財', () => {
+    const rep = buildBaziReport(bz, 2026);
+    expect(rep.topics).toHaveLength(7);
+    expect(rep.topics[0].h).toBe('① 學業與課業表現');
+    expect(rep.topics[1].h).toBe('② 學習方式與進修節奏');
+    expect(rep.topics[2].h).toContain('潛力與才藝');
+    expect(rep.topics[4].h).toBe('⑤ 同儕互動與情緒表達');
+    expect(rep.topics[6].h).toBe('⑦ 零用錢與自律習慣');
+
+    const topicsText = rep.topics.map((p) => `${p.h}${p.t}`).join('\n');
+    expect(topicsText).not.toMatch(/婚戀|妻星|夫星|利進財|以專業換財|① 事業/);
+
+    // 流年表中未滿 16 歲的年份皆轉為學業與作息語境
+    const youthRows = rep.years.rows.filter((r) => isYouthAge(bz.birthYear, r.year));
+    expect(youthRows.length).toBeGreaterThan(0);
+    for (const r of youthRows) {
+      expect(r.areas).not.toMatch(/事業|感情|子女/);
+      expect(r.trend).not.toMatch(/沖夫妻宮|升遷|職位|專業變現|事業擴張|比劫爭財/);
+      expect(r.tags.join('')).not.toContain('沖夫妻宮');
+    }
+
+    // 童年大運結構不出現成人職場／婚姻／房產用語
+    for (const d of rep.dayunStructures) {
+      if (isYouthAge(bz.birthYear, Math.floor((d.startYear + d.endYear) / 2))) {
+        const dTxt = `${d.基調}${d.節奏參考}${d.十神讀法}${d.交脫期}`;
+        expect(dTxt).not.toMatch(/婚姻、房產|穩定加薪|業績獎金|副業|離職創業|結婚/);
+      }
+    }
+
+    expect(rep.advice[0].h).toContain('學業與節奏策略');
+    expect(rep.advice[1].h).toBe('專注與零用錢管理');
+    expect(rep.questions[2]).toContain('學業');
+  });
+
+  it('滿 16 歲（2031 年）：自動恢復八字成人分項與語境', () => {
+    const rep = buildBaziReport(bz, 2031);
+    expect(rep.topics[0].h).toBe('① 事業');
+    expect(rep.topics[1].h).toBe('② 財運');
+    expect(rep.topics[3].h).toBe('④ 婚戀');
+    expect(rep.topics[6].h).toBe('⑦ 學業進修');
   });
 });
