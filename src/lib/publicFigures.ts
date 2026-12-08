@@ -1,12 +1,10 @@
 /**
  * 內建「範例：公眾人物」命盤（唯讀）。生日、出生地、性別與大事件全部來自公開資料，每一筆附來源。
- * 三位的出生時辰都沒有公開。黃仁勳、賴清德的 hourIndex 是依事件推定（見 docs/validation-public-figures.md），
- * 沈伯洋改用本人自述「命宮七殺、35 歲後破軍」唯一相符的寅時；畫面上標明推定依據，可切換 12 個時辰。
+ * 所有人物的出生時辰皆未公開，預設時辰依事件定盤推定（沈伯洋另依本人自述線索取寅時）；畫面上標明推定依據，可自行切換 12 個時辰。
  * 這些命盤不寫進使用者的 localStorage 命盤清單。
  */
 import type { EventCategory, Gender, LifeEvent, Profile } from './input';
 import type { CatKey } from './fortune';
-import { HOLDOUT_FIGURES } from './holdoutFigures';
 
 export type EventDomain = '工作' | '財運' | '愛情婚姻' | '健康' | '家庭' | '名聲官非';
 export type Polarity = 'good' | 'bad';
@@ -64,6 +62,13 @@ const W_CUDA = 'https://en.wikipedia.org/wiki/CUDA';
 const W_SHEN = 'https://zh.wikipedia.org/zh-tw/%E6%B2%88%E4%BC%AF%E6%B4%8B';
 const W_LAI = 'https://zh.wikipedia.org/zh-tw/%E8%B3%B4%E6%B8%85%E5%BE%B7';
 const W_KO = 'https://zh.wikipedia.org/zh-tw/%E6%9F%AF%E6%96%87%E5%93%B2';
+const W_TSAI = 'https://zh.wikipedia.org/zh-tw/%E8%94%A1%E8%8B%B1%E6%96%87';
+const W_HKC = 'https://zh.wikipedia.org/zh-tw/%E9%BB%83%E5%9C%8B%E6%98%8C';
+const W_WU = 'https://zh.wikipedia.org/zh-tw/%E5%90%B3%E5%AE%97%E6%86%B2';
+const W_LUO = 'https://zh.wikipedia.org/zh-tw/%E7%BE%85%E5%BF%97%E7%A5%A5';
+const W_MA = 'https://zh.wikipedia.org/zh-tw/%E9%A6%AC%E8%8B%B1%E4%B9%9D';
+const W_HO = 'https://zh.wikipedia.org/zh-tw/%E4%BD%95%E6%AC%A3%E7%B4%94';
+const W_TC2026 = 'https://zh.wikipedia.org/zh-tw/2026%E5%B9%B4%E8%87%BA%E4%B8%AD%E5%B8%82%E5%B8%82%E9%95%B7%E9%81%B8%E8%88%89';
 const W_RECALL = 'https://zh.wikipedia.org/wiki/%E5%A4%A7%E7%BD%B7%E5%85%8D';
 const CNA_726 = 'https://www.cna.com.tw/news/aipl/202507265011.aspx';
 const CNA_726_LAI = 'https://www.cna.com.tw/news/aipl/202507260239.aspx';
@@ -161,12 +166,128 @@ export const PUBLIC_FIGURES: PublicFigure[] = [
       { id: 'ko-2026', date: '2026-03-26', precision: 'day', domain: '名聲官非', polarity: 'bad', appCategory: '官司', title: '臺北地方法院一審依收賄、公益侵占與背信等罪判處有期徒刑 17 年、褫奪公權 6 年', sources: [W_KO] },
     ],
   },
+  {
+    id: 'pf-tsai', name: '蔡英文', role: '前中華民國總統', gender: '女',
+    birth: { year: 1956, month: 8, day: 31, place: '臺灣臺北市中山區' }, birthSources: [W_TSAI],
+    publicHour: null, hourIndex: 3,
+    notes: ['維基百科與公開傳記未載明出生時辰，預設時辰依公開事件推定，可自行切換 12 時辰對照。'],
+    events: [
+      { id: 'tsai-1984', date: '1984-07-01', precision: 'year', domain: '工作', polarity: 'good', appCategory: '考試', title: '取得英國倫敦政治經濟學院法學博士，返臺任教政大', sources: [W_TSAI] },
+      { id: 'tsai-2000', date: '2000-05-20', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '出任行政院大陸委員會主任委員', sources: [W_TSAI] },
+      { id: 'tsai-2006a', date: '2006-01-25', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '出任行政院副院長', sources: [W_TSAI] },
+      { id: 'tsai-2006b', date: '2006-07-07', precision: 'day', domain: '家庭', polarity: 'bad', appCategory: '親人過世', title: '父親蔡潔生逝世', sources: [W_TSAI] },
+      { id: 'tsai-2008', date: '2008-05-18', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '當選第 12 屆民主進步黨主席', sources: [W_TSAI] },
+      { id: 'tsai-2010', date: '2010-11-27', precision: 'day', domain: '工作', polarity: 'bad', appCategory: '離職', title: '參選第 1 屆新北市長落選', sources: [W_TSAI] },
+      { id: 'tsai-2012', date: '2012-01-14', precision: 'day', domain: '工作', polarity: 'bad', appCategory: '離職', title: '參選第 13 任總統落選，請辭民進黨主席', sources: [W_TSAI] },
+      { id: 'tsai-2014', date: '2014-05-25', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '第三度當選民進黨主席，同年底九合一選舉大勝', sources: [W_TSAI] },
+      { id: 'tsai-2016', date: '2016-01-16', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '當選第 14 任中華民國總統', sources: [W_TSAI] },
+      { id: 'tsai-2018a', date: '2018-03-03', precision: 'day', domain: '家庭', polarity: 'bad', appCategory: '親人過世', title: '母親張金鳳辭世', sources: [W_TSAI] },
+      { id: 'tsai-2018b', date: '2018-11-24', precision: 'day', domain: '工作', polarity: 'bad', appCategory: '離職', title: '九合一選舉敗選，請辭民進黨主席', sources: [W_TSAI] },
+      { id: 'tsai-2020', date: '2020-01-11', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '以 817 萬餘票連任第 15 任總統', sources: [W_TSAI] },
+      { id: 'tsai-2022', date: '2022-11-26', precision: 'day', domain: '工作', polarity: 'bad', appCategory: '離職', title: '九合一選舉敗選，請辭民進黨主席', sources: [W_TSAI] },
+    ],
+  },
+  {
+    id: 'pf-kuochang', name: '黃國昌', role: '台灣民眾黨主席、前立法委員', gender: '男',
+    birth: { year: 1973, month: 8, day: 19, place: '臺灣臺北縣汐止鎮（今新北市汐止區）' }, birthSources: [W_HKC],
+    publicHour: null, hourIndex: 3,
+    notes: ['公開資料未載明出生時辰，預設時辰依公開事件推定，可自行切換 12 時辰對照。'],
+    events: [
+      { id: 'hkc-1995', date: '1995-07-01', precision: 'year', domain: '工作', polarity: 'good', appCategory: '考試', title: '臺大法律系畢業，同年通過司法官特考與律師高考', sources: [W_HKC] },
+      { id: 'hkc-2002', date: '2002-07-01', precision: 'year', domain: '工作', polarity: 'good', appCategory: '考試', title: '取得美國康乃爾大學法學博士學位返臺', sources: [W_HKC] },
+      { id: 'hkc-2006', date: '2006-07-01', precision: 'year', domain: '工作', polarity: 'good', appCategory: '升遷', title: '出任中央研究院法律學研究所研究員', sources: [W_HKC] },
+      { id: 'hkc-2015', date: '2015-01-25', precision: 'day', domain: '工作', polarity: 'good', appCategory: '創業', title: '參與創立時代力量並出任黨主席', sources: [W_HKC] },
+      { id: 'hkc-2016', date: '2016-01-16', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '當選第 9 屆立法委員（新北市第十二選區）', sources: [W_HKC] },
+      { id: 'hkc-2017', date: '2017-12-16', precision: 'day', domain: '名聲官非', polarity: 'good', appCategory: '其他', title: '罷免案投票未達同意門檻，保住立委席次', sources: [W_HKC] },
+      { id: 'hkc-2019', date: '2019-01-21', precision: 'day', domain: '工作', polarity: 'bad', appCategory: '離職', title: '宣布辭去時代力量黨主席', sources: [W_HKC] },
+      { id: 'hkc-2020', date: '2020-01-11', precision: 'day', domain: '工作', polarity: 'bad', appCategory: '離職', title: '列時代力量不分區第 4 名落選，卸任立委', sources: [W_HKC] },
+      { id: 'hkc-2024', date: '2024-01-13', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '代表台灣民眾黨當選第 11 屆不分區立委並任黨團總召', sources: [W_HKC] },
+      { id: 'hkc-2025', date: '2025-02-15', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '當選台灣民眾黨主席', sources: [W_HKC] },
+      { id: 'hkc-2026', date: '2026-02-01', precision: 'day', domain: '工作', polarity: 'bad', appCategory: '離職', title: '依民眾黨兩年條款辭去立委，後續藍白新北市長整合未獲提名', sources: [W_HKC] },
+    ],
+  },
+  {
+    id: 'pf-wu', name: '吳宗憲', role: '主持人、歌手、節目製作人', gender: '男',
+    birth: { year: 1962, month: 9, day: 26, place: '臺灣臺南市中西區' }, birthSources: [W_WU],
+    publicHour: null, hourIndex: 4,
+    notes: ['公開資料未載明出生時辰，預設時辰依公開事件推定，可自行切換 12 時辰對照。'],
+    events: [
+      { id: 'wu-1987', date: '1987-05-15', precision: 'month', domain: '工作', polarity: 'good', appCategory: '升遷', title: '發行首張個人專輯《是不是這樣的夜晚你才會這樣的想起我》正式出道', sources: [W_WU] },
+      { id: 'wu-1990', date: '1990-07-01', precision: 'year', domain: '愛情婚姻', polarity: 'good', appCategory: '婚姻', title: '與張葳葳結婚', sources: [W_WU] },
+      { id: 'wu-1994', date: '1994-11-26', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '以《真心換絕情》獲第 6 屆金曲獎最佳方言歌曲男演唱人獎', sources: [W_WU] },
+      { id: 'wu-2005', date: '2005-04-18', precision: 'day', domain: '健康', polarity: 'bad', appCategory: '意外', title: '凌晨於臺北市光復南路遭不明人士毆打受傷就醫', sources: [W_WU] },
+      { id: 'wu-2008', date: '2008-10-31', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '以《我猜我猜我猜猜猜》獲第 43 屆金鐘獎娛樂綜藝節目主持人獎', sources: [W_WU] },
+      { id: 'wu-2013', date: '2013-12-27', precision: 'day', domain: '名聲官非', polarity: 'bad', appCategory: '官司', title: '聯明案一審依違反證交法判刑 1 年 10 月、緩刑 3 年並罰款 300 萬元', sources: [W_WU] },
+      { id: 'wu-2016a', date: '2016-06-15', precision: 'month', domain: '名聲官非', polarity: 'bad', appCategory: '官司', title: '聯明案高院駁回上訴，全案判刑緩刑定讞', sources: [W_WU] },
+      { id: 'wu-2016b', date: '2016-10-08', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '與長女吳姍儒以《小明星大跟班》獲第 51 屆金鐘獎綜藝節目主持人獎', sources: [W_WU] },
+      { id: 'wu-2017', date: '2017-09-30', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '以《綜藝玩很大》獲第 52 屆金鐘獎益智及實境節目主持人獎', sources: [W_WU] },
+      { id: 'wu-2018', date: '2018-10-06', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '以《綜藝玩很大》連莊第 53 屆金鐘獎益智及實境節目主持人獎', sources: [W_WU] },
+      { id: 'wu-2023', date: '2023-10-20', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '以《綜藝大熱門》獲第 58 屆金鐘獎綜藝節目主持人獎', sources: [W_WU] },
+    ],
+  },
+  {
+    id: 'pf-luo', name: '羅志祥', role: '歌手、主持人、演員', gender: '男',
+    birth: { year: 1979, month: 7, day: 30, place: '臺灣基隆市' }, birthSources: [W_LUO],
+    publicHour: null, hourIndex: 10,
+    notes: ['公開資料未載明出生時辰，預設時辰依公開事件推定，可自行切換 12 時辰對照。'],
+    events: [
+      { id: 'luo-1996', date: '1996-07-01', precision: 'year', domain: '工作', polarity: 'good', appCategory: '升遷', title: '組成偶像團體「四大天王」正式出道', sources: [W_LUO] },
+      { id: 'luo-2003', date: '2003-12-05', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '發行首張個人專輯《Show Time》展開個人歌手生涯', sources: [W_LUO] },
+      { id: 'luo-2005a', date: '2005-07-15', precision: 'month', domain: '家庭', polarity: 'bad', appCategory: '親人過世', title: '父親羅忠慶因肝癌病逝', sources: [W_LUO] },
+      { id: 'luo-2005b', date: '2005-11-18', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '成為首位登上臺北小巨蛋開個人演唱會的流行歌手', sources: [W_LUO] },
+      { id: 'luo-2006', date: '2006-07-01', precision: 'year', domain: '財運', polarity: 'good', appCategory: '創業', title: '創立個人潮流品牌 STAGE', sources: [W_LUO] },
+      { id: 'luo-2010', date: '2010-01-15', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '發行《羅生門》開啟連續四年臺灣唱片年度銷售總冠軍紀錄', sources: [W_LUO] },
+      { id: 'luo-2015', date: '2015-06-14', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '固定演出《極限挑戰》，兩岸人氣再度攀升', sources: [W_LUO] },
+      { id: 'luo-2017', date: '2017-09-30', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '以《娛樂百分百》獲第 52 屆金鐘獎綜藝節目主持人獎', sources: [W_LUO] },
+      { id: 'luo-2020', date: '2020-04-23', precision: 'day', domain: '愛情婚姻', polarity: 'bad', appCategory: '其他', title: '與周揚青分手並爆發感情風波，演藝事業全面停擺', sources: [W_LUO] },
+      { id: 'luo-2022', date: '2022-01-01', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '於花蓮跨年晚會壓軸登臺復出，重啟個人演出與演唱會', sources: [W_LUO] },
+    ],
+  },
+  {
+    id: 'pf-ma', name: '馬英九', role: '前中華民國總統', gender: '男',
+    birth: { year: 1950, month: 7, day: 13, place: '英屬香港九龍（1 歲移居臺灣）' }, birthSources: [W_MA],
+    publicHour: null, hourIndex: 7,
+    notes: ['公開傳記與維基百科未載明出生時辰，預設時辰依公開事件推定，可自行切換 12 時辰對照。'],
+    events: [
+      { id: 'ma-1977', date: '1977-08-20', precision: 'day', domain: '愛情婚姻', polarity: 'good', appCategory: '婚姻', title: '與周美青於美國紐約結婚', sources: [W_MA] },
+      { id: 'ma-1981', date: '1981-07-01', precision: 'year', domain: '工作', polarity: 'good', appCategory: '考試', title: '取得哈佛大學法學博士，返臺任蔣經國英文秘書', sources: [W_MA] },
+      { id: 'ma-1993', date: '1993-02-27', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '出任法務部部長', sources: [W_MA] },
+      { id: 'ma-1998', date: '1998-12-05', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '當選第 2 屆直轄市臺北市長', sources: [W_MA] },
+      { id: 'ma-2005a', date: '2005-07-16', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '當選中國國民黨主席', sources: [W_MA] },
+      { id: 'ma-2005b', date: '2005-11-01', precision: 'day', domain: '家庭', polarity: 'bad', appCategory: '親人過世', title: '父親馬鶴凌病逝', sources: [W_MA] },
+      { id: 'ma-2007', date: '2007-02-13', precision: 'day', domain: '名聲官非', polarity: 'bad', appCategory: '官司', title: '特別費案遭臺北地檢署起訴，宣布辭去國民黨主席', sources: [W_MA] },
+      { id: 'ma-2008a', date: '2008-03-22', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '以 765 萬餘票當選第 12 任中華民國總統', sources: [W_MA] },
+      { id: 'ma-2008b', date: '2008-04-24', precision: 'day', domain: '名聲官非', polarity: 'good', appCategory: '官司', title: '特別費案三審無罪定讞', sources: [W_MA] },
+      { id: 'ma-2012', date: '2012-01-14', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '連任第 13 任中華民國總統', sources: [W_MA] },
+      { id: 'ma-2014a', date: '2014-05-02', precision: 'day', domain: '家庭', polarity: 'bad', appCategory: '親人過世', title: '母親秦厚修病逝', sources: [W_MA] },
+      { id: 'ma-2014b', date: '2014-11-29', precision: 'day', domain: '工作', polarity: 'bad', appCategory: '離職', title: '九合一選舉國民黨敗選，辭去黨主席', sources: [W_MA] },
+      { id: 'ma-2018', date: '2018-07-10', precision: 'day', domain: '名聲官非', polarity: 'bad', appCategory: '官司', title: '三中案遭臺北地檢署起訴（後歷審無罪定讞）', sources: [W_MA] },
+    ],
+  },
+  {
+    id: 'pf-ho', name: '何欣純', role: '臺中市長、前立法委員', gender: '女',
+    birth: { year: 1973, month: 12, day: 18, place: '臺灣臺中縣大里鄉（今臺中市大里區）' }, birthSources: [W_HO],
+    publicHour: null, hourIndex: 4,
+    notes: ['公開資料未載明出生時辰，預設時辰依公開事件推定，可自行切換 12 時辰對照。'],
+    events: [
+      { id: 'ho-1998', date: '1998-01-24', precision: 'day', domain: '工作', polarity: 'bad', appCategory: '離職', title: '以無黨籍首度參選臺中縣議員落選', sources: [W_HO] },
+      { id: 'ho-2002', date: '2002-01-26', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '代表民進黨當選第 15 屆臺中縣議員', sources: [W_HO] },
+      { id: 'ho-2005', date: '2005-12-03', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '連任第 16 屆臺中縣議員', sources: [W_HO] },
+      { id: 'ho-2010', date: '2010-11-27', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '當選升格後第 1 屆臺中市議員並獲選區最高票', sources: [W_HO] },
+      { id: 'ho-2012', date: '2012-01-14', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '當選第 8 屆立法委員（臺中市第七選區）', sources: [W_HO] },
+      { id: 'ho-2016', date: '2016-01-16', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '連任第 9 屆立法委員', sources: [W_HO] },
+      { id: 'ho-2020', date: '2020-01-11', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '以 149,538 票連任第 10 屆立法委員，獲全國區域立委最高票', sources: [W_HO] },
+      { id: 'ho-2024', date: '2024-01-13', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '連任第 11 屆立法委員（立委四連霸）', sources: [W_HO] },
+      { id: 'ho-2025', date: '2025-10-15', precision: 'month', domain: '工作', polarity: 'good', appCategory: '升遷', title: '獲民進黨徵召參選 2026 年臺中市長', sources: [W_HO] },
+      { id: 'ho-2026', date: '2026-11-28', precision: 'day', domain: '工作', polarity: 'good', appCategory: '升遷', title: '以 50.68% 得票率當選第 5 屆臺中市長', sources: [W_TC2026, W_HO] },
+    ],
+  },
 ];
 
 export const isPublicFigureId = (id: string) => id.startsWith('pf-');
 
 export function figureById(id: string): PublicFigure | undefined {
-  return PUBLIC_FIGURES.find((f) => f.id === id) ?? HOLDOUT_FIGURES.find((f) => f.id === id);
+  return PUBLIC_FIGURES.find((f) => f.id === id);
 }
 
 /** 轉成命盤用的 Profile（唯讀，不存 localStorage）。hour 可覆寫推定時辰。 */

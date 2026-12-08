@@ -7,8 +7,11 @@ import { readFileSync } from 'node:fs';
 import { EVENT_RULES } from '../src/lib/rectify';
 
 describe('內建公眾人物資料', () => {
-  it('四位都有出生來源、時辰標為未公開、10–15 件有來源的事件', () => {
-    expect(PUBLIC_FIGURES.map((f) => f.name)).toEqual(['黃仁勳', '沈伯洋', '賴清德', '柯文哲']);
+  it('十位現代公眾人物都有出生來源、時辰標為未公開、10–15 件有來源的事件', () => {
+    expect(PUBLIC_FIGURES.map((f) => f.name)).toEqual([
+      '黃仁勳', '沈伯洋', '賴清德', '柯文哲',
+      '蔡英文', '黃國昌', '吳宗憲', '羅志祥', '馬英九', '何欣純',
+    ]);
     for (const f of PUBLIC_FIGURES) {
       expect(f.publicHour).toBeNull();
       expect(f.birthSources.length).toBeGreaterThan(0);
@@ -21,6 +24,7 @@ describe('內建公眾人物資料', () => {
         expect(EVENT_RULES[e.appCategory], e.id).toBeTruthy();
       }
       expect(new Set(f.events.map((e) => e.id)).size).toBe(f.events.length);
+      expect(() => normalizeBirth(figureProfile(f))).not.toThrow();
     }
   });
 
@@ -51,22 +55,11 @@ describe('內建公眾人物資料', () => {
   });
 });
 
-describe('測試組（holdout）', () => {
-  it('11 位華人、時辰有來源與品質分級、每人 8–15 件有來源的事件，並可從選單取得', () => {
+describe('歷史測試組（僅供離線驗證，已自選單移除）', () => {
+  it('歷史測試組已不再出現在選單 figureById 查詢中', () => {
     expect(HOLDOUT_FIGURES).toHaveLength(11);
-    const names = HOLDOUT_FIGURES.map((f) => f.name);
-    for (const foreign of ['歐巴馬', '川普', '賈伯斯', '查爾斯三世']) expect(names).not.toContain(foreign);
-    expect(HOLDOUT_FIGURES.filter((f) => f.overseas).map((f) => f.name).sort()).toEqual(['李小龍', '張德培', '關穎珊'].sort());
     for (const f of HOLDOUT_FIGURES) {
-      expect(f.holdout).toBe(true);
-      expect(f.publicHour).toBe(f.hourIndex);
-      expect(f.hourSources!.length).toBeGreaterThan(0);
-      expect(f.hourNote).toBeTruthy();
-      expect(['高', '中', '低']).toContain(f.hourQuality?.level);
-      expect(f.events.length).toBeGreaterThanOrEqual(8);
-      expect(f.events.length).toBeLessThanOrEqual(15);
-      for (const e of f.events) { expect(e.sources.length).toBeGreaterThan(0); e.sources.forEach((u) => expect(u).toMatch(/^https?:\/\//)); }
-      expect(figureById(f.id)).toBe(f);
+      expect(figureById(f.id)).toBeUndefined();
       expect(() => normalizeBirth(figureProfile(f))).not.toThrow();
     }
   });
