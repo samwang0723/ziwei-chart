@@ -197,9 +197,11 @@ function trendFor(bz: BaZi, ch: DerivedChart, year: number, gz: string, ev: Year
   }
   const ky = ev.kong.find((k) => k.who === '流年');
   if (ky) {
+    const ganNote = ky.ganXi ? `，同柱喜干${ky.ganXi.gan}坐空打五折（${ky.ganXi.before}→${ky.ganXi.after}）` : '';
+    const sign = ky.effect >= 0 ? '+' : '−';
     if (ky.cleared) s.push(`地支${gz[1]}本是日柱空亡，今年有沖合害相見，空被引動，不打空亡折扣，勢微而非絕`);
-    else if (ky.ji) s.push(`地支${gz[1]}落日柱空亡且為忌神：${ky.before}→${ky.after}，忌神被明顯架空，今年吉凶分少受拖累 +${Math.abs(ky.effect).toFixed(1)}；勢微而非絕、不是全無（民俗有「填實」之說，本站不改分數）`);
-    else s.push(`地支${gz[1]}落日柱空亡且為喜用：${ky.before}→${ky.after}，助力減半（吉凶分少 ${Math.abs(ky.effect).toFixed(1)}）；勢微而非絕，要靠實務補強（民俗有「填實」之說，本站不改分數）`);
+    else if (ky.ji) s.push(`地支${gz[1]}落日柱空亡且為忌神：${ky.before}→${ky.after}${ganNote}，今年吉凶分淨影響 ${sign}${Math.abs(ky.effect).toFixed(1)}；勢微而非絕、不是全無（民俗有「填實」之說，本站不改分數）`);
+    else s.push(`地支${gz[1]}落日柱空亡且為喜用：${ky.before}→${ky.after}${ganNote}，助力大幅虛浮（吉凶分 ${sign}${Math.abs(ky.effect).toFixed(1)}）；勢微而非絕，要靠實務補強（民俗有「填實」之說，本站不改分數）`);
   }
   if (ch.tiaohouGan.includes(gz[0])) s.push(`調候用神${gz[0]}${STEM_ELEMENT[gz[0]]}透出`);
   const end = (youth ? YOUTH_LABEL_END : LABEL_END)[label];
@@ -269,7 +271,13 @@ export function buildBaziReport(bz: BaZi, nowYear: number, opts?: BaziReportOpts
     const ex = yearExtra(bz, ch, year, gz, ev);
     const rowYouth = isYouthAge(bz.birthYear, year);
     const rowTags = rowYouth ? ev.關鍵標籤.map((t) => (t === '沖夫妻宮/根基動盪' ? '沖日支／環境變動' : t)) : ev.關鍵標籤;
-    const kongLines = ev.kong.map((k) => `${k.who}${k.zhi}（${k.element}，${k.ji ? '忌' : '喜'}${k.before > 0 ? '+' : ''}${k.before}）落日柱空亡：${k.cleared ? '遇沖合害解空，不打折' : `${k.before} → ${k.after}（×${k.k}），吉凶分${k.ji ? ' +' : ' −'}${Math.abs(k.effect).toFixed(1)}（相對不打空亡折扣）`}`);
+    const kongLines = ev.kong.map((k) => {
+      if (k.cleared) return `${k.who}${k.zhi}（${k.element}，${k.ji ? '忌' : '喜'}${k.before > 0 ? '+' : ''}${k.before}）落日柱空亡：遇沖合害解空，不打折`;
+      const bits: string[] = [`${k.before} → ${k.after}（×${k.k}）`];
+      if (k.ganXi) bits.push(`喜干${k.ganXi.gan}坐空 ${k.ganXi.before} → ${k.ganXi.after}（×${k.ganXi.k}）`);
+      if (k.dayunPenalty) bits.push(`喜神大運踩空 ${k.dayunPenalty}`);
+      return `${k.who}${k.zhi}（${k.element}，${k.ji ? '忌' : '喜'}${k.before > 0 ? '+' : ''}${k.before}）落日柱空亡：${bits.join('、')}，吉凶分${k.effect >= 0 ? ' +' : ' −'}${Math.abs(k.effect).toFixed(1)}（相對不計空亡）`;
+    });
     return {
       year, age, gz, dayun: run.gz, dayunLabel: run.label, gods: gt.gods, godText: gt.text,
       areas: `${join(areasFor(bz, gz, ev, rowYouth))}（${label}）`, label,
@@ -282,7 +290,7 @@ export function buildBaziReport(bz: BaZi, nowYear: number, opts?: BaziReportOpts
   const nextDy = bz.dayun.find((d) => d.startYear > focusYear && d.startYear <= focusYear + 5);
   const dyDesc = (d: DaYun) => {
     const g = tenGod(dm, d.gz[0]); const el = STEM_ELEMENT[d.gz[0]];
-    const kong = ch.kongWang.includes(d.gz[1]) ? (isXi(ch, BRANCH_ELEMENT[d.gz[1]]) ? '，地支喜神逢空，勢微而非絕，助力減半、需靠實務補強' : '，地支忌神逢空，勢微而非絕，忌神被明顯架空') : '';
+    const kong = ch.kongWang.includes(d.gz[1]) ? (isXi(ch, BRANCH_ELEMENT[d.gz[1]]) ? '，地支喜神逢空，勢微而非絕，助力大幅虛浮且大運另扣踩空分、需靠實務補強' : isXi(ch, el) ? '，忌支逢空但喜干坐空無根，大運另扣踩空分，表面有機會、落地易虛浮' : '，地支忌神逢空，勢微而非絕，忌神被明顯架空') : '';
     const tiao = ch.tiaohouGan.includes(d.gz[0]) && !isXi(ch, el) ? `，但${d.gz[0]}${el}有調候之用` : '';
     return `${d.gz}大運（${g}，${el}${isXi(ch, el) ? '喜用' : '忌神'}${kong}${tiao}）`;
   };
@@ -332,7 +340,7 @@ export function buildBaziReport(bz: BaZi, nowYear: number, opts?: BaziReportOpts
       const g = grp(el);
       return `${gzs.join('／')}${el}運（喜用${g}）落日柱空亡`;
     });
-    xiJi += `${segs.join('；')}，助力較虛（計分上喜神逢空打五折，係數 0.5），要靠實務一步步做實，不能當成自動兌現。`;
+    xiJi += `${segs.join('；')}，喜神逢空容易「看得到吃不到」（計分上地支只剩兩成半力道、係數 0.25，同柱喜干坐空打五折，且大運另扣 6 分踩空落差），要靠實務一步步做實，不能當成自動兌現。`;
   }
   if (yearOnly.length) {
     const segs = groupByBranchEl(yearOnly).map(([el, gzs]) => {
@@ -343,7 +351,7 @@ export function buildBaziReport(bz: BaZi, nowYear: number, opts?: BaziReportOpts
     xiJi += `${segs.join('；')}。`;
   }
   kongPoints.push({ h: '逢空看忌喜', t: xiJi });
-  kongPoints.push({ h: '沖空、合空、填實（民俗說法）', t: '傳統還有「沖空、合空、填實」三種變化：大運或流年帶來與空亡地支相沖或相合的干支時，空亡的力量可能在特定時間被激活或改變作用；同一空亡在不同歲運的感受可以完全不同。這是民俗文化說法，用來觀察變化，不是保證。另：流年地支本身就是空亡、又沒有沖害合時，本站計分仍把地支分打折（忌神 ×0.25、喜神 ×0.5；原式兩者都是 ×0.5，使用者要求忌神逢空明顯一點）；即使民俗稱該年「填實」，也不改分數，只在文字標明勢微而非絕。' });
+  kongPoints.push({ h: '沖空、合空、填實（民俗說法）', t: '傳統還有「沖空、合空、填實」三種變化：大運或流年帶來與空亡地支相沖或相合的干支時，空亡的力量可能在特定時間被激活或改變作用；同一空亡在不同歲運的感受可以完全不同。這是民俗文化說法，用來觀察變化，不是保證。另：地支落日柱空亡且沒有沖害合時，本站計分將地支分打兩成半（忌神與喜神皆 ×0.25），同柱天干若為喜神也因坐空無根打五折（×0.5），且大運若帶喜神卻逢空另扣 6 分；即使民俗稱該年「填實」，也不改分數，只在文字標明勢微而非絕。' });
   const anyHit = runs.some((r) => r.hitDay || r.hitYear);
   const kong = {
     question: '空亡是不是等於「一場空」、什麼都沒有？',

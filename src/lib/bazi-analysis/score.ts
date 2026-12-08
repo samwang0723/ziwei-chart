@@ -1,7 +1,9 @@
 /**
  * 流年吉凶分：使用者提供的 Python `evaluate_year` / `calc_pillar_score` 逐行移植。
  * 係數在 src/kb/baziAnalysis.json 的 score 段。
- * 空亡係數拆開：地支五行是忌（分數 < 0）打 0.25，是喜打 0.5；原式兩者都是 0.5。
+ * 空亡規則（方案 B，大運與流年皆套用）：地支逢空無論喜忌皆打 0.25 折（kongWangJi / kongWangXi），
+ * 同柱天干若為喜神也因坐空無根打 0.5 折（kongWangXiGan）；大運帶喜神（干或支為喜）卻地支落空亡時，
+ * 另扣 dayunXiKongPenalty（−6）反映「看得到吃不到、根基踩空」（純忌神大運逢空不扣）。
  * 與原式的差別：沖、害、三合改用完整表（六沖、六害、四個三合），
  * 原式只列了它那張盤用得到的幾組；三合成「忌神局」時按該五行忌度比例扣分
  * （sanheJi × |五行分| / sanheJiScale，見 docs/bazi-analysis.md），喜用局仍是固定 +12。
@@ -28,7 +30,7 @@ export interface YearEval {
   變動值: number;
   關鍵標籤: string[];
   /** 拆解，方便畫面解釋 */
-  parts: { dayun: number; year: number; interaction: number; tiaohou: number; hasInteraction: boolean };
+  parts: { dayun: number; year: number; interaction: number; tiaohou: number; dayunKong: number; hasInteraction: boolean };
   /** 空亡對這一年的影響（不計入關鍵標籤，因為關鍵標籤與使用者原式的輸出對齊） */
   kong: KongEffect[];
   hits: { kind: '沖' | '害' | '三合'; with: string; dayZhi?: boolean; element?: string; xi?: boolean; penalty?: number; jiName?: string }[];
@@ -55,7 +57,7 @@ export function round1(x: number): number {
   return Number(x.toFixed(1));
 }
 
-/** 空亡係數：忌神（五行分 < 0）0.25，喜神 0.5。 */
+/** 空亡地支係數：忌神 0.25、喜神 0.25。 */
 export function kongWangK(zhiScore: number): number {
   return zhiScore < 0 ? S.kongWangJi : S.kongWangXi;
 }
@@ -63,8 +65,18 @@ export function kongWangK(zhiScore: number): number {
 export function calcPillarScore(gan: string, zhi: string, chart: AnalysisChart, hasChongOrHe = false): number {
   const ganScore = chart.wuxingScore[STEM_ELEMENT[gan] as Element];
   const zhiScore = chart.wuxingScore[BRANCH_ELEMENT[zhi] as Element];
-  const k = chart.kongWang.includes(zhi) && !hasChongOrHe ? kongWangK(zhiScore) : 1.0;
-  return S.pillarGanW * ganScore + S.pillarZhiW * (zhiScore * k);
+  const isKong = chart.kongWang.includes(zhi) && !hasChongOrHe;
+  const kz = isKong ? kongWangK(zhiScore) : 1.0;
+  const kg = isKong && ganScore > 0 ? S.kongWangXiGan : 1.0;
+  return S.pillarGanW * (ganScore * kg) + S.pillarZhiW * (zhiScore * kz);
+}
+
+/** 大運帶喜神（干或支為喜）但地支落空亡時的根基踩空扣分；純忌神大運逢空不扣。 */
+export function dayunKongPenalty(dyGan: string, dyZhi: string, chart: AnalysisChart): number {
+  if (!chart.kongWang.includes(dyZhi)) return 0;
+  const g = chart.wuxingScore[STEM_ELEMENT[dyGan] as Element];
+  const z = chart.wuxingScore[BRANCH_ELEMENT[dyZhi] as Element];
+  return g > 0 || z > 0 ? S.dayunXiKongPenalty : 0;
 }
 
 export interface KongEffect {
@@ -79,28 +91,46 @@ export interface KongEffect {
   ji: boolean;
   /** 是否被沖／害／三合解空（只有流年可能） */
   cleared: boolean;
-  /** 對最終吉凶分的影響（相對「不打空亡折扣」）：忌神為正（減損），喜神為負（助力減少） */
+  /** 同柱天干為喜神且坐空亡地支時的拆解 */
+  ganXi?: { gan: string; element: string; before: number; after: number; k: number };
+  /** 大運帶喜神卻落空亡的額外扣分（−6） */
+  dayunPenalty?: number;
+  /** 對最終吉凶分的淨影響（相對「完全不計空亡」）：正＝忌神被架空減損，負＝喜神逢空／坐空落差 */
   effect: number;
   tag: string;
 }
 
-export function kongEffect(who: '大運' | '流年', zhi: string, chart: AnalysisChart, has: boolean): KongEffect | null {
+export function kongEffect(who: '大運' | '流年', zhi: string, chart: AnalysisChart, has: boolean, gan?: string): KongEffect | null {
   if (!chart.kongWang.includes(zhi)) return null;
   const el = BRANCH_ELEMENT[zhi];
   const before = chart.wuxingScore[el as Element];
-  if (before === 0) return null;
+  const ganEl = gan ? STEM_ELEMENT[gan] : undefined;
+  const ganBefore = ganEl ? chart.wuxingScore[ganEl as Element] : 0;
+  const hasGanXi = !!gan && ganBefore > 0;
+  if (before === 0 && !hasGanXi) return null;
   const ji = before < 0;
   const k = kongWangK(before);
   const cleared = who === '流年' && has;
   const after = cleared ? before : before * k;
-  const w = (who === '大運' ? S.dayunW : S.yearW) * S.pillarZhiW;
-  const effect = round1(w * (after - before));
-  const eff = Math.abs(effect).toFixed(1);
+  const ganAfter = cleared || !hasGanXi ? ganBefore : ganBefore * S.kongWangXiGan;
+  const pen = who === '大運' && (hasGanXi || before > 0) ? S.dayunXiKongPenalty : 0;
+  const wPillar = who === '大運' ? S.dayunW : S.yearW;
+  const zhiDelta = wPillar * S.pillarZhiW * (after - before);
+  const ganDelta = hasGanXi ? wPillar * S.pillarGanW * (ganAfter - ganBefore) : 0;
+  const effect = cleared ? 0 : round1(zhiDelta + ganDelta + pen);
+  const effSigned = effect >= 0 ? `+${Math.abs(effect).toFixed(1)}` : `−${Math.abs(effect).toFixed(1)}`;
+  const pre = who === '大運' ? '大運' : '';
   let tag: string;
   if (cleared) tag = ji ? '忌神逢空・沖合解空' : '喜神逢空・沖合解空';
-  else if (ji) tag = `${who === '大運' ? '大運' : ''}忌神逢空（減損 +${eff}）`;
-  else tag = `${who === '大運' ? '大運' : ''}喜神逢空（助力減半 −${eff}）`;
-  return { who, zhi, element: el, before, after: Math.round(after * 100) / 100, k: cleared ? 1 : k, ji, cleared, effect: cleared ? 0 : effect, tag };
+  else if (ji && !hasGanXi && !pen) tag = `${pre}忌神逢空（減損 ${effSigned}）`;
+  else if (ji) tag = `${pre}忌支逢空・喜干坐空（${effSigned}）`;
+  else tag = `${pre}喜神逢空（${effSigned}）`;
+  return {
+    who, zhi, element: el, before, after: Math.round(after * 100) / 100, k: cleared ? 1 : k, ji, cleared,
+    ganXi: hasGanXi ? { gan: gan!, element: ganEl!, before: ganBefore, after: Math.round(ganAfter * 100) / 100, k: cleared ? 1 : S.kongWangXiGan } : undefined,
+    dayunPenalty: pen || undefined,
+    effect, tag,
+  };
 }
 
 /** 流年三合：流年地支加上原局另外兩支湊成完整三合局。 */
@@ -166,15 +196,16 @@ export function evaluateYear(dyGan: string, dyZhi: string, yGan: string, yZhi: s
 
   const sDayun = calcPillarScore(dyGan, dyZhi, chart);
   const sYear = calcPillarScore(yGan, yZhi, chart, has);
+  const sDayunKong = dayunKongPenalty(dyGan, dyZhi, chart);
   let sTiaohou = 0;
   if (chart.tiaohouGan.includes(yGan)) { sTiaohou = S.tiaohou; tags.push(`透出調候用神(${yGan})`); }
 
-  const raw = S.base + S.dayunW * sDayun + S.yearW * sYear + interaction + sTiaohou;
+  const raw = S.base + S.dayunW * sDayun + S.yearW * sYear + interaction + sTiaohou + sDayunKong;
   const final = Math.max(S.min, Math.min(S.max, round1(raw)));
   return {
     流年: yGan + yZhi, 大運: dyGan + dyZhi, 吉凶分: final, 變動值: volatility, 關鍵標籤: tags,
-    parts: { dayun: round1(sDayun), year: round1(sYear), interaction, tiaohou: sTiaohou, hasInteraction: has },
-    kong: [kongEffect('大運', dyZhi, chart, false), kongEffect('流年', yZhi, chart, has)].filter((x): x is KongEffect => !!x),
+    parts: { dayun: round1(sDayun), year: round1(sYear), interaction, tiaohou: sTiaohou, dayunKong: sDayunKong, hasInteraction: has },
+    kong: [kongEffect('大運', dyZhi, chart, false, dyGan), kongEffect('流年', yZhi, chart, has, yGan)].filter((x): x is KongEffect => !!x),
     hits,
   };
 }

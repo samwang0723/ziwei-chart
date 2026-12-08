@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "八字命書分析（T-20）係數。score 段為使用者提供的 evaluate_year 原式；三合忌神局改按該五行忌度比例扣分（sanheJi × |五行分| / sanheJiScale）；空亡係數拆成忌神 kongWangJi 0.25（使用者要求「忌神逢空要明顯一點」）與喜神 kongWangXi 0.5（原式兩者都是 0.5）。wuxing 段為「每張盤的五行分」推導規則。",
+  "note": "八字命書分析（T-20）係數。score 段為使用者提供的 evaluate_year 原式；三合忌神局改按該五行忌度比例扣分（sanheJi × |五行分| / sanheJiScale）；空亡係數：忌神地支 kongWangJi 0.25、喜神地支 kongWangXi 0.25，同柱喜干坐空 kongWangXiGan 0.5，大運帶喜神卻逢空另扣 dayunXiKongPenalty −6（方案 B，大運與流年皆套用）。wuxing 段為「每張盤的五行分」推導規則。",
   "score": {
     "base": 60,
     "pillarGanW": 0.4,
@@ -8,7 +8,9 @@
     "dayunW": 0.4,
     "yearW": 0.6,
     "kongWangJi": 0.25,
-    "kongWangXi": 0.5,
+    "kongWangXi": 0.25,
+    "kongWangXiGan": 0.5,
+    "dayunXiKongPenalty": -6,
     "chongDayZhiJi": -12,
     "chongDayZhiOther": -3,
     "chongOther": -5,

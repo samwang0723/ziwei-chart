@@ -135,7 +135,10 @@ function baseTone(dy: DaYun, bz: BaZi, ch: DerivedChart, youth = false): string 
     }
   }
   const el = BRANCH_ELEMENT[z];
-  const kong = ch.kongWang.includes(z) ? `；地支落日柱空亡，勢微而非絕，${isXi(ch, el) ? '喜神逢空，助力打五折，要靠實務補強' : '忌神逢空，力量被明顯架空（地支分打兩成半），未必全程承壓'}` : '';
+  const ganXi = isXi(ch, STEM_ELEMENT[dy.gz[0]]);
+  const kong = ch.kongWang.includes(z)
+    ? `；地支落日柱空亡，勢微而非絕，${isXi(ch, el) ? '喜神逢空，地支只剩兩成半力道、同柱喜干坐空打五折且另扣踩空分，容易看得到吃不到，務必步步做實' : ganXi ? '忌支逢空（地支分打兩成半），但天干喜神坐空無根打五折且大運另扣踩空分，表面有機會、落地易虛浮' : '忌神逢空，力量被明顯架空（地支分打兩成半），未必全程承壓'}`
+    : '';
   return `${z}${el}（${xiWord(ch, el)}）與原局：${join(bits, '；')}。地支是這十年的根，這些作用可貫穿整十年，不必等到後五年才看${kong}。`;
 }
 
@@ -253,7 +256,7 @@ function shishenReading(dy: DaYun, bz: BaZi, ch: DerivedChart, youth = false): s
 export function buildDayunStructures(bz: BaZi, ch: DerivedChart, fromYear: number, toYear: number, nowYear: number, life?: LifeContext): DayunStructure[] {
   const hit = bz.dayun.filter((d) => d.endYear >= fromYear && d.startYear <= toYear);
   return hit.map((d) => {
-    const kong = kongEffect('大運', d.gz[1], ch, false);
+    const kong = kongEffect('大運', d.gz[1], ch, false, d.gz[0]);
     const youth = isYouthDayun(d, bz);
     return {
       gz: d.gz,
@@ -303,8 +306,8 @@ export function yearExtra(bz: BaZi, ch: DerivedChart, year: number, gz: string, 
     if (ganHe(gz[0], d.gz[0])) bits.push('合大運干');
     if (bits.length) { tags.push(`轉折窗應期（${bits.join('、')}）`); notes.push(`第 5→6 年轉折窗：流年${gz}${bits.join('、')}，${d.gz}大運的主題在這年容易轉換、落地，仍要看整體吉凶分。`); }
   }
-  // 順逆：大運看地支加天干的底盤分（含空亡折扣）是否 ≥ 0；流年看吉凶分是否在「中平」(50) 以上。只用來選疊加情境的說法，不動任何分數。
-  const dy = ev.parts.dayun >= 0 ? '順' : '逆';
+  // 順逆：大運看地支加天干的底盤分（含空亡折扣與喜神大運踩空扣分）是否 ≥ 0；流年看吉凶分是否在「中平」(50) 以上。只用來選疊加情境的說法，不動任何分數。
+  const dy = KB.score.dayunW * ev.parts.dayun + ev.parts.dayunKong >= 0 ? '順' : '逆';
   const yr = ev.吉凶分 >= 50 ? '順' : '逆';
   const key = dy + yr;
   const o = (KB.overlay as unknown as Record<string, [string, string]>)[key];
