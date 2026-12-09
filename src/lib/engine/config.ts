@@ -38,6 +38,14 @@ export interface EngineConfig {
     sha: { each: number; cap: number }; stack: { 雙忌: number; 三忌: number };
     palace: Record<string, { in: number; eff: number; chong: number }>;
   };
+  /** 吉的一側鏡射化忌的細節（見 engine.json good） */
+  good: {
+    stars: Record<string, Rec>; brightness: Rec;
+    relief: { 忌同宮: number; 煞每顆: number; 煞上限: number; 同宮上限: number; 忌吉同見: number };
+    lucky: { each: number; cap: number }; stack: { 雙吉: number; 三吉: number };
+    luckyBase: { 落陷: number; 同宮煞: number; 主星陷: number; 煞且主星陷: number; 同宮生年忌: number; 主星廟旺無煞: number; 成對同宮無煞: number };
+    patterns: { 新吉格: number; 新凶格: number }; patternStack: { 雙格: number; 三格: number };
+  };
   feixing: {
     selfOut: Rec; selfIn: Rec; mingFly: { luIn: number; jiIn: number; jiChong: number }; toMing: { luIn: number; jiIn: number; jiChong: number };
     exchange: { luLu: number; jiJi: number }; laiyin: { base: number; movLu: number; movJi: number }; luSuiJi: { into: number; out: number };

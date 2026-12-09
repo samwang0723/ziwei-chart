@@ -4,6 +4,7 @@ import { JI_OFFSET } from '../src/kb/sihuaJi';
 import { buildZiwei } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
 import { GENERIC_DEFAULTS } from '../src/lib/engineParams';
+import { CFG } from '../src/lib/engine';
 
 // 合成命盤（非任何真實個人資料）
 const zw = buildZiwei('1990-3-15', 6, '女');
@@ -33,8 +34,10 @@ describe('規則層：紫微點數（三合派，不擬合）', () => {
       const c = buildZiwei(`${y}-${m}-${d}`, h >= 23 ? 12 : Math.floor((h + 1) / 2), g);
       for (let i = 0; i < 12; i++) for (const it of palaceBaseItems(c, i)) {
         seen.add(it.label.replace(/[廟旺得利平不陷]$/, ''));
-        if (/^(左輔|右弼|文昌|文曲|天魁|天鉞)$/.test(it.label)) expect(it.value).toBe(5);
-        if (it.label === '祿存') expect(it.value).toBe(8);
+        // 六吉、祿存與六煞對稱：落陷、同宮有煞、主星陷、同宮生年忌會打折；主星廟旺無煞、成對同宮會加重（係數見 engine.json good.luckyBase）
+        const LB = CFG.good.luckyBase; const okMult = [1, LB.落陷, LB.同宮煞, LB.主星陷, LB.煞且主星陷, LB.同宮生年忌, LB.主星廟旺無煞, LB.成對同宮無煞];
+        if (/^(左輔|右弼|文昌|文曲|天魁|天鉞)$/.test(it.label)) expect(okMult.some((k) => Math.abs(it.value - 5 * k) < 0.011)).toBe(true);
+        if (it.label === '祿存') expect(okMult.some((k) => Math.abs(it.value - 8 * k) < 0.011)).toBe(true);
         if (/^(擎羊|陀羅|火星|鈴星|地空|地劫)$/.test(it.label)) { expect(it.value).toBeLessThan(0); expect(it.value).toBeGreaterThanOrEqual(-10); expect([-10, -9.6, -9.2, -8, -4.8, -4.4, -4, -3.6, -3.2, -2.4].includes(it.value)).toBe(true); }
         if (it.label.startsWith('借對宮')) expect(it.value).toBeLessThanOrEqual(9);
       }

@@ -72,9 +72,11 @@ describe('T-17：天乙拱命（天魁、天鉞同會命宮三方四正）', () 
         const inSf = (n: string) => sf.some((k) => names(c.palaces[k]).includes(n));
         const a = names(c.palaces[(i + 11) % 12]), b = names(c.palaces[(i + 1) % 12]);
         const jia = (a.includes('天魁') && b.includes('天鉞')) || (a.includes('天鉞') && b.includes('天魁'));
-        const f = palaceBase(c, i, '流命宮', '總運', []).find((x) => x.label === '天乙拱命');
+        const f = palaceBase(c, i, '流命宮', '總運', []).find((x) => x.label.startsWith('天乙拱命'));
         expect(!!f).toBe(inSf('天魁') && inSf('天鉞') && !jia);
-        if (f) { hit++; expect(f.value).toBe(CFG.base.patterns.天乙拱命); }
+        // 命宮同時成立多個吉格時每個疊加 ×1.8（2 個）、×2.2（3 個以上），標在 label 尾巴
+        const mul = f ? (/×2\.2/.test(f.label) ? CFG.good.patternStack.三格 : /×1\.8/.test(f.label) ? CFG.good.patternStack.雙格 : 1) : 1;
+        if (f) { hit++; expect(f.value).toBeCloseTo(CFG.base.patterns.天乙拱命 * mul, 1); }
       }
     }
     expect(hit).toBeGreaterThan(0);

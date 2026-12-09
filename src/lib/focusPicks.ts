@@ -56,7 +56,7 @@ export function pickFocus<T extends { score: number }>(
 
 const HUA = /化[祿權科忌]/;
 const LIU = /(?:流|運)(?:羊|陀|祿|馬|魁|鉞|昌|曲|鸞|喜)|煞坐流命|擎羊|陀羅|火星|鈴星|地空|地劫/;
-const GE = /朝垣|並明|火貪|鈴貪|雙祿|殺破狼|機月同梁|權祿巡逢|空宮|夾/;
+const GE = /朝垣|並明|火貪|鈴貪|雙祿|殺破狼|機月同梁|權祿巡逢|空宮|夾|紫府同宮|英星入廟|七殺朝斗|擎羊入廟|拱命|祿馬交馳|三奇嘉會|甲第登科|科名會祿|鈴陀|命裡逢空|祿逢衝破/;
 
 export function isHighlightFactor(f: Factor): boolean {
   return HUA.test(f.label) || LIU.test(f.label) || GE.test(f.label);

@@ -81,10 +81,11 @@ function jiRelation(f: Frame, e: HuaEffect, idx: number, pn: string, palName: st
 function luRelation(f: Frame, e: HuaEffect, idx: number, palName: string, allowHui = true): Factor | null {
   const p = e.p; const R = CFG.hua.relation; const L = p.layer;
   const palaceLu = p.hua === '祿' && p.stackN < 2 && (p.palaceLuStack ?? 1) >= 2;
-  const tag = p.stackN >= 2 ? `（${stackTag(p.stackN, p.hua)}）` : palaceLu ? `（${(p.palaceLuStack ?? 2) >= 3 ? '三祿交馳' : '雙祿交馳'}）` : '';
+  const tag = p.stackN >= 2 ? `（${stackTag(p.stackN, p.hua)}）` : palaceLu ? `（${(p.palaceLuStack ?? 2) >= 3 ? '三祿交馳' : '雙祿交馳'}）` : e.stackMult > 1 ? `（異星疊${p.hua}）` : '';
   const stackWhy = p.stackN >= 2
     ? `同一顆星在${p.stackN >= 3 ? '流年、大限、生年三層' : '多個層級'}都化${p.hua}，稱${stackTag(p.stackN, p.hua)}，加成 ×${e.stackMult}。`
-    : palaceLu ? `不同層級的化祿同會本宮或對宮，稱雙祿交馳，加成 ×${e.stackMult}。` : '';
+    : palaceLu ? `不同層級的化祿同會本宮或對宮，稱雙祿交馳，加成 ×${e.stackMult}。`
+    : e.stackMult > 1 ? `不同層級的化${p.hua}同落本宮或對宮，與雙忌同理疊加，加成 ×${e.stackMult}。` : '';
   const promo = p.promoted ? `流年命宮正是${f.upperMingName}，${L.name}在此的四化視同本期（權重 1）。` : '';
   const base = { side: '紫微' as const, src: p.id, layer: L.name };
   if (p.at === idx) return { ...base, label: `${L.name}${p.star}化${p.hua}入${palName}${tag}`, value: r2(e.pts * R.入), why: `${L.name}天干${L.stem}使${p.star}化${p.hua}，正落${palName}（原局${f.c.palaces[idx].name}位）。${stackWhy}${promo}`, cites: Math.abs(e.pts) >= 7.5 && HUA_CITE[p.hua] ? [HUA_CITE[p.hua]] : undefined };
@@ -125,6 +126,13 @@ function flowStarFactors(f: Frame, effects: Map<string, HuaEffect>, L: Layer, id
   if (!L.stars || !L.prefix) return [];
   const FS = CFG.flowStars; const out: Factor[] = [];
   const ctx = shaContextOf(f, effects, idx);
+  // 流吉鏡射流羊陀的制化：無祿權接應且見忌，或主星不廟旺又見煞，吉力打折
+  const gMult = () => {
+    const P0 = f.c.palaces[idx]; const hasSha = P0.minor.some((s) => SHA.includes(s.name));
+    if (ctx.hasJi && !ctx.hasLuQuan) return FS.羊陀制化強;
+    if (!ctx.hasLuQuan && !ctx.hasMiaoMajor && hasSha) return FS.羊陀制化弱;
+    return 1;
+  };
   for (const s of L.stars[idx] || []) {
     const n: string = s.name; const k = n.slice(1);
     let v = 0; let why = ''; let snip: Factor['snip']; let plain: string | undefined;
@@ -145,9 +153,9 @@ function flowStarFactors(f: Frame, effects: Map<string, HuaEffect>, L: Layer, id
       v = FS.羊陀 * mult;
       why = `${L.name}擎羊／陀羅入宮${note ? `（${note}，×${mult}）` : '，主阻礙、衝突、拖延'}。`;
     }
-    else if (k === '祿') { v = FS.祿; why = `${L.name}祿存入宮，主得財、得利。`; }
-    else if (/魁|鉞/.test(k)) { v = FS.魁鉞; why = `${L.name}魁鉞入宮，主貴人、機會。`; }
-    else if (/昌|曲/.test(k)) { v = FS.昌曲; why = `${L.name}昌曲入宮，利文書、考試、表達。`; }
+    else if (k === '祿') { v = FS.祿 * gMult(); why = `${L.name}祿存入宮，主得財、得利。`; }
+    else if (/魁|鉞/.test(k)) { v = FS.魁鉞 * gMult(); why = `${L.name}魁鉞入宮，主貴人、機會。`; }
+    else if (/昌|曲/.test(k)) { v = FS.昌曲 * gMult(); why = `${L.name}昌曲入宮，利文書、考試、表達。`; }
     else if (k === '馬') { v = cat === '出行' ? FS.馬.own : FS.馬.other; why = `${L.name}天馬入宮，主變動、出行。`; }
     else if (/鸞|喜/.test(k)) { v = cat === '愛情' ? FS.鸞喜.own : FS.鸞喜.other; why = `${L.name}紅鸞／天喜入宮，主喜慶、桃花。`; }
     if (v) out.push({ label: `${n}入${palName}`, value: r2(v * L.weight * CFG.unit), why, ...(plain ? { plain } : {}), ...(snip ? { snip } : {}), cites: /羊|陀/.test(k) ? [{ book: '紫微斗數全書', chapter: '太微賦', text: '羊陀憑太歲以引行，病符官符皆作禍' }] : undefined, side: '紫微', src: `flow|${n}|${idx}`, layer: L.name });
@@ -284,6 +292,13 @@ function natalRoute(f: Frame, effects: Map<string, HuaEffect>, cat: CatKey, dire
         v = jiBase.value * w * RT.w;
       } else {
         v = e.pts * w * RT.w;
+        // 六親宮：吉入六親宮又見吉星，鏡射忌見煞的加重（每顆 shaEach、上限 shaCap）
+        if (kin && v > 0) {
+          const ni = nn === pn ? p.at : p.chong;
+          const goodAt = (i: number) => c.palaces[i].minor.filter((s) => LUCKY.includes(s.name) || s.name === '祿存').length;
+          const g = goodAt(ni) + goodAt(opposite(ni));
+          if (g) v *= 1 + Math.min(K.shaCap, K.shaEach * g);
+        }
       }
       if (Math.abs(v) < 0.05) continue;
       directHitSrc.add(p.id);

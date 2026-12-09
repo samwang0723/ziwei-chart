@@ -296,6 +296,21 @@ const PATTERN_TIP: Record<string, string> = {
   天乙拱命: '貴人運在三方匯聚，遇到瓶頸主動請益往往能找到解方',
   火貪格: '突發機會與爆發力強，抓緊風口之餘記得留好退路與紀律',
   鈴貪格: '機遇常在意料之外冒出來，平常先把基本功準備好才接得住',
+  紫府同宮: '領導力與穩定度兼具，適合主導全局、把資源整合起來',
+  英星入廟: '有魄力、敢開創，把衝勁放在值得投入的新方向上',
+  七殺朝斗: '決斷力與衝勁強，扛責任、開新局的機會多，注意別太強勢',
+  擎羊入廟: '壓力能轉成魄力，果斷處理難題，但說話做事留點餘地',
+  文星拱命: '文書、考試與表達有加分，適合把想法寫出來、說出來',
+  祿馬交馳: '機會要主動出門才會來，適合拓展、外出與跨地合作',
+  權祿巡逢: '有實權也有資源，適合把事業與財務的主線穩穩經營',
+  三奇嘉會: '機會、權責與名聲同時到位，把握時機推進重要的事',
+  甲第登科: '名聲與實力並進，適合考試、進修與爭取升遷',
+  科名會祿: '才華容易換成實際收穫，適合爭取名聲與晉升',
+  鈴陀: '壓力與磨鍊並存，一步一步熬過去就是歷練',
+};
+const PATTERN_WARN: Record<string, { caution: string; tip: string }> = {
+  命裡逢空: { caution: '容易有孤獨感，錢也不容易留住，期待落空時會特別有感', tip: '先把基本盤與現金流守住，別把期待全押在單一事情上' },
+  祿逢衝破: { caution: '好處可能來了又走，吉中帶著隱憂', tip: '有收穫就先落袋，凡事居安思危、留好退路' },
 };
 
 function applyHua(base: Snip, hua: string, rel: string, extraTag = ''): Snip {
@@ -385,6 +400,8 @@ export function parseFactor(f: Factor, cat: CatKey = '總運'): { snips: Snip; c
     }
     return { snips: { caution: `${rel}的${pal}宮${area}底盤偏緊${shaNote}，外圍牽動下來會讓這塊多幾分波折`, tip: `先把${pal}宮相關的環節顧穩，別讓外圍的小狀況拖累主線` } };
   }
+  // 4b. 擎羊入廟是命宮吉格，不是流羊入宮，先於流曜判斷
+  if (/^擎羊入廟/.test(l)) return { snips: { good: PATTERN_PLAIN['擎羊入廟'].replace(/。$/, ''), tip: PATTERN_TIP['擎羊入廟'] } };
   // 5. 運限流曜（含〔三盤疊宮〕流羊陀）
   m = l.match(/(羊|陀|祿|魁|鉞|昌|曲|馬|鸞|喜)入(.*)$/);
   if (m) {
@@ -419,7 +436,10 @@ export function parseFactor(f: Factor, cat: CatKey = '總運'): { snips: Snip; c
   for (const [k, sn] of Object.entries(JIA_SNIP)) {
     if (l.includes(k)) return { snips: sn };
   }
-  // 8. 格局（紫府朝垣、府相朝垣、日月並明、機月同梁格、天乙拱命、火貪格、鈴貪格）
+  // 8. 格局（吉格逐個列出，凶格另給提醒）
+  for (const [k, sn] of Object.entries(PATTERN_WARN)) {
+    if (l.includes(k)) return { snips: sn };
+  }
   for (const [k, tip] of Object.entries(PATTERN_TIP)) {
     if (l.includes(k)) {
       const pKey = k.replace(/格$/, '');

@@ -6,7 +6,7 @@
  */
 import type { ZChart } from '../ziwei';
 import { starLocator, opposite } from '../ziwei';
-import { SIHUA, LUCKY, SHA } from '../consts';
+import { SIHUA, LUCKY, SHA, HUA } from '../consts';
 import { CFG, type CatKey } from './config';
 import type { Factor, Layer, ScopeKind } from './types';
 import { laiyinIndex, stemFly } from './placements';
@@ -50,8 +50,25 @@ export function palaceBaseItems(c: ZChart, i: number, opt: { isRing?: boolean; s
   const huoTan = names.includes('貪狼') && (names.includes('火星') || names.includes('鈴星'));
   const R = B.shaRelief;
   for (const s of p.minor) {
-    if (LUCKY.includes(s.name)) out.push({ label: s.name, value: B.lucky, why: `${s.name}為六吉星，有助力，每顆 +${B.lucky}。` });
-    else if (s.name === '祿存') out.push({ label: '祿存', value: B.luCun, why: `祿存主財祿、保守穩定，+${B.luCun}。` });
+    if (LUCKY.includes(s.name) || s.name === '祿存') {
+      // 六吉與祿存：和六煞對稱，有制化（落陷、同宮有煞、主星陷、同宮生年忌）與加重（廟旺無煞、成對同宮）
+      const LB = CFG.good.luckyBase; const hasSha = p.minor.some((x) => SHA.includes(x.name));
+      const birthJiHere = [...p.major, ...p.minor].some((x) => x.birthHua === '忌');
+      const PAIRS = [['左輔', '右弼'], ['文昌', '文曲'], ['天魁', '天鉞']];
+      const paired = PAIRS.some((pr) => pr.includes(s.name) && pr.every((n) => names.includes(n)));
+      let D = 1; const why: string[] = [];
+      if (paired && !hasSha) { D = LB.成對同宮無煞; why.push('左右、昌曲或魁鉞成對同宮且無煞，助力加重'); }
+      else {
+        if (['陷', '不'].includes(s.brightness)) { D = Math.min(D, LB.落陷); why.push('吉星落陷，助力減弱'); }
+        if (hasSha) { D = Math.min(D, LB.同宮煞); why.push('同宮有煞星，助力被牽制'); }
+        if (allXianMajor) { D = Math.min(D, LB.主星陷); why.push('同宮主星落陷，沒有底氣承接'); }
+        if (allXianMajor && hasSha) D = Math.min(D, LB.煞且主星陷);
+        if (birthJiHere) { D = Math.min(D, LB.同宮生年忌); why.push('同宮有生年化忌，助力打折'); }
+        if (D === 1 && hasMiaoMajor && !hasSha) { D = LB.主星廟旺無煞; why.push('主星廟旺且無煞，助力加重'); }
+      }
+      const base0 = s.name === '祿存' ? B.luCun : B.lucky;
+      out.push({ label: s.name, value: +(base0 * D).toFixed(2), why: `${s.name}為${s.name === '祿存' ? '祿星' : '六吉星'}，有助力，基本 +${base0}${D !== 1 ? ` × ${D}（${why.join('、')}）` : ''}。` });
+    }
     else if (SHA.includes(s.name)) {
       const hi = ['廟', '旺'].includes(s.brightness);
       const isKongJie = s.name === '地空' || s.name === '地劫';
@@ -134,6 +151,16 @@ export function palaceBase(c: ZChart, i: number, palName: string, cat: CatKey, l
     });
   }
   out.push(...sanheBase(c, i, palName, cat, layers));
+  // 命宮格局疊加（鏡射雙忌 ×1.8、三忌 ×2.2）：同一命宮同時成立的吉格（或凶格）每個都乘疊加倍數
+  if (cat === '總運' && palName.endsWith('命宮')) {
+    const nm = (x: Factor) => x.label.replace(/（底盤）$/, '').replace(/^.*命宮(?=雙祿)/, '');
+    const isPat = (x: Factor) => /夾$/.test(nm(x)) || PAT_NAMES.has(nm(x));
+    for (const sign of [1, -1]) {
+      const ps = out.filter((x) => isPat(x) && x.value * sign > 0);
+      const m = ps.length >= 3 ? CFG.good.patternStack.三格 : ps.length >= 2 ? CFG.good.patternStack.雙格 : 1;
+      if (m > 1) for (const x of ps) { x.value = +(x.value * m).toFixed(2); x.label += `（${ps.length}個${sign > 0 ? '吉' : '凶'}格疊加 ×${m}）`; x.why += `命宮同時成立 ${ps.length} 個${sign > 0 ? '吉' : '凶'}格，與雙忌、三忌同理疊加，每個 ×${m}。`; }
+    }
+  }
   out.push(...natalFeixing(c, i));
   return out.map(scaleBase);
 }
@@ -162,7 +189,8 @@ function sanheBase(c: ZChart, i: number, palName: string, cat: CatKey, layers: L
   }
   // 生年四化：十年有生年層時由四化落點計分；年／月／日當作先天底盤
   if (!layers.some((l) => l.name === '生年' && !l.silent)) for (const s of P[i].major.concat(P[i].minor)) {
-    const bh = B.birthHua;
+    const bh0 = B.birthHua; const gs = (h: string) => CFG.good.stars[h]?.[s.name] ?? 1;
+    const bh = { 祿: +(bh0.祿 * gs('祿')).toFixed(2), 權: +(bh0.權 * gs('權')).toFixed(2), 科: +(bh0.科 * gs('科')).toFixed(2) };
     if (s.birthHua === '祿') f.push({ label: `生年${s.name}化祿（底盤）`, value: bh.祿, why: `原局生年化祿在此，先天有福（+${bh.祿}）。`, side: '紫微', base: true });
     if (s.birthHua === '權') f.push({ label: `生年${s.name}化權（底盤）`, value: bh.權, why: `生年化權坐本宮，先天有掌握力（+${bh.權}）。`, side: '紫微', base: true });
     if (s.birthHua === '科') f.push({ label: `生年${s.name}化科（底盤）`, value: bh.科, why: `生年化科坐本宮，先天有名聲、貴人（+${bh.科}）。`, side: '紫微', base: true });
@@ -180,8 +208,10 @@ function sanheBase(c: ZChart, i: number, palName: string, cat: CatKey, layers: L
     const inSf = (n: string) => sf.some((k) => P[k].major.some((s) => s.name === n));
     const br = (n: string) => sf.flatMap((k) => P[k].major).find((s) => s.name === n)?.brightness ?? '';
     const good = (b: string) => b === '廟' || b === '旺'; const G = B.patterns;
-    if (inSf('紫微') && inSf('天府')) f.push({ label: '紫府朝垣', value: G.紫府朝垣, why: `紫微、天府會於命宮三方四正，三合派稱紫府朝垣，主格局穩重、有領導力，+${G.紫府朝垣}。`, side: '紫微', base: true });
-    if (inSf('天府') && inSf('天相') && !inSf('紫微')) f.push({ label: '府相朝垣', value: G.府相朝垣, why: `天府、天相會照命宮，稱府相朝垣，主衣祿穩定，+${G.府相朝垣}。`, side: '紫微', base: true });
+    f.push(...extraPatterns(c, i, sf, layers));
+    if (P[i].major.some((s) => s.name === '紫微') && P[i].major.some((s) => s.name === '天府')) f.push({ label: '紫府同宮', value: G.紫府朝垣, why: `紫微天府同坐命宮，+${G.紫府朝垣}。`, side: '紫微', base: true });
+    else if (inSf('紫微') && inSf('天府')) f.push({ label: '紫府朝垣', value: G.紫府朝垣, why: `紫微、天府會於命宮三方四正，三合派稱紫府朝垣，主格局穩重、有領導力，+${G.紫府朝垣}。`, side: '紫微', base: true });
+    if (inSf('天府') && inSf('天相')) f.push({ label: '府相朝垣', value: G.府相朝垣, why: `天府、天相會照命宮，稱府相朝垣，主衣祿穩定，+${G.府相朝垣}。`, side: '紫微', base: true });
     if (inSf('太陽') && inSf('太陰') && good(br('太陽')) && good(br('太陰'))) f.push({ label: '日月並明', value: G.日月並明, why: `太陽、太陰皆廟旺且會照命宮，稱日月並明，主光明、得貴，+${G.日月並明}。`, side: '紫微', base: true });
     if (['天機', '太陰', '天同', '天梁'].every(inSf)) f.push({ label: '機月同梁格', value: G.機月同梁格, why: `天機、太陰、天同、天梁會於命宮三方，稱機月同梁，主宜公職、穩定任事，+${G.機月同梁格}。`, side: '紫微', base: true });
     const nbN = [P[(i + 11) % 12], P[(i + 1) % 12]].map((x) => allStars(x).map((s) => s.name));
@@ -192,8 +222,7 @@ function sanheBase(c: ZChart, i: number, palName: string, cat: CatKey, layers: L
     const tanMiao = P[i].major.some((s) => s.name === '貪狼' && good(s.brightness));
     const ringHuoLing = sf.slice(1).some((k) => P[k].minor.some((s) => s.name === '火星' || s.name === '鈴星'));
     if (tanMiao && !hasSamePalHuoTan && ringHuoLing && G.三方火貪) f.push({ label: '三方火貪格', value: G.三方火貪, why: `貪狼廟旺坐命宮且三方四正會照火星或鈴星，稱三方火（鈴）貪格，主突發機遇與爆發力（較同宮略緩），+${G.三方火貪}。`, side: '紫微', base: true });
-    const sfHua = new Set(sf.flatMap((k) => [...P[k].major, ...P[k].minor].map((s) => s.birthHua)).filter(Boolean));
-    if (sfHua.has('祿') && sfHua.has('權') && G.權祿巡逢) f.push({ label: '權祿巡逢格', value: G.權祿巡逢, why: `生年化祿與生年化權同會命宮三方四正，稱權祿巡逢格，主事業與財權兼得、抗壓有底氣，+${G.權祿巡逢}。`, side: '紫微', base: true });
+    // 權祿巡逢由 extraPatterns 判斷（任一層級的化祿、化權皆算）
     if (['七殺', '破軍', '貪狼'].every(inSf)) f.push({ label: '殺破狼格', value: G.殺破狼格, why: '七殺、破軍、貪狼會於命宮三方，主變動開創，吉凶看四化與煞忌，不另加減分。', side: '紫微', base: true });
   }
   return f;
@@ -247,4 +276,41 @@ export function natalFeixing(c: ZChart, i: number): Factor[] {
   }
   if (i === laiyinIndex(c)) add(`來因宮在原局${p.name}`, FX.laiyin.base, `欽天四化：${p.name}宮干${p.stem}與生年天干相同，是來因宮，代表這一生的重心與緣起，+${FX.laiyin.base} 點。`);
   return saturate(out.map((f) => fxDecorate(f, CFG.saturation.feixing)), CFG.saturation.feixing, '飛星類修正');
+}
+
+const PAT_NAMES = new Set(['紫府朝垣', '紫府同宮', '府相朝垣', '日月並明', '機月同梁格', '天乙拱命', '三方火貪格', '權祿巡逢格', '權祿巡逢', '雙祿會照',
+  '英星入廟', '七殺朝斗', '擎羊入廟', '文星拱命', '祿馬交馳', '三奇嘉會', '科權祿夾(運限)', '甲第登科', '科名會祿', '鈴陀', '命裡逢空', '祿逢衝破', '火貪格', '鈴貪格']);
+/** 補齊的吉格、凶格：每個都獨立成項（四化含生年、大限、流年各層），不互相合併 */
+function extraPatterns(c: ZChart, M: number, sf: number[], layers: Layer[]): Factor[] {
+  const P = c.palaces; const loc = starLocator(c); const out: Factor[] = []; const V = { 新吉格: CFG.good.patterns.新吉格, 新凶格: CFG.good.patterns.新凶格 };
+  const BR = (i: number) => P[i].branch; const opp = opposite(M); const nb = [(M + 11) % 12, (M + 1) % 12];
+  const majors = (i: number) => P[i].major.map((s) => s.name);
+  const has = (i: number, n: string) => [...P[i].major, ...P[i].minor].some((s) => s.name === n);
+  const inSf = (n: string) => loc[n] != null && sf.includes(loc[n]);
+  const Ls = [...layers.filter((l) => l.name !== '生年'), { name: '生年', stem: c.yearStem } as Layer];
+  const hua = Ls.flatMap((L) => (SIHUA[L.stem] ?? []).map((star, k) => ({ layer: L.name, hua: HUA[k], star, at: loc[star] ?? -1 })));
+  const huaIn = (idx: number[], h: string, lay?: string[]) => hua.filter((x) => idx.includes(x.at) && x.hua === h && (!lay || lay.includes(x.layer)));
+  const add = (label: string, ok: boolean, why: string, v = V.新吉格) => { if (ok) out.push({ label, value: v, why: `${why}，${v > 0 ? '+' : ''}${v}。`, side: '紫微', base: true }); };
+  const lu = huaIn(sf, '祿'), quan = huaIn(sf, '權'), ke = huaIn(sf, '科'), keM = huaIn([M], '科');
+  add('英星入廟', majors(M).includes('破軍') && ['子', '午'].includes(BR(M)), '破軍坐子午入廟，英星入廟');
+  add('七殺朝斗', majors(M).includes('七殺') && ['寅', '申', '子', '午'].includes(BR(M)), '七殺坐寅申子午，七殺朝斗');
+  add('擎羊入廟', has(M, '擎羊') && ['辰', '戌', '丑', '未'].includes(BR(M)), '擎羊坐四墓入廟');
+  add('文星拱命', inSf('文昌') && inSf('文曲'), '文昌、文曲會命宮三方四正');
+  add('祿馬交馳', inSf('天馬') && lu.length > 0, '天馬與化祿同會三方四正');
+  add('權祿巡逢', lu.length > 0 && quan.length > 0, '化祿、化權（不分層）同會三方四正');
+  add('三奇嘉會', lu.length > 0 && quan.length > 0 && ke.length > 0, '祿權科三奇同會三方四正');
+  add('甲第登科', keM.length > 0 && quan.length > 0, '化科坐命、化權會照');
+  add('科名會祿', keM.length > 0 && lu.length > 0, '化科坐命、化祿會照');
+  add('鈴陀', inSf('鈴星') && inSf('陀羅') && (has(M, '鈴星') || has(M, '陀羅')), '鈴星、陀羅同會命宮三方四正，其一坐命，火金相煉，歷練中成格');
+  // 科權祿夾：含大限四化；只有生年四化即成立者，已由原本夾宮規則計分，不重複
+  const yt = (has(nb[0], '擎羊') && has(nb[1], '陀羅')) || (has(nb[0], '陀羅') && has(nb[1], '擎羊'));
+  const jh = nb.map((k) => hua.filter((x) => x.at === k && x.hua !== '忌' && ['生年', '大限'].includes(x.layer)));
+  const ok = (a: typeof jh[0], b: typeof jh[0]) => a.some((x) => b.some((y) => x.hua !== y.hua));
+  const birthOnly = ok(jh[0].filter((x) => x.layer === '生年'), jh[1].filter((x) => x.layer === '生年'));
+  add('科權祿夾(運限)', ok(jh[0], jh[1]) && !yt && !birthOnly, '命宮左右各有生年或大限祿權科，科權祿夾', B.jia['科權祿夾']);
+  add('命裡逢空', has(M, '地空') || has(M, '地劫'), '地空／地劫坐命，命裡逢空', V.新凶格);
+  const luInM = has(M, '祿存') || huaIn([M], '祿', ['生年']).length > 0;
+  const brk = [M, opp].some((k) => has(k, '地空') || has(k, '地劫') || huaIn([k], '忌', ['生年']).length > 0);
+  add('祿逢衝破', luInM && brk, '命宮祿存或生年化祿，命遷見空劫或生年忌，祿逢衝破', V.新凶格);
+  return out;
 }

@@ -7,7 +7,7 @@
  */
 import type { ZChart, ZPalace } from '../ziwei';
 import { starLocator, opposite, palaceNameFrom } from '../ziwei';
-import { SIHUA, SHA } from '../consts';
+import { SIHUA, SHA, LUCKY } from '../consts';
 import type { Cite } from '../analysis/types';
 import { JI_CITES, JI_GOOD_STARS } from '../../kb/sihuaJi';
 import { CFG } from './config';
@@ -179,12 +179,38 @@ export function huaEffects(f: Frame, placements: Placement[]): Map<string, HuaEf
       const pts = J.toPoints * J.standardIn * ji.mult * (1 - ji.relief.frac) * ji.amp * ji.stack * ji.lw * ENGINE.zwJi;
       out.set(p.id, { p, pts, stackMult: 1, ji });
     } else {
-      let sm = stackMultOf(p.hua, p.stackN);
-      if (p.hua === '祿' && sm === 1 && (p.palaceLuStack ?? 1) >= 2) {
-        sm = (p.palaceLuStack ?? 1) >= 3 ? CFG.hua.palaceLu3 : CFG.hua.palaceLu2;
-      }
-      out.set(p.id, { p, pts: huaBasePts(p.hua) * p.weight * sm, stackMult: sm });
+      const g = goodDetail(f, p, placements);
+      out.set(p.id, { p, pts: huaBasePts(p.hua) * p.weight * g.mult * (1 - g.relief) * g.amp * g.stack, stackMult: g.stack });
     }
   }
   return out;
+}
+
+/** 祿權科的細節（鏡射 jiDetail）：星性 × 廟陷 ×（1 − 減力）×（1 + 吉星同宮）× 疊化 */
+export function goodDetail(f: Frame, p: Placement, all: Placement[]) {
+  const c = f.c; const atP = c.palaces[p.at]; const S = CFG.good;
+  const starObj = [...atP.major, ...atP.minor, ...atP.adj].find((s) => s.name === p.star);
+  const bright = starObj?.brightness ?? '';
+  const brightMult = S.brightness[bright] ?? 1;
+  const sev = S.stars[p.hua]?.[p.star] ?? 1;
+  const mult = clamp(brightMult * sev, J.multMin, J.multMax);
+  const shaN = atP.minor.filter((s) => SHA.includes(s.name)).length;
+  const goodN = atP.minor.filter((s) => LUCKY.includes(s.name) || s.name === '祿存').length;
+  const jiHere = all.some((x) => x.at === p.at && x.hua === '忌');
+  let same = (jiHere ? S.relief.忌同宮 : 0) + Math.min(shaN * S.relief.煞每顆, S.relief.煞上限);
+  same = Math.min(same, S.relief.同宮上限);
+  // 忌吉同見：吉所在宮主星皆陷（無主星借對宮），三方四正見運限化忌
+  const majors = atP.major.length ? atP.major : c.palaces[opposite(p.at)].major;
+  const allXian = majors.length > 0 && majors.every((s) => s.brightness === '陷' || s.brightness === '不');
+  const sf = sanfangSi(p.at);
+  const jiSeen = all.some((x) => x.hua === '忌' && MOVING.has(x.layer.name) && sf.includes(x.at));
+  const lj = allXian && jiSeen ? S.relief.忌吉同見 : 0;
+  const relief = Math.max(same, lj);
+  const amp = 1 + Math.min(goodN * S.lucky.each, S.lucky.cap);
+  let stack = 1, stackN = 1;
+  if (MOVING.has(p.layer.name)) {
+    stackN = new Set(all.filter((x) => x.hua === p.hua && (x.at === p.at || x.at === p.chong)).map((x) => x.layer.name)).size;
+    stack = stackN >= 3 ? S.stack.三吉 : stackN >= 2 ? S.stack.雙吉 : 1;
+  }
+  return { mult, sev, bright, brightMult, relief, reliefKind: relief === 0 ? '' : lj >= same ? '忌吉同見' : '同宮減力', amp, stack, stackN, shaN, goodN };
 }
