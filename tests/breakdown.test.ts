@@ -25,8 +25,8 @@ describe('⑧ 分數拆解：各組小計 × 權重 ＝ 規則分，再換成顯
       expect(sum).toBeCloseTo(b.raw, 1);
       expect(b.raw + (b.spill?.delta ?? 0)).toBeCloseTo(c.ziwei.rawAdj ?? c.ziwei.raw!, 1);
       expect(b.display.score).toBe(c.score);
-      expect(b.display.score).toBeGreaterThanOrEqual(20);
-      expect(b.display.text).toMatch(/50 ＋ (?:50|30) × tanh/);
+      expect(b.display.score).toBeGreaterThanOrEqual(32);
+      expect(b.display.text).toMatch(/60 ＋ (?:40|28) × tanh/);
       if (c.key === '總運') expect(b.spill).toBeTruthy();
     }
   });

@@ -16,6 +16,7 @@
 import type { ZChart } from './ziwei';
 import type { BaZi } from './bazi';
 import { fortune, type CatKey } from './fortune';
+import { CFG, scoreMid } from './engine';
 import { evaluateEvent, EVENT_RULES, type EventEval } from './rectify';
 import type { EventCategory, LifeEvent } from './input';
 import L from 'lunar-javascript';
@@ -62,7 +63,10 @@ export function toRectEvent(e: LifeEvent): RectEvent {
   return { id: e.id, date: e.date, precision: e.precision ?? 'day', category: e.category, cat: e.cat ?? EVENT_CAT[e.category] ?? '總運', polarity: e.polarity ?? v };
 }
 
-export const directionOf = (polarity: RectEvent['polarity'], score: number) => (polarity === 'good' ? 1 : polarity === 'bad' ? -1 : 0) * (score - 50) / 50;
+export const directionOf = (polarity: RectEvent['polarity'], score: number) => {
+  const mid = scoreMid();
+  return (polarity === 'good' ? 1 : polarity === 'bad' ? -1 : 0) * (score - mid) / Math.max(100 - mid, mid - CFG.scale.floor);
+};
 export function eventFit(polarity: RectEvent['polarity'], score: number, activation10: number): number {
   const act = 2 * (activation10 / 10) - 1;
   return polarity === 'change' ? act : 0.5 * directionOf(polarity, score) + 0.5 * act;

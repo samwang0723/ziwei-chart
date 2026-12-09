@@ -105,16 +105,18 @@ describe('古籍參照：命主盤', () => {
     expect(yearQuotes(by(2026), rep.chart).map((x) => x.text)).toEqual(['可見衝破有吉有凶，不可概論。', '如福聚之地他位來沖，則破福成禍']);
     // 2023 亥卯未三合（還有卯辰害，無沖）
     expect(yearQuotes(by(2023), rep.chart).map((x) => x.text)).toEqual(['大率合吉神則吉，合凶神則凶。', '若三字缺一則化不成局，不可以三合化局論。']);
-    // 2022 壬寅：無沖無合，寅落日柱空亡 → 忌神逢空那則
-    expect(yearQuotes(by(2022), rep.chart)[0].text).toBe('如柱中有惡神，惡煞禍聚之地，全要空亡解之');
+    // 2022 壬寅：寅亥六合解流年空亡；無沖無三合且流年空亡未解時引忌神逢空
+    expect(yearQuotes(by(2022), rep.chart)).toEqual([]);
+    const fakeEmpty = { ...by(2022), ev: { ...by(2022).ev, kong: by(2022).ev.kong.map((x) => (x.who === '流年' ? { ...x, cleared: false } : x)) } };
+    expect(yearQuotes(fakeEmpty, rep.chart)[0].text).toBe('如柱中有惡神，惡煞禍聚之地，全要空亡解之');
     // 2024 甲辰：沒有任何互動，也沒有空亡 → 不引
     expect(yearQuotes(by(2024), rep.chart)).toEqual([]);
     for (const r of rep.years.rows) expect(yearQuotes(r, rep.chart).length).toBeLessThanOrEqual(2);
   });
   it('古籍參照純顯示：不動任何分數（與前一個測試檔釘住的值一致）', () => {
     const c = deriveChart(sam());
-    expect(evaluateYear('乙', '卯', '丙', '午', c).吉凶分).toBe(35);
-    expect(evaluateYear('乙', '卯', '癸', '卯', c).吉凶分).toBe(46.5);
+    expect(evaluateYear('乙', '卯', '丙', '午', c).吉凶分).toBe(36.9);
+    expect(evaluateYear('乙', '卯', '癸', '卯', c).吉凶分).toBe(50.4);
   });
   it('任意盤都不崩：各種日時組合都能取到字串或空陣列', () => {
     for (const a of [[1990, 1, 1, 0, 0, '女'], [2000, 6, 15, 23, 30, '男'], [1975, 12, 31, 12, 0, '女'], [2012, 2, 29, 4, 15, '男']] as const) {

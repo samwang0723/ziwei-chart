@@ -307,17 +307,17 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
       } else {
         const luBit = pick([`${yLu.star}化祿進${nat(yLu.at)}${frame(yLu.at)}，${topic(nat(yLu.at), st)}較有甜頭與資源`, `${yLu.star}化祿照拂${nat(yLu.at)}${frame(yLu.at)}，${topic(nat(yLu.at), st)}推進相對順手`], seed);
         const jiBit = pick([`${yJi.star}化忌落${nat(yJi.at)}${frame(yJi.at)}，${topic(nat(yJi.at), st)}容易多費心思`, `${yJi.star}化忌壓在${nat(yJi.at)}${frame(yJi.at)}，${topic(nat(yJi.at), st)}細節上容易拉扯`], seed + 3);
-        parts.push(tot >= 55 ? `${luBit}；相對地，${jiBit}` : `${jiBit}；好在${luBit}`);
+        parts.push(tot >= 65 ? `${luBit}；相對地，${jiBit}` : `${jiBit}；好在${luBit}`);
       }
       if (!key && yKe.at === fm) parts.push(`${yKe.star}化科照命，名聲與貴人運不錯`);
       else if (!key && yQuan.at === fm && seed % 2 === 0) parts.push(`${yQuan.star}化權入命，做事更有主導力`);
       if (yJi.at === fm || yJi.at === opposite(fm)) parts.push(pick(['流年忌直接沖到命宮，步調容易被打亂', '流年忌貼近本年命宮，內心起伏會比平常大'], seed));
       const volCats = r.cats.filter((x) => x.key !== '總運' && x.volatility).slice(0, 2);
       if (volCats.length) parts.push(volCats.map((x) => `${x.key}呈現「${x.volatility!.tag}」`).join('、'));
-      const bad = tot < 50 || key;
-      const tip = advice(key ? nat(yJi.at) : tot < 50 ? (worst ? catPalace(worst.key) : nat(yJi.at)) : nat(yLu.at), st, bad, seed);
+      const bad = tot < 60 || key;
+      const tip = advice(key ? nat(yJi.at) : tot < 60 ? (worst ? catPalace(worst.key) : nat(yJi.at)) : nat(yLu.at), st, bad, seed);
       const ld = r.load?.kind;
-      const tone = ld && !key ? (ld === '高承重' ? pick(['高承重之年（收穫大、擔子也重）', '責任與回報同步放大的一年'], seed) : pick(['高波動之年', '起伏偏大、宜先穩住節奏的一年'], seed)) : key && tot >= 55 ? pick(['大方向不差，但關鍵處一定要穩住', '整體有底氣，重點是把一處風險守好'], seed) : tot >= 70 ? pick(['順勢推進的一年', '可以放手施展的一年'], seed) : tot <= 35 ? pick(['適合放慢腳步的一年', '先守基本盤的一年'], seed) : '';
+      const tone = ld && !key ? (ld === '高承重' ? pick(['高承重之年（收穫大、擔子也重）', '責任與回報同步放大的一年'], seed) : pick(['高波動之年', '起伏偏大、宜先穩住節奏的一年'], seed)) : key && tot >= 65 ? pick(['大方向不差，但關鍵處一定要穩住', '整體有底氣，重點是把一處風險守好'], seed) : tot >= 78 ? pick(['順勢推進的一年', '可以放手施展的一年'], seed) : tot <= 44 ? pick(['適合放慢腳步的一年', '先守基本盤的一年'], seed) : '';
       const pressure = pressureOf(r, st, seed);
       const ptone = pressure ? pick(['吉凶並存、代價較高的壓力年', '不是衰年，而是收穫與代價都放大的一年', '好壞同時放大的一年'], seed) : '';
       years.push({ year: y, age, score: tot, key, same: sameAsDec, pressure, text: `${ptone ? ptone + '：' : tone ? tone + '：' : ''}${parts.join('。')}。${tip}。` });
@@ -337,7 +337,7 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
     decades.push({ no: di + 1, gz: d.gz, range: `${d.startYear}–${d.endYear}（${d.ages[0]}–${d.ages[1]}歲）`, title: `第${NUM[di]}大限：${d.gz}`, summary: sum, score: dr, years, load: dLoad, contrast });
     const spread = Math.max(...scores) - Math.min(...scores);
     const first = scores.slice(0, 5).reduce((a, b) => a + b, 0) / 5, second = scores.slice(5).reduce((a, b) => a + b, 0) / Math.max(1, scores.length - 5);
-    const nature = dr >= 65 ? (spread >= 40 ? '吉中帶波折' : '順遂期') : dr >= 55 ? (second > first + 8 ? '先難後易' : '穩中有進') : dr >= 45 ? (second > first + 8 ? '先難後易' : first > second + 8 ? '先易後難' : '起伏平穩') : dr >= 35 ? '吉凶參半、宜守' : '宜守之期';
+    const nature = dr >= 72 ? (spread >= 40 ? '吉中帶波折' : '順遂期') : dr >= 64 ? (second > first + 8 ? '先難後易' : '穩中有進') : dr >= 52 ? (second > first + 8 ? '先難後易' : first > second + 8 ? '先易後難' : '起伏平穩') : dr >= 42 ? '吉凶參半、宜守' : '宜守之期';
     const stars = Math.max(2, Math.min(5, 2 + Math.round(Math.abs(dr - 50) / 12) + (keys.length ? 1 : 0)));
     const keyY = keys.length ? years.find((x) => x.key) : undefined;
     const turnBody = pick([

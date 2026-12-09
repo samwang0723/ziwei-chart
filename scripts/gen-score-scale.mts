@@ -50,12 +50,15 @@ if (process.env.MERGE) {
     });
     stats[`${lv}|總運|ziwei`] = stat(adj);
   }
+  const mid = CFG.scale.mid ?? 60;
+  const upSpan = 100 - mid, dnSpan = mid - CFG.scale.floor;
   const displays = (kappa: number) => {
     const out: number[] = [];
     for (const r of recs) for (const cat of ALL_CATS) {
       const [mu, sd] = cat === '總運' ? stats[`${r.lv}|總運|ziwei`] : stats[`${r.lv}|${cat}|ziwei`];
       const raw = cat === '總運' ? r.v['總運adj'] : r.v[cat];
-      out.push(50 + 50 * Math.tanh((raw - mu) / (sd * kappa)));
+      const z = Math.tanh((raw - mu) / (sd * kappa));
+      out.push(mid + (z >= 0 ? upSpan : dnSpan) * z);
     }
     return out.sort((a, b) => a - b);
   };

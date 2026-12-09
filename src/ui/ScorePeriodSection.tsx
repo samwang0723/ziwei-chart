@@ -62,10 +62,10 @@ function FocusList({ unit, cat, cats, labelOf, picks, onOpen }: {
   onOpen: (id: string) => void;
 }) {
   const unitName = unit === 'year' ? '年' : '月';
-  const highTitle = picks.highs.length > 0 && picks.highs.every((x) => x.item.score < 55)
+  const highTitle = picks.highs.length > 0 && picks.highs.every((x) => x.item.score < 65)
     ? `相對較穩的${unitName}`
     : `較旺的${unitName}`;
-  const lowTitle = picks.lows.length > 0 && picks.lows.every((x) => x.item.score >= 45)
+  const lowTitle = picks.lows.length > 0 && picks.lows.every((x) => x.item.score >= 52)
     ? `相對偏低的${unitName}（仍屬平穩）`
     : `較弱的${unitName}`;
   return <div class="focus-sec">

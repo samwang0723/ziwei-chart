@@ -66,7 +66,7 @@ export function Sheet({ title, onClose, children, wide }: { title: string; onClo
 }
 export function Donut({ value, label, sub, hint, size = 74, color }: { value: number; label: string; sub?: string; hint?: string; size?: number; color?: string }) {
   const r = size / 2 - 7, C = 2 * Math.PI * r, v = Math.max(0, Math.min(100, value));
-  const col = color ?? (v >= 65 ? '#e0533d' : v >= 45 ? '#e6a700' : '#2a9d8f');
+  const col = color ?? (v >= 72 ? '#e0533d' : v >= 52 ? '#e6a700' : '#2a9d8f');
   return <div class="donut" style={{ width: size + 'px' }}>
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ fontFamily: "Iansui, cursive, serif" }}>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#eee6dc" stroke-width="7" />

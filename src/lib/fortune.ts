@@ -26,7 +26,7 @@ import L from 'lunar-javascript';
 import { energyClass, balanceSentence, catReads, pickAreas, toilNote, catVolatility, makeBreakdown, periodGroups, decadeGroups, withSpill, type Breakdown, type EnergyTone } from './engine/explain';
 import { pickFestivalFrom, toTw } from './zhTw';
 import {
-  scorePeriod, CFG, CAT_PALACES as CP, SPILL_CATS, SCOPE_NAME, rawOf, layerPart, spillTerms, decadeRaw, loadLabel, loadThreshold, clampValue,
+  scorePeriod, CFG, CAT_PALACES as CP, SPILL_CATS, SCOPE_NAME, rawOf, layerPart, spillTerms, decadeRaw, loadLabel, loadThreshold, clampValue, scoreMid,
   zwDisplay as zwD, statOf as statOfE, SCORE_SCALE as SS, LOAD_CATS as LC, palaceBaseItems as pbi,
   type CatKey as CK, type Factor as EF, type LoadInfo as LI, type LayerName,
 } from './engine';
@@ -142,7 +142,7 @@ export function energyHeight(pos: number, neg: number, _tone: EnergyTone = 'mix'
   return energyClass(pos, neg, score, factors).height;
 }
 
-export const ratingOf = (s: number) => (s >= 80 ? '極佳' : s >= 65 ? '良好' : s >= 55 ? '尚可' : s >= 45 ? '平穩' : s >= 35 ? '欠佳' : '低迷');
+export const ratingOf = (s: number) => (s >= 82 ? '極佳' : s >= 72 ? '良好' : s >= 64 ? '尚可' : s >= 52 ? '平穩' : s >= 42 ? '欠佳' : '低迷');
 
 /** 單一因子的上限：紫微以點數計（四化 15～20、格局 ≤ 12，疊加後最多 40）、八字以能量單位計。 */
 export const ZW_FACTOR_CAP = 40;
@@ -178,9 +178,10 @@ export function scoreFromFactors(factors: Factor[], opt?: { kind: ScopeKind; cat
   const neg = dyn.filter((x) => x.value < 0).reduce((a, x) => a - x.value, 0) / ZW_UNIT;
   const raw = counted.reduce((a, x) => a + x.value, 0);
   const [m, s] = FALLBACK;
+  const mid = scoreMid();
   const bzZ = Math.tanh((raw - m) / s);
-  const bzSpan = bzZ >= 0 ? 50 : 50 - SCORE_FLOOR;
-  const score = Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, Math.round(50 + bzSpan * bzZ)));
+  const bzSpan = bzZ >= 0 ? 100 - mid : mid - SCORE_FLOOR;
+  const score = Math.max(SCORE_FLOOR, Math.min(SCORE_CEIL, Math.round(mid + bzSpan * bzZ)));
   return { score, pos: +pos.toFixed(2), neg: +neg.toFixed(2), net: +(pos - neg).toFixed(2), factors: capped, raw: +raw.toFixed(3) };
 }
 

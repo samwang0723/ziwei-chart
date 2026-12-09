@@ -27,8 +27,8 @@ describe('評分離散：不再擠在 50–60', () => {
     const m2024 = Array.from({ length: 12 }, (_, i) => fortune(zw, bz, 'month', { year: 2024, lunarMonth: i + 1 }, ['總運', '工作', '財運', '愛情', '健康', '家庭']).cats[0]);
     expect(m2042[0].factors.some((f) => f.label.startsWith('〔流年基底〕'))).toBe(true);
     const avg = (xs: typeof m2042) => xs.reduce((a, x) => a + x.score, 0) / xs.length;
-    expect(avg(m2042)).toBeLessThan(avg(m2024) - 8);
-    expect(Math.max(...m2042.map((x) => x.score))).toBeLessThan(82);
+    expect(avg(m2042)).toBeLessThan(avg(m2024) - 6);
+    expect(Math.max(...m2042.map((x) => x.score))).toBeLessThan(88);
     const d = fortune(zw, bz, 'day', { date: '2026-12-9' }, ['總運', '工作', '財運', '愛情', '健康', '家庭']).cats[0];
     expect(d.factors.some((f) => f.label.startsWith('〔流月基底〕'))).toBe(false);
   });
@@ -45,8 +45,8 @@ describe('評分離散：不再擠在 50–60', () => {
   it('單獨一顆化忌（−20 點）會把紫微顯示分壓到平均以下，但不黏地板', () => {
     const mu = SCORE_SCALE.stats['year|總運|ziwei'][0];
     const s = zwDisplay(mu - 20, 'year', '總運').score;
-    expect(s).toBeLessThan(45);
-    expect(s).toBeGreaterThan(5);
+    expect(s).toBeLessThan(56);
+    expect(s).toBeGreaterThan(32);
   });
 });
 

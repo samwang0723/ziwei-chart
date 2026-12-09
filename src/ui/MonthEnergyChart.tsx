@@ -38,8 +38,8 @@ export function MonthEnergyChart({ items, today, caption }: { items: DayEnergy[]
     {caption ? <div class="mode-cap">{caption}</div> : null}
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="本月每日運勢走勢" style={{ fontFamily: 'Iansui, cursive, serif', width: '100%', height: `${H}px` }}>
       <defs><linearGradient id="menc-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b5452b" stop-opacity=".2" /><stop offset="1" stop-color="#b5452b" stop-opacity="0" /></linearGradient></defs>
-      {[0, 25, 50, 75, 100].map((v) => <g key={v}>
-        <line x1={ML} x2={W - MR} y1={yOf(v)} y2={yOf(v)} stroke={v === 50 ? '#d9c8b4' : '#eee6dc'} stroke-width="1" stroke-dasharray={v === 50 ? '4 3' : undefined} />
+      {[0, 20, 40, 60, 80, 100].map((v) => <g key={v}>
+        <line x1={ML} x2={W - MR} y1={yOf(v)} y2={yOf(v)} stroke={v === 60 ? '#d9c8b4' : '#eee6dc'} stroke-width="1" stroke-dasharray={v === 60 ? '4 3' : undefined} />
         <text x={ML - 5} y={yOf(v) + 3.5} text-anchor="end" font-size={font} fill="#8a776a">{v}</text>
       </g>)}
       <path d={area} fill="url(#menc-g)" />

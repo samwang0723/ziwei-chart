@@ -8,7 +8,7 @@
 import { CFG } from './config';
 import type { Factor, LayerName, ScopeKind } from './types';
 import { clampValue } from './compose';
-import { statOf, scopeKappaOf } from './scale';
+import { statOf, scopeKappaOf, scoreMid } from './scale';
 import type { CatKey } from './config';
 
 const E = CFG.energy;
@@ -218,11 +218,12 @@ export function decadeGroups(structs: { factors: Factor[]; n: number }[], years:
 
 export function displayLine(raw: number, kind: ScopeKind, cat: CatKey, zKey?: CatKey | '總運pre'): Breakdown['display'] {
   const [mu, sd] = statOf(kind, zKey ?? cat); const kRaw = scopeKappaOf(kind); const kappa = +kRaw.toFixed(2);
+  const mid = scoreMid();
   const z = Math.tanh((raw - mu) / (Math.max(sd, 1e-9) * kRaw));
-  const span = z >= 0 ? 50 : 50 - CFG.scale.floor;
-  const score = Math.max(CFG.scale.floor, Math.min(CFG.scale.ceil, Math.round(50 + span * z)));
+  const span = z >= 0 ? 100 - mid : mid - CFG.scale.floor;
+  const score = Math.max(CFG.scale.floor, Math.min(CFG.scale.ceil, Math.round(mid + span * z)));
   const lv = { day: '日', month: '月', year: '年', decade: '十年' }[kind];
-  const text = `換成顯示分：同層級（${lv}）同類別的合成命盤平均 μ＝${r1(mu)}、標準差 ${r1(sd)}、刻度 κ＝${kappa}；顯示分 ＝ 50 ＋ ${span} × tanh((${r1(raw)} − ${r1(mu)}) ÷ (${kappa} × ${r1(sd)})) ＝ ${score}（限制在 ${CFG.scale.floor}–${CFG.scale.ceil}）。50 是一般命盤的同一段時間。`;
+  const text = `換成顯示分：同層級（${lv}）同類別的合成命盤平均 μ＝${r1(mu)}、標準差 ${r1(sd)}、刻度 κ＝${kappa}；顯示分 ＝ ${mid} ＋ ${span} × tanh((${r1(raw)} − ${r1(mu)}) ÷ (${kappa} × ${r1(sd)})) ＝ ${score}（限制在 ${CFG.scale.floor}–${CFG.scale.ceil}）。${mid} 是一般命盤的同一段時間。`;
   return { raw: +raw.toFixed(3), mu, sd, kappa, z: +z.toFixed(4), score, text };
 }
 

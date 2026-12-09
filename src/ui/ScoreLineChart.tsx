@@ -31,7 +31,7 @@ export function ScoreLineChart({
   const pts = points.map((p, i) => ({ x: xOf(i), y: yOf(p.score) }));
   const line = pts.length ? splinePath(pts, (y) => Math.max(MT, Math.min(MT + PH, y))) : '';
   const area = pts.length ? `${line} L${pts[pts.length - 1].x.toFixed(1)},${(MT + PH).toFixed(1)} L${pts[0].x.toFixed(1)},${(MT + PH).toFixed(1)} Z` : '';
-  const yTicks = [0, 25, 50, 75, 100];
+  const yTicks = [0, 20, 40, 60, 80, 100];
   const compact = W < 520 && n >= 10;
   return <div class="score-chart" ref={wrapRef}>
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img"
@@ -45,9 +45,9 @@ export function ScoreLineChart({
       </defs>
       {yTicks.map((v) => <g key={v}>
         <line x1={ML} x2={W - MR} y1={yOf(v)} y2={yOf(v)}
-          stroke={v === 50 ? '#c9b29a' : '#eee6dc'} stroke-width={v === 50 ? 1.4 : 1}
-          stroke-dasharray={v === 50 ? '5 4' : undefined} />
-        <text x={ML - 6} y={yOf(v) + 3.5} text-anchor="end" font-size={font} fill={v === 50 ? '#8a776a' : '#a89486'}>{v}</text>
+          stroke={v === 60 ? '#c9b29a' : '#eee6dc'} stroke-width={v === 60 ? 1.4 : 1}
+          stroke-dasharray={v === 60 ? '5 4' : undefined} />
+        <text x={ML - 6} y={yOf(v) + 3.5} text-anchor="end" font-size={font} fill={v === 60 ? '#8a776a' : '#a89486'}>{v}</text>
       </g>)}
       {area && <path d={area} fill={`url(#sg-${uid})`} />}
       {line && <path d={line} fill="none" stroke={COL_LN} stroke-width={stroke} stroke-linecap="round" stroke-linejoin="round" />}
@@ -76,7 +76,7 @@ export function ScoreLineChart({
     <div class="score-legend">
       <span><i style={{ background: COL_HI }} />較旺</span>
       <span><i style={{ background: COL_LO }} />較弱</span>
-      <span>虛線 50 分為平</span>
+      <span>虛線 60 分為平</span>
       {currentId != null && points.some((p) => p.id === currentId) && <span>虛圓為當前</span>}
     </div>
   </div>;

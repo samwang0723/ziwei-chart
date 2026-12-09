@@ -545,12 +545,12 @@ export function overviewFromCats(
   let headline: string;
   const otherLow = [...cats].filter((c) => c.key !== '總運').sort((a, b) => a.score - b.score)[0];
   const lowKey = (worst.key === '總運' && otherLow) ? otherLow.key : worst.key;
-  if (total && total.score >= 65) headline = `${scope}整體走得比較順，尤其${dom(best.key)}較有發揮空間；即使如此，該講清楚的約定還是要寫下來。`;
-  else if (total && total.score < 45) headline = `${scope}步調宜放慢，先顧好${dom(lowKey)}這塊比較費心的地方；不是要你停下，而是把範圍縮小再推進。`;
+  if (total && total.score >= 72) headline = `${scope}整體走得比較順，尤其${dom(best.key)}較有發揮空間；即使如此，該講清楚的約定還是要寫下來。`;
+  else if (total && total.score < 52) headline = `${scope}步調宜放慢，先顧好${dom(lowKey)}這塊比較費心的地方；不是要你停下，而是把範圍縮小再推進。`;
   else headline = `${scope}有機會也有功課：${dom(best.key)}相對較有助力，${dom(lowKey)}則需要多花心思溝通與整理。`;
   const reminders: string[] = [];
   const seenTip: string[] = [];
-  if (best && best.score >= 55) {
+  if (best && best.score >= 65) {
     const g = firstLine(best.plain.good);
     if (g) { reminders.push(`${lab(best.key)}的助力：${g}。不妨主動往這方面安排時間。`); seenTip.push(g); }
   }

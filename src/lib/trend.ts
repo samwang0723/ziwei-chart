@@ -5,6 +5,7 @@
  */
 import L from 'lunar-javascript';
 import type { CatKey, CatResult, FortuneResult, Factor } from './fortune';
+import { scoreMid } from './engine';
 import { ratingOf } from './fortune';
 import { plainFromFactors } from './plain';
 import type { LifeContext } from './life';
@@ -64,7 +65,7 @@ export function jieqiMonthOf(year: number, m: number): { gz: string; from: { nam
 }
 
 function energyOf(r: CatResult): Energy {
-  const net = r.score - 50, mag = Math.abs(net);
+  const net = r.score - scoreMid(), mag = Math.abs(net);
   const dir = mag < 3 ? '平衡' : net > 0 ? '正能量' : '負能量';
   const degree = mag < 8 ? '偏弱' : mag < 18 ? '中強' : mag < 32 ? '強' : '極強';
   return { head: dir === '平衡' ? '平衡（正負相當）' : `${dir} ${degree}`, dir, degree, score: r.score, pos: r.pos, neg: r.neg };

@@ -15,7 +15,7 @@ describe('pickFocus：最好／最差與門檻', () => {
   });
 
   it('固定列入最好 2 筆與最差 2 筆', () => {
-    const items = [40, 55, 62, 48, 51, 58, 45, 53, 49, 57].map((score, i) => item(2014 + i, score));
+    const items = [48, 60, 70, 56, 59, 66, 52, 61, 57, 64].map((score, i) => item(2014 + i, score));
     const { highs, lows, flat } = pickFocus(items);
     expect(flat).toBe(false);
     expect(highs.map((x) => x.item.id)).toEqual([2016, 2019]);
@@ -24,14 +24,14 @@ describe('pickFocus：最好／最差與門檻', () => {
     expect(lows.every((x) => x.ranked && !x.threshold)).toBe(true);
   });
 
-  it('分數 ≥70 或 ≤35 即使不是前兩名也要列入', () => {
-    const items = [72, 81, 76, 60, 55, 50, 40, 32, 20, 28].map((score, i) => item(i, score));
+  it('分數 ≥78 或 ≤44 即使不是前兩名也要列入', () => {
+    const items = [80, 88, 84, 68, 62, 58, 48, 42, 34, 38].map((score, i) => item(i, score));
     const { highs, lows } = pickFocus(items);
-    expect(highs.map((x) => x.item.score)).toEqual([81, 76, 72]);
-    expect(lows.map((x) => x.item.score)).toEqual([20, 28, 32]);
-    expect(highs.find((x) => x.item.score === 72)?.ranked).toBe(false);
-    expect(highs.find((x) => x.item.score === 72)?.threshold).toBe(true);
-    expect(highs.find((x) => x.item.score === 81)?.ranked).toBe(true);
+    expect(highs.map((x) => x.item.score)).toEqual([88, 84, 80]);
+    expect(lows.map((x) => x.item.score)).toEqual([34, 38, 42]);
+    expect(highs.find((x) => x.item.score === 80)?.ranked).toBe(false);
+    expect(highs.find((x) => x.item.score === 80)?.threshold).toBe(true);
+    expect(highs.find((x) => x.item.score === 88)?.ranked).toBe(true);
   });
 
   it('同一筆不會同時出現在較旺與較弱', () => {
@@ -51,22 +51,22 @@ describe('pickFocus：最好／最差與門檻', () => {
     expect([...highs, ...lows].some((x) => x.item.id === 2)).toBe(false);
   });
 
-  it('門檻常數為 70 與 35', () => {
-    expect(FOCUS_HIGH).toBe(70);
-    expect(FOCUS_LOW).toBe(35);
+  it('門檻常數為 78 與 44', () => {
+    expect(FOCUS_HIGH).toBe(78);
+    expect(FOCUS_LOW).toBe(44);
   });
 });
 
 describe('受影響類別與紫微理由', () => {
   it('列出偏高與偏低的類別；中段且差距不足時不列', () => {
     const cats = (xs: Partial<Record<CatKey, number>>) => Object.entries(xs).map(([key, score]) => ({ key: key as CatKey, score: score! }));
-    expect(affectedCats(cats({ 總運: 49, 工作: 82, 財運: 60, 愛情: 55, 健康: 30, 家庭: 22 })).map((c) => `${c.kind}:${c.key}:${c.score}`))
-      .toEqual(['高:工作:82', '低:家庭:22', '低:健康:30']);
-    expect(affectedCats(cats({ 總運: 50, 工作: 52, 財運: 51, 愛情: 49, 健康: 48, 家庭: 50 }))).toEqual([]);
-    const mid = affectedCats(cats({ 總運: 50, 工作: 64, 財運: 50, 愛情: 48, 健康: 47, 家庭: 40 }));
+    expect(affectedCats(cats({ 總運: 58, 工作: 82, 財運: 66, 愛情: 60, 健康: 42, 家庭: 36 })).map((c) => `${c.kind}:${c.key}:${c.score}`))
+      .toEqual(['高:工作:82', '低:家庭:36', '低:健康:42']);
+    expect(affectedCats(cats({ 總運: 60, 工作: 62, 財運: 61, 愛情: 59, 健康: 58, 家庭: 60 }))).toEqual([]);
+    const mid = affectedCats(cats({ 總運: 60, 工作: 72, 財運: 60, 愛情: 58, 健康: 57, 家庭: 48 }));
     expect(mid).toEqual([
-      { key: '工作', score: 64, kind: '高' },
-      { key: '家庭', score: 40, kind: '低' },
+      { key: '工作', score: 72, kind: '高' },
+      { key: '家庭', score: 48, kind: '低' },
     ]);
   });
 
@@ -96,16 +96,16 @@ describe('受影響類別與紫微理由', () => {
     const r = {
       kind: 'year', title: '2018年', range: '', mingIndex: 0, stem: '', branch: '', gz: '', dominant: [], horoDate: '', weight: 1,
       cats: [
-        cat('總運', 49, { factors: [{ label: '貪狼化忌入夫妻宮', value: -18, why: '感情宮受沖', plain: '感情容易生變' }] }),
-        cat('工作', 72, { factors: [] }),
-        cat('財運', 55, { factors: [] }),
-        cat('愛情', 28, { factors: [] }),
-        cat('健康', 40, { factors: [] }),
-        cat('家庭', 22, { factors: [] }),
+        cat('總運', 58, { factors: [{ label: '貪狼化忌入夫妻宮', value: -18, why: '感情宮受沖', plain: '感情容易生變' }] }),
+        cat('工作', 80, { factors: [] }),
+        cat('財運', 62, { factors: [] }),
+        cat('愛情', 40, { factors: [] }),
+        cat('健康', 50, { factors: [] }),
+        cat('家庭', 36, { factors: [] }),
       ],
     } as FortuneResult;
     const d = focusDetail(r);
-    expect(d.score).toBe(49);
+    expect(d.score).toBe(58);
     expect(d.reasons[0]).toContain('貪狼化忌入夫妻宮');
     expect(d.cats.map((c) => c.key)).toEqual(['工作', '家庭', '愛情']);
     expect(d.advice).toBe('宜穩妥安排，先顧本業。');
@@ -133,8 +133,8 @@ describe('受影響類別與紫微理由', () => {
         cat('工作', 75, { factors: [{ label: '流年破軍化祿入流官祿（三祿）', value: 18, why: '祿' }] }),
         cat('愛情', 73, { factors: [{ label: '流年巨門化權入流夫妻（三權）', value: 16, why: '權' }] }),
         cat('財運', 70, { factors: [{ label: '流年太陰化科入流財帛（三科）', value: 12, why: '科' }] }),
-        cat('健康', 41, { factors: [] }),
-        cat('家庭', 57, { factors: [] }),
+        cat('健康', 48, { factors: [] }),
+        cat('家庭', 62, { factors: [] }),
       ],
     } as FortuneResult;
     const lowD = focusDetail(r, '總運', undefined, 'low');
@@ -143,7 +143,7 @@ describe('受影響類別與紫微理由', () => {
       '流羊入流命宮（煞坐流命 ×0.6）（−4.5）',
       '火星（底盤）（煞坐流命 ×0.6）（−3.4）',
     ]);
-    expect(lowD.cats[0]).toEqual({ key: '健康', score: 41, kind: '偏低' });
+    expect(lowD.cats[0]).toEqual({ key: '健康', score: 48, kind: '偏低' });
     expect(lowD.advice).toBe('運羊入命宮：過程較容易碰到阻礙。');
 
     const highD = focusDetail(r, '總運', undefined, 'high');

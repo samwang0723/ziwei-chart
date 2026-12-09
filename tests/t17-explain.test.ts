@@ -10,12 +10,12 @@ const stacked = (n: number): Factor => ({ label: '大限貪狼化忌入流官祿
 describe('T-17：助力與風險依分數', () => {
   it('助力＝分數 ≥ redMinScore 的最高幾類；風險＝分數 ≤ tealMaxScore 的最低幾類；中間分數不入選', () => {
     const list = [
-      { key: '工作', score: 66 }, { key: '財運', score: 65 }, { key: '愛情', score: 36 }, { key: '健康', score: 27 }, { key: '家庭', score: 41 }, { key: '人際', score: 62 },
+      { key: '工作', score: 76 }, { key: '財運', score: 70 }, { key: '愛情', score: 44 }, { key: '健康', score: 38 }, { key: '家庭', score: 54 }, { key: '人際', score: 66 },
     ].map((x) => ({ ...x, key: x.key as string }));
     expect(pickAreas(list)).toEqual({ good: ['工作', '財運'], risk: ['健康', '愛情'] });
-    // 家庭 41 分不可出現在助力
+    // 家庭 54 分不可出現在助力
     expect(pickAreas(list).good).not.toContain('家庭');
-    expect(pickAreas([{ key: '工作', score: 50 }, { key: '財運', score: 52 }])).toEqual({ good: [], risk: [] });
+    expect(pickAreas([{ key: '工作', score: 58 }, { key: '財運', score: 60 }])).toEqual({ good: [], risk: [] });
   });
   it('任何命盤任何年：助力的分數都 ≥ redMinScore、風險都 ≤ tealMaxScore', () => {
     const nb = normalizeBirth({ calendar: 'solar', year: 1990, month: 3, day: 15, hour: 12, minute: 0 });

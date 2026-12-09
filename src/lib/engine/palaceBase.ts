@@ -88,7 +88,13 @@ export function palaceBaseItems(c: ZChart, i: number, opt: { isRing?: boolean; s
     if (pair('文昌', '文曲')) jia('昌曲夾', `文昌、文曲分居${sd}左右，`);
     if (pair('天魁', '天鉞')) jia('魁鉞夾', `天魁、天鉞分居${sd}左右，`);
     const birthLuStar = SIHUA[c.yearStem]?.[0];
-    if ((nb[0].includes('祿存') && nb[1].includes(birthLuStar)) || (nb[1].includes('祿存') && nb[0].includes(birthLuStar))) jia('雙祿夾', `祿存與生年化祿星分居${sd}左右，雙祿夾，`);
+    const birthQuanStar = SIHUA[c.yearStem]?.[1];
+    const birthKeStar = SIHUA[c.yearStem]?.[2];
+    const shuangLuJia = (nb[0].includes('祿存') && nb[1].includes(birthLuStar)) || (nb[1].includes('祿存') && nb[0].includes(birthLuStar));
+    if (shuangLuJia) jia('雙祿夾', `祿存與生年化祿星分居${sd}左右，雙祿夾，`);
+    const sanQi = [birthLuStar, birthQuanStar, birthKeStar].filter(Boolean);
+    const kqlJia = sanQi.some((a) => sanQi.some((b) => a !== b && nb[0].includes(a) && nb[1].includes(b)));
+    if (kqlJia && J['科權祿夾']) jia('科權祿夾', `生年化祿、化權、化科中之二星分居${sd}左右，科權祿夾，主貴人與意外助力，`);
     if (pair('擎羊', '陀羅')) jia('羊陀夾', `擎羊、陀羅分居${sd}左右，羊陀夾，受制、進退兩難，`);
     if (pair('火星', '鈴星')) jia('火鈴夾', `火星、鈴星分居${sd}左右，火鈴夾，`);
     if (pair('地空', '地劫')) jia('空劫夾', `地空、地劫分居${sd}左右，空劫夾，`);
@@ -182,6 +188,12 @@ function sanheBase(c: ZChart, i: number, palName: string, cat: CatKey, layers: L
     const kuiYueJia = (nbN[0].includes('天魁') && nbN[1].includes('天鉞')) || (nbN[0].includes('天鉞') && nbN[1].includes('天魁'));
     const inSfAny = (n: string) => sf.some((k) => [...P[k].minor, ...P[k].adj].some((s) => s.name === n));
     if (inSfAny('天魁') && inSfAny('天鉞') && !kuiYueJia) f.push({ label: '天乙拱命', value: G.天乙拱命, why: `天魁、天鉞同會命宮三方四正，稱天乙拱命，主貴人扶持、逢凶化吉，+${G.天乙拱命}。`, side: '紫微', base: true });
+    const hasSamePalHuoTan = allStars(P[i]).some((s) => s.name === '貪狼') && allStars(P[i]).some((s) => s.name === '火星' || s.name === '鈴星');
+    const tanMiao = P[i].major.some((s) => s.name === '貪狼' && good(s.brightness));
+    const ringHuoLing = sf.slice(1).some((k) => P[k].minor.some((s) => s.name === '火星' || s.name === '鈴星'));
+    if (tanMiao && !hasSamePalHuoTan && ringHuoLing && G.三方火貪) f.push({ label: '三方火貪格', value: G.三方火貪, why: `貪狼廟旺坐命宮且三方四正會照火星或鈴星，稱三方火（鈴）貪格，主突發機遇與爆發力（較同宮略緩），+${G.三方火貪}。`, side: '紫微', base: true });
+    const sfHua = new Set(sf.flatMap((k) => [...P[k].major, ...P[k].minor].map((s) => s.birthHua)).filter(Boolean));
+    if (sfHua.has('祿') && sfHua.has('權') && G.權祿巡逢) f.push({ label: '權祿巡逢格', value: G.權祿巡逢, why: `生年化祿與生年化權同會命宮三方四正，稱權祿巡逢格，主事業與財權兼得、抗壓有底氣，+${G.權祿巡逢}。`, side: '紫微', base: true });
     if (['七殺', '破軍', '貪狼'].every(inSf)) f.push({ label: '殺破狼格', value: G.殺破狼格, why: '七殺、破軍、貪狼會於命宮三方，主變動開創，吉凶看四化與煞忌，不另加減分。', side: '紫微', base: true });
   }
   return f;

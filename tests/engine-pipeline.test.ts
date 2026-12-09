@@ -115,10 +115,10 @@ describe('④ 分派', () => {
       }
     }
     expect(qkZhao).toBeGreaterThan(0);
-    expect(catVolatility(4, 4, 65)?.tag).toBe('大破大立');
-    expect(catVolatility(4, 4, 35)?.tag).toBe('劇變・轉機並見');
-    expect(catVolatility(4, 4, 50)?.tag).toBe('劇變・吉凶拉扯');
-    expect(catVolatility(4, 1, 65)).toBeUndefined();
+    expect(catVolatility(4, 4, 70)?.tag).toBe('大破大立');
+    expect(catVolatility(4, 4, 42)?.tag).toBe('劇變・轉機並見');
+    expect(catVolatility(4, 4, 58)?.tag).toBe('劇變・吉凶拉扯');
+    expect(catVolatility(4, 1, 70)).toBeUndefined();
   });
   it('煞坐流命：無制化用 ×0.6/×0.4、有制化無忌用 ×0.8/×0.2，健康一條〔煞坐流命〕；流月不套用', () => {
     let found = 0; let foundRelieved = 0;

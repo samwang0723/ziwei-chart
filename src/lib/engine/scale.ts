@@ -11,11 +11,13 @@ export const SCORE_SCALE = SCALE as unknown as { version: number; kappa: number;
 const FALLBACK: [number, number] = [0, 40];
 export const statOf = (kind: ScopeKind, cat: CatKey | '總運pre'): [number, number] => SCORE_SCALE.stats[`${kind}|${cat}|ziwei`] ?? FALLBACK;
 export const clampDisp = (v: number) => Math.max(CFG.scale.floor, Math.min(CFG.scale.ceil, Math.round(v)));
+export const scoreMid = () => CFG.scale.mid ?? 60;
 export const scopeKappaOf = (kind: ScopeKind) => (SCORE_SCALE.kappa || 1) * (CFG.scale.scopeKappa?.[kind] ?? 1);
 export function zwDisplay(raw: number, kind: ScopeKind, cat: CatKey, zKey?: CatKey | '總運pre') {
   const [m, s] = statOf(kind, zKey ?? cat);
+  const mid = scoreMid();
   const z = Math.tanh((raw - m) / (Math.max(s, 1e-9) * scopeKappaOf(kind)));
-  const span = z >= 0 ? 50 : 50 - CFG.scale.floor;
-  return { score: clampDisp(50 + span * z), z: +z.toFixed(4), raw };
+  const span = z >= 0 ? 100 - mid : mid - CFG.scale.floor;
+  return { score: clampDisp(mid + span * z), z: +z.toFixed(4), raw };
 }
 export const loadThreshold = (kind: ScopeKind) => SCORE_SCALE.load?.[kind];

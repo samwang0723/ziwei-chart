@@ -1,7 +1,7 @@
 import type { CatKey, CatResult, Factor, FortuneResult } from './fortune';
 
-export const FOCUS_HIGH = 70;
-export const FOCUS_LOW = 35;
+export const FOCUS_HIGH = 78;
+export const FOCUS_LOW = 44;
 
 export type FocusSide = 'high' | 'low';
 
@@ -56,7 +56,7 @@ export function pickFocus<T extends { score: number }>(
 
 const HUA = /化[祿權科忌]/;
 const LIU = /(?:流|運)(?:羊|陀|祿|馬|魁|鉞|昌|曲|鸞|喜)|煞坐流命|擎羊|陀羅|火星|鈴星|地空|地劫/;
-const GE = /朝垣|並明|火貪|鈴貪|雙祿|殺破狼|機月同梁|空宮|夾/;
+const GE = /朝垣|並明|火貪|鈴貪|雙祿|殺破狼|機月同梁|權祿巡逢|空宮|夾/;
 
 export function isHighlightFactor(f: Factor): boolean {
   return HUA.test(f.label) || LIU.test(f.label) || GE.test(f.label);
@@ -106,10 +106,10 @@ export function affectedCats(
   if (side === 'low') {
     const weakList: AffectedCat[] = lows.length
       ? lows.map((c) => ({ key: c.key, score: c.score, kind: '低' as const }))
-      : rest.filter((c) => c.score < 45).sort((a, b) => a.score - b.score).map((c) => ({ key: c.key, score: c.score, kind: '偏低' as const }));
+      : rest.filter((c) => c.score < 52).sort((a, b) => a.score - b.score).map((c) => ({ key: c.key, score: c.score, kind: '偏低' as const }));
     if (!weakList.length && rest.length) {
       const weakest = [...rest].sort((a, b) => a.score - b.score)[0];
-      if (weakest.score < 50) weakList.push({ key: weakest.key, score: weakest.score, kind: '偏低' });
+      if (weakest.score < 60) weakList.push({ key: weakest.key, score: weakest.score, kind: '偏低' });
     }
     if (weakList.length || highs.length) {
       return [...weakList, ...highs.map((c) => ({ key: c.key, score: c.score, kind: '高' as const }))];
@@ -117,7 +117,7 @@ export function affectedCats(
   } else if (side === 'high') {
     const strongList: AffectedCat[] = highs.length
       ? highs.map((c) => ({ key: c.key, score: c.score, kind: '高' as const }))
-      : rest.filter((c) => c.score >= 60).sort((a, b) => b.score - a.score).map((c) => ({ key: c.key, score: c.score, kind: '偏高' as const }));
+      : rest.filter((c) => c.score >= 68).sort((a, b) => b.score - a.score).map((c) => ({ key: c.key, score: c.score, kind: '偏高' as const }));
     if (strongList.length || lows.length) {
       return [...strongList, ...lows.map((c) => ({ key: c.key, score: c.score, kind: '低' as const }))];
     }
