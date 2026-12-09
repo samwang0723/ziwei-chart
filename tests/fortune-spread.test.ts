@@ -22,15 +22,15 @@ describe('評分離散：不再擠在 50–60', () => {
     expect(std(xs)).toBeGreaterThanOrEqual(4);
   });
 
-  it('流月帶入流年基底、流日帶入流月基底，弱年十二個月平均低於旺年', () => {
+  it('流月輕微帶入流年基底、流日不重複扣流月基底，弱年十二個月平均低於旺年', () => {
     const m2042 = Array.from({ length: 12 }, (_, i) => fortune(zw, bz, 'month', { year: 2042, lunarMonth: i + 1 }, ['總運', '工作', '財運', '愛情', '健康', '家庭']).cats[0]);
     const m2024 = Array.from({ length: 12 }, (_, i) => fortune(zw, bz, 'month', { year: 2024, lunarMonth: i + 1 }, ['總運', '工作', '財運', '愛情', '健康', '家庭']).cats[0]);
     expect(m2042[0].factors.some((f) => f.label.startsWith('〔流年基底〕'))).toBe(true);
     const avg = (xs: typeof m2042) => xs.reduce((a, x) => a + x.score, 0) / xs.length;
-    expect(avg(m2042)).toBeLessThan(avg(m2024) - 12);
-    expect(Math.max(...m2042.map((x) => x.score))).toBeLessThan(70);
+    expect(avg(m2042)).toBeLessThan(avg(m2024) - 8);
+    expect(Math.max(...m2042.map((x) => x.score))).toBeLessThan(82);
     const d = fortune(zw, bz, 'day', { date: '2026-12-9' }, ['總運', '工作', '財運', '愛情', '健康', '家庭']).cats[0];
-    expect(d.factors.some((f) => f.label.startsWith('〔流月基底〕'))).toBe(true);
+    expect(d.factors.some((f) => f.label.startsWith('〔流月基底〕'))).toBe(false);
   });
 
   it('一生各段大限的總運不再擠在 50–60，高低能拉開', () => {

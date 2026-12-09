@@ -637,12 +637,12 @@
     "scopeKappa": {
       "decade": 1,
       "year": 1,
-      "month": 1.35,
-      "day": 1.45
+      "month": 1.15,
+      "day": 1
     },
     "parentAnchor": {
-      "month": 0.35,
-      "day": 0.35
+      "month": 0.2,
+      "day": 0
     }
   },
   "energy": {
