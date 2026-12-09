@@ -15,10 +15,11 @@ describe('固定規則換算：分布合理、不擬合', () => {
   it('年運綜合分有高有低（P10 ≤ 55、P90 ≥ 75），中位數在 60 附近，極端值少見', { timeout: 120000 }, () => {
     const xs: number[] = [];
     for (const { B, zw, bz } of charts) for (let y = B.y + 10; y <= B.y + 70; y += 2) xs.push(...fortune(zw, bz, 'year', { year: y }, ['總運', '工作', '財運', '愛情']).cats.map((c) => c.score));
-    expect(q(xs, 0.1)).toBeLessThanOrEqual(55);
-    expect(q(xs, 0.9)).toBeGreaterThanOrEqual(75);
-    expect(q(xs, 0.5)).toBeGreaterThanOrEqual(52);
-    expect(q(xs, 0.5)).toBeLessThanOrEqual(68);
+    // Windada 算法：分數集中在 60–85，低分年仍會出現
+    expect(q(xs, 0.1)).toBeLessThanOrEqual(62);
+    expect(q(xs, 0.9)).toBeGreaterThanOrEqual(80);
+    expect(q(xs, 0.5)).toBeGreaterThanOrEqual(55);
+    expect(q(xs, 0.5)).toBeLessThanOrEqual(80);
     expect(xs.filter((x) => x <= 10).length / xs.length).toBeLessThan(0.03);
   });
   it('十年分：同一張盤的大限有高低（平均差至少 6 分），且不全是紅色', { timeout: 120000 }, () => {

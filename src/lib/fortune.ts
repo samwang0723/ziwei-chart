@@ -30,6 +30,7 @@ import {
   zwDisplay as zwD, statOf as statOfE, SCORE_SCALE as SS, LOAD_CATS as LC, palaceBaseItems as pbi,
   type CatKey as CK, type Factor as EF, type LoadInfo as LI, type LayerName,
 } from './engine';
+import { wdFrame, wdCatScore, wdExplain, type WdFrame, type WdResult } from './engine/windada';
 const { Solar, Lunar } = L as any;
 
 export type CatKey = CK;
@@ -52,9 +53,13 @@ export interface CatResult {
   reads?: string;
   /** 雙忌疊在這個領域、分數仍為正 → 操勞・勞而有獲 */
   toil?: { tag: string; text: string };
+  /** Windada 算法的分數來源（分數＝這裡的 score） */
+  wd?: WdDetail;
   /** 單領域吉凶並強（大破大立／劇變・轉機並見／劇變・吉凶拉扯） */
   volatility?: { tag: string; text: string };
 }
+export interface WdPart { palace: string; branch: string; weight: number; r: WdResult }
+export interface WdDetail { score: number; text: string; parts: WdPart[]; /** 十年跨兩個大限時，各大限的分數與年數 */ spans?: { label: string; score: number; years: number }[] }
 export interface DalimInfo { index: number; ages: [number, number]; startYear: number; endYear: number; gz: string; name: string; }
 export interface PeriodSeg {
   startYear: number; endYear: number;
@@ -244,6 +249,50 @@ function neededCats(cats: CatKey[]): CatKey[] {
   return extra.length ? [...cats, ...extra] : cats;
 }
 
+/**
+ * 紫微分數改用 Windada 算法（engine/windada.ts）：把顯示分換成 Windada 指數，
+ * 原本的四化、星曜因子保留作「命理依據」說明，不再決定分數。
+ */
+function wdDetailOf(c: ZChart, f: WdFrame, key: CatKey, kind: ScopeKind): WdDetail {
+  const w = wdCatScore(f, key);
+  const parts = w.parts.map((p) => ({ palace: p.palace, branch: c.palaces[p.r.center].branch, weight: p.weight, r: p.r }));
+  const head = key === '總運' ? '' : `看${SCOPE_NAME[kind]}${parts.map((p) => `${p.palace}（${p.branch}）`).join('、')}${parts.length > 1 ? '，依權重平均' : ''}。`;
+  const text = parts.length === 1 ? `${head}${wdExplain(parts[0].r, kind)}` : `${head}${parts.map((p) => `${p.palace} ${p.r.score}（×${p.weight}）`).join('、')}，加權平均＝${w.score}。`;
+  return { score: w.score, text, parts };
+}
+function applyWd(t: CatResult, wd: WdDetail, life?: LifeContext) {
+  const score = Math.max(0, Math.min(100, wd.score));
+  t.score = score;
+  t.ziwei = { ...t.ziwei, score };
+  t.rating = ratingOf(score);
+  t.wd = wd;
+  t.blendNote = wd.text;
+  t.plain = plainFromFactors(t.factors, t.key, { rating: t.rating, life });
+  const el = energyLabel(t.pos, t.neg, score, t.factors);
+  t.label = el.label; t.tone = el.tone; t.energyWhy = el.why;
+  t.toil = toilNote(t.factors, score);
+  t.volatility = catVolatility(t.pos, t.neg, score);
+}
+function applyWdPeriod(c: ZChart, cats: CatResult[], kind: ScopeKind, date: string, decadeIndex: number | undefined, life?: LifeContext) {
+  const f = wdFrame(c, kind, date, kind === 'decade' ? decadeIndex : undefined);
+  for (const t of cats) applyWd(t, wdDetailOf(c, f, t.key, kind), life);
+}
+/** 十年範圍：各大限的 Windada 大限指數，依範圍內年數加權 */
+function applyWdSpan(c: ZChart, cats: CatResult[], startYear: number, endYear: number, life?: LifeContext) {
+  const dals = ziweiDecades(c).map((d) => ({ d, n: Math.max(0, Math.min(d.endYear, endYear) - Math.max(d.startYear, startYear) + 1) })).filter((x) => x.n > 0);
+  if (!dals.length) return;
+  const frames = dals.map((x) => ({ ...x, f: wdFrame(c, 'decade', `${Math.max(x.d.startYear, startYear) + 1}-7-1`, x.d.index) }));
+  for (const t of cats) {
+    const per = frames.map((x) => ({ x, w: wdDetailOf(c, x.f, t.key, 'decade') }));
+    if (per.length === 1) { applyWd(t, per[0].w, life); continue; }
+    const N = per.reduce((a, p) => a + p.x.n, 0);
+    const score = Math.floor(per.reduce((a, p) => a + p.w.score * p.x.n, 0) / N);
+    const spans = per.map((p) => ({ label: `${p.x.d.gz}大限（${p.x.d.ages[0]}–${p.x.d.ages[1]}歲）`, score: p.w.score, years: p.x.n }));
+    const text = `這段期間跨 ${per.length} 個大限，依年數加權：${spans.map((s) => `${s.label} ${s.score}×${s.years}年`).join('、')}＝${score}。${per.map((p) => p.w.text).join(' ')}`;
+    applyWd(t, { score, text, parts: per[0].w.parts, spans }, life);
+  }
+}
+
 export function ziweiDecades(c: ZChart): DalimInfo[] {
   const birthY = Number(c.solarDate.split('-')[0]);
   return [...c.palaces].sort((a, b) => a.decadal[0] - b.decadal[0]).filter((p) => p.decadal[0] < 100).map((p) => ({
@@ -367,6 +416,7 @@ export function fortuneSpan(c: ZChart, bz: BaZi, startYear: number, endYear: num
   };
   const fullList = keys.map((k) => avgCat(k, yearly.map((r) => r.cats.find((x) => x.key === k)!), years, life, structsFor(k, years)));
   const out = finish(fullList);
+  applyWdSpan(c, fullList, startYear, endYear, life);
   const load = spanLoad(groups, fullList);
   const mid = yearly[Math.floor(yearly.length / 2)] ?? yearly[0];
   const segs = attachSegments ? intersectedPeriods(c, bz).filter((s) => s.endYear >= startYear && s.startYear <= endYear) : [];
@@ -374,7 +424,9 @@ export function fortuneSpan(c: ZChart, bz: BaZi, startYear: number, endYear: num
     const y0 = Math.max(span.startYear, startYear), y1 = Math.min(span.endYear, endYear);
     const part = yearly.filter((r, i) => years[i] >= y0 && years[i] <= y1);
     const partYears = years.filter((y) => y >= y0 && y <= y1);
-    return { span: { ...span, startYear: y0, endYear: y1 }, cats: finish(keys.map((k) => avgCat(k, part.map((r) => r.cats.find((x) => x.key === k)!), partYears, life, structsFor(k, partYears)))) };
+    const segCats = finish(keys.map((k) => avgCat(k, part.map((r) => r.cats.find((x) => x.key === k)!), partYears, life, structsFor(k, partYears))));
+    applyWdSpan(c, segCats, y0, y1, life);
+    return { span: { ...span, startYear: y0, endYear: y1 }, cats: segCats };
   }) : undefined;
   const dl = ziweiDecades(c).find((d) => mid && mid.horoDate && Number(mid.horoDate.split('-')[0]) >= d.startYear && Number(mid.horoDate.split('-')[0]) <= d.endYear) ?? ziweiDecades(c).find((d) => startYear <= d.endYear && endYear >= d.startYear);
   const dy = bz.dayun.filter((d) => d.endYear >= startYear && d.startYear <= endYear);
@@ -478,6 +530,7 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
     return assembleCat(key, zwF, summary, kind, opt.life);
   });
   applySpill(all, kind, opt.life);
+  applyWdPeriod(c, all, kind, date, opt.decadeIndex, opt.life);
   const load = withTops(loadLabel(S.axes.g, S.axes.x, loadThreshold(kind)), all);
   if (S.notes.length) load.notes = S.notes;
   const out = want.map((k) => all.find((x) => x.key === k)!);

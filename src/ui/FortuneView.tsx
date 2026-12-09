@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ZChart } from '../lib/ziwei';
 import type { BaZi } from '../lib/bazi';
-import { fortune, fortuneSpan, weekDays, lunarMonthDays, dominantText, ziweiDecades, intersectedPeriods, lifeYearRange, MAIN_CATS, HEALTH_DISCLAIMER, FAMILY_NOTE, energyClass, totalGapNote, type CatKey, type CatResult, type FortuneResult, type Breakdown, type BreakdownGroup } from '../lib/fortune';
+import { fortune, fortuneSpan, weekDays, lunarMonthDays, dominantText, ziweiDecades, intersectedPeriods, lifeYearRange, MAIN_CATS, HEALTH_DISCLAIMER, FAMILY_NOTE, energyClass, totalGapNote, type CatKey, type CatResult, type FortuneResult, type Breakdown, type BreakdownGroup, type WdDetail } from '../lib/fortune';
 import type { Factor } from '../lib/engine/types';
 import { ScorePeriodSection } from './ScorePeriodSection';
 import { isYouthAge, youthLife, catDisplayLabel, filterYouthCats, filterYouthKeys, type LifeContext } from '../lib/life';
@@ -97,10 +97,25 @@ function CatCard({ r, title, youth = false }: { r: CatResult; title?: string; yo
     {r.key === '家庭' && <p class="note health-note">{FAMILY_NOTE}</p>}
     {open && <div class="factors">
       {r.blendNote && <p class="cc-blend">{r.blendNote}</p>}
+      {r.wd && <WdView d={r.wd} />}
       {r.balance && <p class="cc-bal">{r.balance}</p>}
       <p class="cc-s">{r.summary}</p>
-      {r.breakdown ? <BreakdownView b={r.breakdown} /> : factors.map((f, i) => <FactorRow key={i} f={f} />)}
+      {r.wd ? <details class="bg-hl"><summary>四化與星曜細項（只作說明，不計入分數）</summary>{r.breakdown ? <BreakdownView b={r.breakdown} /> : factors.map((f, i) => <FactorRow key={i} f={f} />)}</details>
+        : r.breakdown ? <BreakdownView b={r.breakdown} /> : factors.map((f, i) => <FactorRow key={i} f={f} />)}
     </div>}
+  </div>;
+}
+
+/** Windada 算法的分數來源：主星亮度、三方四正吉凶星、格局 */
+function WdView({ d }: { d: WdDetail }) {
+  return <div class="wd-detail">
+    {d.parts.map((p) => <div class="bgroup" key={p.palace}>
+      <div class="bg-h"><span class="bg-t">{p.palace}（{p.branch}）</span><span class="bg-sub">指數 <b>{p.r.score}</b>{d.parts.length > 1 && <> × {p.weight}</>}</span></div>
+      <div class="bg-note">主星亮度 {p.r.bright}%：{p.r.brightParts.join('、') || '無主星'}</div>
+      <div class="bg-note">吉星 {p.r.good.length}：{p.r.good.join('、') || '無'}</div>
+      <div class="bg-note">凶星 {p.r.bad.length}：{p.r.bad.join('、') || '無'}　→ 吉凶指數 {p.r.jx}%</div>
+      {p.r.geIdx != null && <div class="bg-note">格局：{p.r.patterns.map((g) => `${g.name}（${g.kind}）`).join('、') || '無'}　→ 格局吉凶指數 {p.r.geIdx}%</div>}
+    </div>)}
   </div>;
 }
 

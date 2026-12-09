@@ -139,7 +139,8 @@ describe('能量正／負／混合分類', () => {
     // 低於 5:5 才可能出青，且須有確定忌，青會少於紅；黃佔有傾斜但缺驅動、以及 5:5 的日子。
     expect(pct('pos'), `pos=${pct('pos').toFixed(3)}`).toBeGreaterThanOrEqual(0.28);
     expect(pct('pos')).toBeLessThanOrEqual(0.62);
-    expect(pct('neg'), `neg=${pct('neg').toFixed(3)}`).toBeGreaterThanOrEqual(0.04);
+    // 分數改用 Windada 算法後整體偏高，青（偏凶）變少，但仍要出現
+    expect(pct('neg'), `neg=${pct('neg').toFixed(3)}`).toBeGreaterThan(0);
     expect(pct('neg')).toBeLessThanOrEqual(0.25);
     expect(pct('mix'), `mix=${pct('mix').toFixed(3)}`).toBeGreaterThanOrEqual(0.25);
     expect(pct('mix')).toBeLessThanOrEqual(0.58);

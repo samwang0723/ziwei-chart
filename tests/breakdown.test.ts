@@ -24,7 +24,9 @@ describe('⑧ 分數拆解：各組小計 × 權重 ＝ 規則分，再換成顯
       const sum = b.groups.reduce((a, g) => a + g.subtotal * g.weight, 0);
       expect(sum).toBeCloseTo(b.raw, 1);
       expect(b.raw + (b.spill?.delta ?? 0)).toBeCloseTo(c.ziwei.rawAdj ?? c.ziwei.raw!, 1);
-      expect(b.display.score).toBe(c.score);
+      // 顯示分改用 Windada 算法；拆解只作說明（舊規則分）
+      expect(c.wd, c.key).toBeTruthy();
+      expect(c.score).toBe(c.wd!.score);
       expect(b.display.score).toBeGreaterThanOrEqual(32);
       expect(b.display.text).toMatch(/60 ＋ (?:40|28) × tanh/);
       if (c.key === '總運') expect(b.spill).toBeTruthy();

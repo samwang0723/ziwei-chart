@@ -95,7 +95,7 @@ describe('十年運：大限與大運切法不同', () => {
     const r = fortune(zw, bz, 'decade', { decadeIndex: dalim.index }, ['總運', '工作', '財運', '愛情']);
     expect(r.cats[0].score).toBeGreaterThanOrEqual(15);
     expect(r.cats[0].score).toBeLessThanOrEqual(90);
-    expect(r.cats[0].blendNote || r.cats[0].summary).toMatch(/結構.*各年|吉、凶分開|六成|四成|大限/);
+    expect(r.cats[0].blendNote || r.cats[0].summary).toMatch(/Windada|大限/);
   });
 });
 

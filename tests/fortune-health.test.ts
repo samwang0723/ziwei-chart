@@ -24,7 +24,8 @@ describe('健康為第五評分類別', () => {
       expect(h.score).toBeLessThanOrEqual(98);
       expect(h.plain.advice).toContain('不能取代醫療建議');
     }
-    expect(day.cats[0].blendNote).toMatch(/健康/);
+    expect(day.cats[0].blendNote).toMatch(/Windada/);
+    expect(day.cats.find((c) => c.key === '健康')!.blendNote).toMatch(/疾厄/);
   });
 
   it('健康用詞不診斷疾病，並附醫療免責', () => {
