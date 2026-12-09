@@ -33,7 +33,7 @@ export interface YearEval {
   parts: { dayun: number; year: number; interaction: number; tiaohou: number; dayunKong: number; hasInteraction: boolean };
   /** 空亡對這一年的影響（不計入關鍵標籤，因為關鍵標籤與使用者原式的輸出對齊） */
   kong: KongEffect[];
-  hits: { kind: '沖' | '害' | '三合'; with: string; dayZhi?: boolean; element?: string; xi?: boolean; penalty?: number; jiName?: string }[];
+  hits: { kind: '沖' | '害' | '三合' | '六合'; with: string; dayZhi?: boolean; element?: string; xi?: boolean; penalty?: number; jiName?: string }[];
 }
 
 const S = KB.score;
@@ -45,6 +45,7 @@ const pairMap = (pairs: string[][]) => {
 export const CHONG_MAP = pairMap(KB.chong);
 export const HAI_MAP = pairMap(KB.hai);
 export const LIUHE_MAP = pairMap(KB.liuhe);
+export const LIUHE_EL = KB.liuheEl as Record<string, Element>;
 export const SANHE = KB.sanhe as [string, string, string, string][];
 
 /** 對齊 Python round(x, 1)：依二進位實值取最近，剛好一半時取偶數。 */
@@ -181,6 +182,20 @@ export function evaluateYear(dyGan: string, dyZhi: string, yGan: string, yZhi: s
     has = true; volatility += S.volHai; interaction += S.hai;
     tags.push('地支相害（留意人際/健康）');
     hits.push({ kind: '害', with: hai, dayZhi: hai === chart.dayZhi });
+  }
+  const lh = LIUHE_MAP[yZhi];
+  if (lh && chart.natalZhi.includes(lh)) {
+    has = true;
+    const el = LIUHE_EL[yZhi + lh];
+    if (el && ws[el] > 0) {
+      interaction += S.liuheXi;
+      tags.push(`${yZhi}${lh}六合喜用（化${el}）`);
+      hits.push({ kind: '六合', with: lh, dayZhi: lh === chart.dayZhi, element: el, xi: true, penalty: S.liuheXi });
+    } else if (ws[BRANCH_ELEMENT[yZhi] as Element] > 0) {
+      interaction += S.liuheHelper;
+      tags.push(`${yZhi}${lh}六合助力`);
+      hits.push({ kind: '六合', with: lh, dayZhi: lh === chart.dayZhi, element: el, xi: true, penalty: S.liuheHelper });
+    }
   }
   const sh = sanheOf(yZhi, chart.natalZhi);
   if (sh) {

@@ -139,6 +139,7 @@ function areasFor(bz: BaZi, gz: string, ev: YearEval, youth = false): string[] {
     if (h.kind === '沖') hitAreas.push(...(h.dayZhi ? (youth ? ['情緒', '作息變動'] : ['感情', '變動']) : [pillarAreas[bz.pillars.findIndex((p) => p.zhi === h.with)].split('、')[0], '變動']));
     if (h.kind === '害') hitAreas.push('健康');
     if (h.kind === '三合' && h.xi) hitAreas.push(youth ? '學習順勢' : '佈局');
+    if (h.kind === '六合' && h.xi) hitAreas.push(youth ? '同儕與師長助力' : '貴人與合作');
   }
   return uniq([ga[0], za[0], ...hitAreas, ...ga, ...za]).slice(0, 3);
 }
@@ -181,6 +182,7 @@ function trendFor(bz: BaZi, ch: DerivedChart, year: number, gz: string, ev: Year
     if (h.kind === '沖') s.push(h.dayZhi ? (youth ? `${gz[1]}${h.with}沖日支，情緒、作息或學習環境較有變動` : `${gz[1]}${h.with}沖夫妻宮與日支根基`) : `${gz[1]}${h.with}沖引動${PILLAR[pi]}（${pillarAreas[pi]}）`);
     if (h.kind === '害') s.push(`引動${gz[1]}${h.with}相害${h.dayZhi ? '（日支）' : ''}`);
     if (h.kind === '三合') s.push(`${h.with}三合${h.element}局（${h.xi ? '喜用' : (h.jiName ? h.jiName + '成局' : '忌神成局')}）`);
+    if (h.kind === '六合' && h.xi) s.push(`${gz[1]}${h.with}六合${h.penalty && h.penalty >= 6 && h.element ? `化${h.element}喜用` : '助力'}`);
   }
   const fu = [1, 2].find((i) => bz.pillars[i].zhi === gz[1]);
   if (fu !== undefined) s.push(`伏吟${fu === 1 ? '月令' : '日支'}${gz[1]}${BRANCH_ELEMENT[gz[1]]}`);
@@ -464,7 +466,7 @@ export function buildBaziReport(bz: BaZi, nowYear: number, opts?: BaziReportOpts
   const harmRels = bz.relations.filter((r) => r.type === '相害' || r.type === '六沖');
   const natalHarm = harmRels.map((r) => r.desc.replace('害', '相害'));
   const harmEls = uniq(harmRels.flatMap((r) => r.members.map((m) => { const pi = PILLAR.indexOf(m); return pi >= 0 ? BRANCH_ELEMENT[P[pi].zhi] : ''; }).filter(Boolean)));
-  const tiredYears = futureRows.filter((r) => !isXi(ch, STEM_ELEMENT[r.gz[0]]) && !isXi(ch, BRANCH_ELEMENT[r.gz[1]]) && r.score < 50).slice(0, 2);
+  const tiredYears = futureRows.filter((r) => !isXi(ch, STEM_ELEMENT[r.gz[0]]) && !isXi(ch, BRANCH_ELEMENT[r.gz[1]]) && r.score < 52).slice(0, 2);
   const tiredEls = uniq(tiredYears.flatMap((r) => [STEM_ELEMENT[r.gz[0]], BRANCH_ELEMENT[r.gz[1]]]));
   const healthLead = heavy.length || natalHarm.length
     ? `${heavy.map((e, i) => `${e}${i === 0 ? '旺' : '重'}`).join('')}${natalHarm.length ? `${heavy.length ? '＋' : ''}${natalHarm.join('、')}` : ''}→${uniq([...heavy, ...harmEls].map((e) => ORGAN[e])).join('、')}`
@@ -541,11 +543,11 @@ export function buildBaziReport(bz: BaZi, nowYear: number, opts?: BaziReportOpts
       ];
 
   // ---------- 4 核心建議 ----------
-  const weakYrs = futureRows.filter((r) => r.score < 50);
-  const goodYrs = futureRows.filter((r) => r.score >= 56);
+  const weakYrs = futureRows.filter((r) => r.score < 52);
+  const goodYrs = futureRows.filter((r) => r.score >= 60);
   const span = (a: YearRow[]) => (a.length ? (a.length === 1 ? `${a[0].year}` : `${a[0].year}–${a[a.length - 1].year}`) : '');
   const weakBlock: YearRow[] = [];
-  for (const r of futureRows) { if (r.score < 50) weakBlock.push(r); else if (weakBlock.length) break; }
+  for (const r of futureRows) { if (r.score < 52) weakBlock.push(r); else if (weakBlock.length) break; }
   const elsOf = (a: YearRow[]) => uniq(a.flatMap((r) => [STEM_ELEMENT[r.gz[0]], BRANCH_ELEMENT[r.gz[1]]]));
   const transitionIn = weakBlock.some((r) => bz.dayun.some((d) => d.endYear === r.year));
   const goodEls = elsOf(goodYrs).filter((e) => isXi(ch, e));
@@ -555,14 +557,14 @@ export function buildBaziReport(bz: BaZi, nowYear: number, opts?: BaziReportOpts
   advice.push(weakBlock.length
     ? { h: `${stratTitle}（${span(weakBlock)}穩健過渡）`, t: `${elsOf(weakBlock).filter((e) => !isXi(ch, e)).join('')}忌神旺年${transitionIn ? '又逢大運交脫' : ''}，${stratRisk}${goodYrs.length ? `；${isChild ? '學習吸收與衝刺期' : '加速期'}在${span(goodYrs)}${goodEls.length ? `（${goodEls.join('')}喜用）` : ''}` : ''}。` }
     : { h: stratTitle, t: `未來五年沒有明顯低谷${goodYrs.length ? `，${span(goodYrs)}${goodEls.length ? `（${goodEls.join('')}喜用）` : ''}是${isChild ? '培養學科優勢與才藝' : '主動佈局'}的窗口` : '，穩步累積即可'}。` });
-  const caiRisk = futureRows.filter((r) => (GOD_GROUP[tenGod(dm, r.gz[0])] === '財' || GOD_GROUP[tenGodOfBranch(dm, r.gz[1])] === '財') && r.score < 56);
+  const caiRisk = futureRows.filter((r) => (GOD_GROUP[tenGod(dm, r.gz[0])] === '財' || GOD_GROUP[tenGodOfBranch(dm, r.gz[1])] === '財') && r.score < 60);
   const fin = caiRisk.length ? caiRisk : weakBlock;
   advice.push({ h: isChild ? '專注與零用錢管理' : '財務控管', t: isChild
     ? '先排好讀書與休息時間再娛樂，養成記帳與區分「需要與想要」的習慣，不跟風衝動花費。'
     : jg === 'student'
       ? '養成記帳與先預算再消費的習慣，不跟風衝動花費。'
       : `${fin.length ? `${span(fin)}${caiRisk.length ? (caiXi ? '財星雖喜但整體偏弱' : '忌神財星過旺') : '整體偏弱'}，大額支出或投資波動，` : ''}保留現金流、避免高槓桿；以客觀數據與專業理財意見為準。` });
-  const dayHitsF = futureRows.flatMap((r) => r.ev.hits.filter((h) => h.dayZhi && h.kind !== '三合').map((h) => `${r.year}${h.kind}日支`));
+  const dayHitsF = futureRows.flatMap((r) => r.ev.hits.filter((h) => h.dayZhi && h.kind !== '三合' && h.kind !== '六合').map((h) => `${r.year}${h.kind}日支`));
   const jiHeavy = jiEls.find((e) => KE[e] === dmEl);
   advice.push({ h: isChild ? '健康與作息' : '健康與節奏', t: isChild
     ? `${jiHeavy ? `${dmEl}${jiHeavy}交戰，` : ''}${dayHitsF.length ? `${dayHitsF.slice(0, 3).join('、')}，` : ''}規律作息與充足睡眠，少熬夜滑手機，身體不適及早告訴家人並就醫。`
@@ -587,7 +589,7 @@ export function buildBaziReport(bz: BaZi, nowYear: number, opts?: BaziReportOpts
 
   // ---------- 5 追問 ----------
   const worst = futureRows.reduce((a, r) => (r.score < a.score ? r : a), futureRows[0] ?? rows[rows.length - 1]);
-  const worstWhy = worst.ev.hits.map((h) => (h.kind === '三合' ? `${h.with}三合` : `${worst.gz[1]}${h.with}${h.kind}`)).join('、');
+  const worstWhy = worst.ev.hits.filter((h) => h.kind !== '六合').map((h) => (h.kind === '三合' ? `${h.with}三合` : `${worst.gz[1]}${h.with}${h.kind}`)).join('、');
   const q1Area = isChild ? '課業節奏、情緒與作息' : jg === 'student' ? '課業、情緒、同儕' : jg === 'retire' ? '健康、財務、家庭' : '職場、財務、人際';
   const q3Choice = isChild
     ? '特定學業與成長選擇評估：升學考試、興趣探索、才藝培養與讀書節奏的重點年份。'

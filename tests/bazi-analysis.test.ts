@@ -13,15 +13,16 @@ const sam = () => buildBazi(1983, 7, 23, 8, 30, '男');
  * （私有檔 sam_eval_t20c.py）。原式（0.5／0.5、只有申子辰）的舊值：2026 34.4、2027 41.5、2028 66.8、2031 74.5。
  */
 const PY_CASES = [
-  { dy: '乙卯', y: '丙午', score: 35.0, vol: 30, tags: ['沖夫妻宮/根基動盪'] },
-  { dy: '乙卯', y: '丁未', score: 42.1, vol: 15, tags: ['地支相害（留意人際/健康）'] },
-  { dy: '甲寅', y: '戊申', score: 67.4, vol: 15, tags: ['地支相害（留意人際/健康）', '申子辰三合喜用局'] },
-  { dy: '甲寅', y: '辛亥', score: 75.1, vol: 0, tags: ['透出調候用神(辛)'] },
+  { dy: '乙卯', y: '丙午', score: 36.9, vol: 30, tags: ['沖夫妻宮/根基動盪'] },
+  { dy: '乙卯', y: '丁未', score: 44.2, vol: 15, tags: ['地支相害（留意人際/健康）'] },
+  { dy: '甲寅', y: '戊申', score: 71.7, vol: 15, tags: ['地支相害（留意人際/健康）', '申子辰三合喜用局'] },
+  { dy: '甲寅', y: '己酉', score: 71.7, vol: 0, tags: ['酉辰六合喜用（化金）'] },
+  { dy: '甲寅', y: '辛亥', score: 80.7, vol: 0, tags: ['透出調候用神(辛)'] },
 ];
-/** 同一支模型（含空亡方案 B：喜忌地支皆 ×0.25、喜干坐空 ×0.5、大運帶喜神逢空 −6）跑 2021–2031。 */
+/** 同一支模型（直覺刻度 base 64、大運 0.45／流年 0.70、六合喜用 +6／助力 +3、空亡方案 B）跑 2021–2031。 */
 const PY_TABLE: Record<number, [string, number, number]> = {
-  2021: ['辛丑', 58.2, 30], 2022: ['壬寅', 59.1, 0], 2023: ['癸卯', 46.5, 15], 2024: ['甲辰', 56.0, 0], 2025: ['乙巳', 43.9, 30],
-  2026: ['丙午', 35.0, 30], 2027: ['丁未', 42.1, 15], 2028: ['戊申', 67.4, 15], 2029: ['己酉', 61.4, 0], 2030: ['庚戌', 52.2, 30], 2031: ['辛亥', 75.1, 0],
+  2021: ['辛丑', 61.8, 30], 2022: ['壬寅', 62.4, 0], 2023: ['癸卯', 50.4, 15], 2024: ['甲辰', 58.4, 0], 2025: ['乙巳', 46.2, 30],
+  2026: ['丙午', 36.9, 30], 2027: ['丁未', 44.2, 15], 2028: ['戊申', 71.7, 15], 2029: ['己酉', 71.7, 0], 2030: ['庚戌', 55.8, 30], 2031: ['辛亥', 80.7, 0],
 };
 
 describe('八字命書：每張盤推導', () => {
@@ -87,24 +88,26 @@ describe('evaluate_year 移植', () => {
     const c = deriveChart(sam());
     expect(kongWangK(-10)).toBe(0.25);
     expect(kongWangK(18)).toBe(0.25);
-    // 2022 壬寅：寅落空亡（忌 −10→−2.5，+2.7），同柱壬水喜神（+18→+9，−2.16），淨影響 +0.5；乙卯大運純忌逢空仍 +1.8
-    const e22 = evaluateYear('乙', '卯', '壬', '寅', c);
-    const k = Object.fromEntries(e22.kong.map((x) => [x.who, x]));
+    // 2022 壬寅（無寅亥六合時）：寅落空亡（忌 −10→−2.5，+3.15），同柱壬水喜神（+18→+9，−2.52），淨影響 +0.6；乙卯大運純忌逢空 +2.0
+    const e22NoHe = evaluateYear('乙', '卯', '壬', '寅', { ...c, natalZhi: ['未', '子', '辰'] });
+    const k = Object.fromEntries(e22NoHe.kong.map((x) => [x.who, x]));
     expect(k['流年'].cleared).toBe(false);
     expect(k['流年'].before).toBe(-10);
     expect(k['流年'].after).toBe(-2.5);
     expect(k['流年'].ganXi).toEqual({ gan: '壬', element: '水', before: 18, after: 9, k: 0.5 });
-    expect(k['流年'].effect).toBe(0.5); // 0.6×0.6×7.5 − 0.6×0.4×9 = +0.54 → 0.5
-    expect(k['流年'].tag).toBe('忌支逢空・喜干坐空（+0.5）');
-    expect(k['大運'].effect).toBe(1.8); // 純忌神大運逢空不扣踩空分
-    expect(k['大運'].tag).toBe('大運忌神逢空（減損 +1.8）');
-    // 2023 癸卯：害＋三合 → 流年解空，只剩大運那一項
+    expect(k['流年'].effect).toBe(0.6); // 0.7×0.6×7.5 − 0.7×0.4×9 = +0.63 → 0.6
+    expect(k['流年'].tag).toBe('忌支逢空・喜干坐空（+0.6）');
+    expect(k['大運'].effect).toBe(2); // 0.45×0.6×7.5 = 2.025 → 2.0，純忌神大運逢空不扣踩空分
+    expect(k['大運'].tag).toBe('大運忌神逢空（減損 +2.0）');
+    // 原局有亥時，2022 壬寅因寅亥六合解流年空亡；2023 癸卯因害＋三合解流年空亡
+    const e22 = evaluateYear('乙', '卯', '壬', '寅', c);
+    expect(e22.kong.find((x) => x.who === '流年')!.cleared).toBe(true);
     const e23 = evaluateYear('乙', '卯', '癸', '卯', c);
     const y23 = e23.kong.find((x) => x.who === '流年')!;
     expect(y23.cleared).toBe(true);
     expect(y23.effect).toBe(0);
     expect(y23.tag).toBe('忌神逢空・沖合解空');
-    // 關鍵標籤維持與 Python 同形，空亡標籤另列
+    // 關鍵標籤維持整潔，空亡標籤另列
     expect(e22.關鍵標籤).toEqual([]);
 
     // 喜神逢空大運（例：1959-08-06 庚申日空子丑，乙丑／甲子連走 20 年空亡）
@@ -112,15 +115,15 @@ describe('evaluate_year 移植', () => {
     const koCh = deriveChart(ko);
     const e26 = evaluateYear('乙', '丑', '丙', '午', koCh); // 乙喜+18 坐丑忌空−18 + 大運踩空−6
     expect(e26.parts.dayunKong).toBe(-6);
-    expect(e26.吉凶分).toBe(48.4);
-    expect(e26.kong[0].tag).toBe('大運忌支逢空・喜干坐空（−4.2）');
+    expect(e26.吉凶分).toBe(51.4);
+    expect(e26.kong[0].tag).toBe('大運忌支逢空・喜干坐空（−4.0）');
     const e29 = evaluateYear('甲', '子', '己', '酉', koCh); // 甲喜+18 坐子喜空+18 + 大運踩空−6
     expect(e29.parts.dayunKong).toBe(-6);
-    expect(e29.吉凶分).toBe(40.8);
-    expect(e29.kong[0].tag).toBe('大運喜神逢空（−10.7）');
+    expect(e29.吉凶分).toBe(43.5);
+    expect(e29.kong[0].tag).toBe('大運喜神逢空（−11.3）');
     const koRep29 = buildBaziReport(ko, 2029);
     const row29 = koRep29.years.rows.find((r) => r.year === 2029)!;
-    expect(row29.overlay.scene).toContain('偏逆運');
+    expect(row29.overlay.scene).toContain('逆流年');
   });
   it('round1 對齊 Python round', () => {
     expect(round1(0.25)).toBe(0.2);
@@ -130,7 +133,7 @@ describe('evaluate_year 移植', () => {
     expect(round1(34.44)).toBe(34.4);
   });
   it('分數標籤門檻', () => {
-    expect([74.5, 66.8, 57.6, 51.6, 43.3, 34.4].map(scoreLabel)).toEqual(['大吉', '吉', '中吉', '中平', '平', '凶']);
+    expect([80.7, 71.7, 61.8, 55.8, 46.2, 36.9].map(scoreLabel)).toEqual(['大吉', '吉', '中吉', '中平', '平', '凶']);
   });
 });
 
@@ -163,8 +166,7 @@ describe('命書各段', () => {
     expect(rep.questions[0]).toContain('2026丙午');
     const y22 = rep.years.rows.find((r) => r.year === 2022)!;
     expect(y22.trend).toContain('勢微而非絕');
-    expect(y22.trend).toContain('填實');
-    expect(y22.score).toBe(59.1);
+    expect(y22.score).toBe(62.4);
   });
   const births: [number, number, number, number, number, '男' | '女'][] = [
     [1990, 2, 10, 14, 0, '女'], [1975, 11, 3, 22, 15, '男'], [2001, 9, 9, 5, 10, '女'], [2020, 3, 1, 12, 0, '女'], [1948, 12, 31, 23, 30, '男'],
@@ -250,16 +252,14 @@ describe('大運補充：節奏、交脫期、轉折窗、人生階段、疊加�
     expect(notes(2022)).toContain('逢空力量減輕');
     expect(notes(2022)).not.toContain('調候之用');
     expect(notes(2040)).not.toContain('調候之用');
-    expect(row(2031).score).toBe(75.1);
-    expect(row(2022).score).toBe(59.1);
+    expect(row(2031).score).toBe(80.7);
+    expect(row(2022).score).toBe(62.4);
   });
   it('忌神逢空標籤：大運每年都帶，流年只在無沖合時帶，數字等於相對不計空亡的淨差', () => {
-    expect(row(2021).extraTags).toContain('大運忌神逢空（減損 +1.8）');
-    expect(row(2022).extraTags).toContain('忌支逢空・喜干坐空（+0.5）');
+    expect(row(2021).extraTags).toContain('大運忌神逢空（減損 +2.0）');
+    expect(row(2022).extraTags).toContain('忌神逢空・沖合解空');
     expect(row(2023).extraTags).toContain('忌神逢空・沖合解空');
-    expect(row(2022).kongLines.join('')).toContain('-10 → -2.5（×0.25）');
-    expect(row(2022).kongLines.join('')).toContain('喜干壬坐空 18 → 9（×0.5）');
-    expect(rep().dayunStructures.every((d) => d.tags[0] === '大運忌神逢空（減損 +1.8）')).toBe(true);
+    expect(rep().dayunStructures.every((d) => d.tags[0] === '大運忌神逢空（減損 +2.0）')).toBe(true);
   });
 });
 

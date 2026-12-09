@@ -308,15 +308,15 @@ export function yearExtra(bz: BaZi, ch: DerivedChart, year: number, gz: string, 
   }
   // 大運三級：看地支加天干的底盤分（含空亡折扣與喜神大運踩空扣分）。正負號以進入吉凶分的值（dayunW×大運分＋踩空）判斷；
   // 「略偏忌」的門檻則換回年卡上看到的「大運分」尺度（÷dayunW，和大運卡的 −5.5、−16.8 同一把尺）：≥ 0 順運；−8（KB.dayunLevel.mildFloor）到 0 之間是平運；更低才叫偏逆運。
-  // 流年看吉凶分是否在「中平」(50) 以上。只用來選疊加情境的說法與標籤，不動任何分數。
+  // 流年看吉凶分是否在「中平」(52) 以上。只用來選疊加情境的說法與標籤，不動任何分數。
   const dyScore = KB.score.dayunW * ev.parts.dayun + ev.parts.dayunKong;
   const dyLv = dyScore >= 0 ? '順' : dyScore / KB.score.dayunW >= KB.dayunLevel.mildFloor ? '平' : '逆';
   const dyName = dyLv === '順' ? '順運' : dyLv === '平' ? '平運' : '偏逆運';
-  const yr = ev.吉凶分 >= 50 ? '順' : '逆';
+  const yr = ev.吉凶分 >= 52 ? '順' : '逆';
   const key = dyLv + yr;
   const o = (KB.overlay as unknown as Record<string, [string, string]>)[key];
   let text = o[1];
-  if ((key === '逆逆' || key === '平逆') && ev.吉凶分 >= 42) text += `；不過這年吉凶分 ${ev.吉凶分} 只落在「${ev.吉凶分 >= 50 ? '中平' : '平'}」，屬偏輕的一種，不是凶`;
+  if ((key === '逆逆' || key === '平逆') && ev.吉凶分 >= 44) text += `；不過這年吉凶分 ${ev.吉凶分} 只落在「${ev.吉凶分 >= 52 ? '中平' : '平'}」，屬偏輕的一種，不是凶`;
   // 大運天干的補充說明（只寫說明，不動分數）
   const run = bz.dayun.find((d) => year >= d.startYear && year <= d.endYear);
   if (run) {

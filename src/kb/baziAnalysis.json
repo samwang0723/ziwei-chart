@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "note": "八字命書分析（T-20）係數。score 段為使用者提供的 evaluate_year 原式；三合忌神局改按該五行忌度比例扣分（sanheJi × |五行分| / sanheJiScale）；空亡係數：忌神地支 kongWangJi 0.25、喜神地支 kongWangXi 0.25，同柱喜干坐空 kongWangXiGan 0.5，大運帶喜神卻逢空另扣 dayunXiKongPenalty −6（方案 B，大運與流年皆套用）。wuxing 段為「每張盤的五行分」推導規則。",
+  "note": "八字命書分析（T-20）係數。score 段以直覺刻度校正（平均約 60、強吉年可達 80+）：基準 64、大運 0.45＋流年 0.70，補入六合喜用（+6）／六合助力（+3）；三合忌神局按該五行忌度比例扣分（sanheJi × |五行分| / sanheJiScale）；空亡係數：忌神地支 kongWangJi 0.25、喜神地支 kongWangXi 0.25，同柱喜干坐空 kongWangXiGan 0.5，大運帶喜神卻逢空另扣 dayunXiKongPenalty −6（方案 B，大運與流年皆套用）。wuxing 段為「每張盤的五行分」推導規則。",
   "score": {
-    "base": 60,
+    "base": 64,
     "pillarGanW": 0.4,
     "pillarZhiW": 0.6,
-    "dayunW": 0.4,
-    "yearW": 0.6,
+    "dayunW": 0.45,
+    "yearW": 0.7,
     "kongWangJi": 0.25,
     "kongWangXi": 0.25,
     "kongWangXiGan": 0.5,
@@ -15,6 +15,8 @@
     "chongDayZhiOther": -3,
     "chongOther": -5,
     "hai": -6,
+    "liuheXi": 6,
+    "liuheHelper": 3,
     "sanheXi": 12,
     "sanheJi": -12,
     "sanheJiScale": 20,
@@ -40,23 +42,23 @@
   },
   "labels": [
     {
-      "min": 72,
+      "min": 78,
       "label": "大吉"
     },
     {
-      "min": 60,
+      "min": 68,
       "label": "吉"
     },
     {
-      "min": 56,
+      "min": 60,
       "label": "中吉"
     },
     {
-      "min": 50,
+      "min": 52,
       "label": "中平"
     },
     {
-      "min": 42,
+      "min": 44,
       "label": "平"
     },
     {
@@ -142,6 +144,20 @@
       "未"
     ]
   ],
+  "liuheEl": {
+    "子丑": "土",
+    "丑子": "土",
+    "寅亥": "木",
+    "亥寅": "木",
+    "卯戌": "火",
+    "戌卯": "火",
+    "辰酉": "金",
+    "酉辰": "金",
+    "巳申": "水",
+    "申巳": "水",
+    "午未": "火",
+    "未午": "火"
+  },
   "sanhe": [
     [
       "申",
