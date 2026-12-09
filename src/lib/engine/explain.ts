@@ -8,7 +8,7 @@
 import { CFG } from './config';
 import type { Factor, LayerName, ScopeKind } from './types';
 import { clampValue } from './compose';
-import { statOf, SCORE_SCALE } from './scale';
+import { statOf, scopeKappaOf } from './scale';
 import type { CatKey } from './config';
 
 const E = CFG.energy;
@@ -217,8 +217,8 @@ export function decadeGroups(structs: { factors: Factor[]; n: number }[], years:
 }
 
 export function displayLine(raw: number, kind: ScopeKind, cat: CatKey, zKey?: CatKey | '總運pre'): Breakdown['display'] {
-  const [mu, sd] = statOf(kind, zKey ?? cat); const kappa = SCORE_SCALE.kappa || 1;
-  const z = Math.tanh((raw - mu) / (Math.max(sd, 1e-9) * kappa));
+  const [mu, sd] = statOf(kind, zKey ?? cat); const kRaw = scopeKappaOf(kind); const kappa = +kRaw.toFixed(2);
+  const z = Math.tanh((raw - mu) / (Math.max(sd, 1e-9) * kRaw));
   const span = z >= 0 ? 50 : 50 - CFG.scale.floor;
   const score = Math.max(CFG.scale.floor, Math.min(CFG.scale.ceil, Math.round(50 + span * z)));
   const lv = { day: '日', month: '月', year: '年', decade: '十年' }[kind];

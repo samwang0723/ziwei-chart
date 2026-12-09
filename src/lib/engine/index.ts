@@ -31,6 +31,6 @@ export { huaEffects, starNuance, jiLayerWeight, stackMultOf, huaBasePts } from '
 export { routeDomains, framePalace, isShaFactor, jiFactors, movingFeixing, dieGong } from './routing';
 export { axesOf, loadLabel, bandText, LOAD_CATS } from './axes';
 export { rawOf, layerPart, spillTerms, decadeRaw, clampValue } from './compose';
-export { zwDisplay, statOf, SCORE_SCALE, loadThreshold } from './scale';
+export { zwDisplay, statOf, scopeKappaOf, SCORE_SCALE, loadThreshold } from './scale';
 export { saturate, softCap } from './saturate';
 export * from './explain';

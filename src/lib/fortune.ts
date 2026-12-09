@@ -26,7 +26,7 @@ import L from 'lunar-javascript';
 import { energyClass, balanceSentence, catReads, pickAreas, toilNote, catVolatility, makeBreakdown, periodGroups, decadeGroups, withSpill, type Breakdown, type EnergyTone } from './engine/explain';
 import { pickFestivalFrom, toTw } from './zhTw';
 import {
-  scorePeriod, CFG, CAT_PALACES as CP, SPILL_CATS, SCOPE_NAME, rawOf, layerPart, spillTerms, decadeRaw, loadLabel, loadThreshold,
+  scorePeriod, CFG, CAT_PALACES as CP, SPILL_CATS, SCOPE_NAME, rawOf, layerPart, spillTerms, decadeRaw, loadLabel, loadThreshold, clampValue,
   zwDisplay as zwD, statOf as statOfE, SCORE_SCALE as SS, LOAD_CATS as LC, palaceBaseItems as pbi,
   type CatKey as CK, type Factor as EF, type LoadInfo as LI, type LayerName,
 } from './engine';
@@ -394,6 +394,39 @@ export function fortuneSpan(c: ZChart, bz: BaZi, startYear: number, endYear: num
   };
 }
 
+const ALL_ANCHOR_CATS: CatKey[] = ['總運', '工作', '財運', '愛情', '健康', '家庭', '人際', '出行', '父母', '子女'];
+const PARENT_RAW_CACHE = new WeakMap<ZChart, Map<string, Partial<Record<CatKey, number>>>>();
+
+function parentRawsFor(c: ZChart, bz: BaZi, kind: 'month' | 'day', date: string, opt: FortuneOpt): { raws: Partial<Record<CatKey, number>>; pKind: 'year' | 'month'; tag: string } {
+  let map = PARENT_RAW_CACHE.get(c);
+  if (!map) { map = new Map(); PARENT_RAW_CACHE.set(c, map); }
+  if (kind === 'month') {
+    const py = opt.year ?? Solar.fromYmd(...(date.split('-').map(Number) as [number, number, number])).getLunar().getYear();
+    const k = `Y|${py}`;
+    let raws = map.get(k);
+    if (!raws) {
+      const pr = fortune(c, bz, 'year', { year: py }, ALL_ANCHOR_CATS);
+      raws = {};
+      for (const x of pr.cats) raws[x.key] = x.key === '總運' ? (x.ziwei.rawAdj ?? x.ziwei.raw ?? 0) : (x.ziwei.raw ?? 0);
+      map.set(k, raws);
+    }
+    return { raws, pKind: 'year', tag: `${py}年` };
+  }
+  const [yy, mm, dd] = date.split('-').map(Number);
+  const lun = Solar.fromYmd(yy, mm, dd).getLunar();
+  const py = lun.getYear(), pm = Math.abs(lun.getMonth());
+  const k = `M|${py}|${pm}`;
+  let raws = map.get(k);
+  if (!raws) {
+    const pr = fortune(c, bz, 'month', { year: py, lunarMonth: pm }, ALL_ANCHOR_CATS);
+    raws = {};
+    for (const x of pr.cats) raws[x.key] = x.key === '總運' ? (x.ziwei.rawAdj ?? x.ziwei.raw ?? 0) : (x.ziwei.raw ?? 0);
+    map.set(k, raws);
+  }
+  const mName = toTw(Lunar.fromYmd(py, pm, 1).getMonthInChinese());
+  return { raws, pKind: 'month', tag: `農曆${mName}月` };
+}
+
 export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, cats: CatKey[] = MAIN_CATS): FortuneResult {
   if (kind === 'decade') {
     const birthY = Number(c.solarDate.split('-')[0]);
@@ -413,9 +446,31 @@ export function fortune(c: ZChart, bz: BaZi, kind: ScopeKind, opt: FortuneOpt, c
   const want = cats;
   const compute = neededCats(cats);
   const S = scorePeriod(c, kind, date, compute);
+  const anchorW = (kind === 'month' || kind === 'day') ? (CFG.scale.parentAnchor?.[kind] ?? 0) : 0;
+  const parent = anchorW > 0 && (kind === 'month' || kind === 'day') ? parentRawsFor(c, bz, kind, date, opt) : null;
   const fr = S.frame; const mingIdx = fr.mingIdx; const sc = { day: fr.h.daily, month: fr.h.monthly, year: fr.h.yearly, decade: fr.h.decadal }[kind];
   const all: CatResult[] = compute.map((key) => {
-    const zwF = (S.byCat[key] ?? []) as Factor[];
+    const baseZwF = (S.byCat[key] ?? []) as Factor[];
+    let zwF = baseZwF;
+    if (parent && anchorW > 0) {
+      const pRaw = parent.raws[key];
+      if (pRaw != null) {
+        const [muP] = statOfE(parent.pKind, key);
+        const diff = pRaw - muP;
+        const delta = clampValue(+(anchorW * diff).toFixed(2));
+        if (Math.abs(delta) >= 0.05) {
+          const isM = kind === 'month';
+          zwF = [...baseZwF, {
+            label: `${isM ? '〔流年基底〕' : '〔流月基底〕'}${parent.tag}${key}`,
+            value: delta,
+            why: `${isM ? '流年' : '流月'}大氣候錨定：${parent.tag}${key}規則分偏離同層級均值 ${diff >= 0 ? '+' : ''}${diff.toFixed(1)} 點，依係數 ×${anchorW} 帶入底盤，避免跨奇偶宮單期劇烈震盪。`,
+            layer: isM ? '流年' : '流月',
+            base: true,
+            src: `${isM ? '流年基底' : '流月基底'}|${key}`,
+          }];
+        }
+      }
+    }
     const np = c.palaces[palaceIndexFrom(mingIdx, CAT_PALACES[key][0][0])];
     const top = zwF.slice().sort((a, b) => factorMag(b) - factorMag(a)).slice(0, 3).map((x) => x.label).join('、');
     const summary = `${SCOPE_NAME[kind]}${CAT_PALACES[key][0][0]}落在原局${np.name}（${np.stem}${np.branch}，${np.major.map((s) => s.name).join('、') || '無主星'}）。主要影響：${top || '無明顯引動'}。`;
