@@ -1,5 +1,4 @@
-import { useState } from 'preact/hooks';
-import type { TopicReportData, TopicGroup } from '../lib/topics';
+import type { TopicReportData, TopicPart, TopicGroup } from '../lib/topics';
 
 function Group({ g }: { g: TopicGroup }) {
   const list = <ul class="tp-list">{g.bullets.map((b, i) => <li key={i} class={`tp-${b.tone}`}>
@@ -14,17 +13,27 @@ function Group({ g }: { g: TopicGroup }) {
   </section>;
 }
 
-export function TopicView({ data }: { data: TopicReportData }) {
-  const [sel, setSel] = useState<string>('thisyear');
-  const part = data.parts.find((p) => p.id === sel) ?? data.parts[1];
+/** 與姻緣（夫妻宮）報告相同：宮位分析（先天）為主體，今年／明年流年依序排在下方 */
+export function partHeading(p: TopicPart, palaceSub: string): string {
+  if (p.id === 'natal') return palaceSub;
+  return `${p.year} ${p.id === 'thisyear' ? '今年' : '明年'}流年・${p.label}`;
+}
+
+function Part({ p, heading }: { p: TopicPart; heading: string }) {
+  return <section class={`tp-part tp-${p.id}`}>
+    <h3>{heading}</h3>
+    <p class="tp-intro">{p.intro}</p>
+    {p.score && <div class="tp-score"><span class="tp-score-n">{p.score.score}</span><div><b>{p.score.label}：{p.score.rating}</b><p>{p.score.summary}</p></div></div>}
+    {p.groups.map((g, i) => <Group key={p.id + i} g={g} />)}
+  </section>;
+}
+
+export function TopicView({ data, palaceSub }: { data: TopicReportData; palaceSub: string }) {
+  const natal = data.parts.find((p) => p.id === 'natal')!;
+  const years = data.parts.filter((p) => p.id !== 'natal');
   return <div class="topic">
-    <div class="msel noprint">{data.parts.map((p) => <button key={p.id} class={p.id === part.id ? 'on' : ''} onClick={() => setSel(p.id)}><b>{p.title}</b><small>{p.id === 'natal' ? p.label : `${p.year}・${p.label}`}</small></button>)}</div>
-    <section class="tp-part">
-      <h3>{part.title}{part.label}{part.id === 'natal' ? '' : `（${part.year}）`}</h3>
-      <p class="tp-intro">{part.intro}</p>
-      {part.score && <div class="tp-score"><span class="tp-score-n">{part.score.score}</span><div><b>{part.score.label}：{part.score.rating}</b><p>{part.score.summary}</p></div></div>}
-      {part.groups.map((g, i) => <Group key={part.id + i} g={g} />)}
-    </section>
+    <Part p={natal} heading={partHeading(natal, palaceSub)} />
+    {years.map((p) => <Part key={p.id} p={p} heading={partHeading(p, palaceSub)} />)}
     {data.disclaimer && <p class="tp-disclaimer">{data.disclaimer}</p>}
   </div>;
 }

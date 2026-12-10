@@ -10,18 +10,17 @@ import type { LifeContext } from '../lib/life';
 import { IconChevronLeft, IconChevronRight, IconPrinter, IconShare, IconBtn } from './icons';
 import { ChengguCard } from './ChengguView';
 import { buildMDoc, mdocText, type MDoc } from '../lib/mschool';
-import { topicReport, cardTitle, isTopicId, topicText, topicGradient, TOPIC_IDS, type TopicId } from '../lib/topics';
+import { topicReport, topicPalaceSubtitle, cardTitle, isTopicId, topicText, topicGradient, TOPIC_IDS, type TopicId } from '../lib/topics';
 import { TopicView } from './TopicView';
 
 const CARDS = [
-  { id: 'natal', title: '先天報告', sub: '多派綜合命書', g: 'linear-gradient(135deg,#ff9a8b,#ff6a88 55%,#ff99ac)' },
-  { id: 'thisyear', title: '今年報告', sub: '流年命盤分析', g: 'linear-gradient(135deg,#a18cd1,#fbc2eb)' },
-  { id: 'nextyear', title: '明年報告', sub: '流年命盤分析', g: 'linear-gradient(135deg,#84fab0,#8fd3f4)' },
-  { id: 'decade', title: '大限報告', sub: '紫微大限運勢', g: 'linear-gradient(135deg,#f6d365,#fda085)' },
-  { id: 'marriage', title: '姻緣報告', sub: '夫妻宮分析', g: 'linear-gradient(135deg,#fccb90,#d57eeb)' },
+  { id: 'natal', title: '先天報告', sub: '多派綜合命書', g: 'linear-gradient(135deg,#B8433C,#9E2F44)' },
+  { id: 'thisyear', title: '今年報告', sub: '流年命盤分析', g: 'linear-gradient(135deg,#7557AB,#855396)' },
+  { id: 'nextyear', title: '明年報告', sub: '流年命盤分析', g: 'linear-gradient(135deg,#1A746F,#1E6E96)' },
+  { id: 'decade', title: '大限報告', sub: '紫微大限運勢', g: 'linear-gradient(135deg,#9C571E,#A84C1B)' },
+  { id: 'marriage', title: '姻緣', sub: '夫妻宮分析', g: 'linear-gradient(135deg,#B0437A,#8A3B84)' },
 ];
 // 主題區塊：財運／學業或事業／健康（標題依「今年」年齡切換），每塊都有先天、今年、明年三個部分
-const TOPIC_CARDS: { id: TopicId; sub: string }[] = TOPIC_IDS.map((id) => ({ id, sub: '先天・今年・明年' }));
 
 export function StarBadge({ star, size = 64 }: { star: string; size?: number }) {
   // 純 SVG 裝飾：星芒＋星名徽章（無任何版權角色圖）
@@ -62,7 +61,7 @@ export function ReportsView({ c, bz, name, life }: { c: ZChart; bz: BaZi; name: 
         <div class="ractions noprint"><button onClick={() => window.print()}><IconPrinter size={16} /> 列印／存 PDF</button><button onClick={() => share(rep, doc)}><IconShare size={16} /> 分享</button></div>
       </div>
       {open === 'decade' && <div class="msel noprint" ref={decRow}>{decs.map((p) => <button key={p.index} class={p.index === dec ? 'on' : ''} onClick={() => setDec(p.index)}><b>大限 {p.decadal[0]}-{p.decadal[1]}</b><small>{p.stem}{p.branch}・{p.name}</small></button>)}</div>}
-      {rep.topic && <TopicView data={rep.topic} />}
+      {rep.topic && <TopicView data={rep.topic} palaceSub={rep.subtitle} />}
       {doc && <MDocView doc={doc} />}
       {doc && <h3 class="mdoc-appx">附錄：各宮細論</h3>}
       {rep.headline && <section class="plain-lead"><h3>一句話總結</h3><p>{rep.headline}</p></section>}
@@ -78,9 +77,9 @@ export function ReportsView({ c, bz, name, life }: { c: ZChart; bz: BaZi; name: 
       <StarBadge star={all[x.id].star} />
       <div class="rc-t">{x.title}</div><div class="rc-s">{x.sub}</div><div class="rc-y">{x.id === 'thisyear' ? year : x.id === 'nextyear' ? year + 1 : x.id === 'decade' ? `${c.palaces[curDecade].decadal[0]}–${c.palaces[curDecade].decadal[1]}歲` : ''}</div><div class="rc-go">查看 <IconChevronRight size={16} /></div>
     </button>)}
-      {TOPIC_CARDS.map((x) => <button key={x.id} class="rcard rcard-topic" style={{ background: topicGradient(x.id) }} onClick={() => setOpen(x.id)}>
-        <StarBadge star={cardTitle(x.id, birthY, year)} />
-        <div class="rc-t">{cardTitle(x.id, birthY, year)}</div><div class="rc-s">{x.sub}</div><div class="rc-y">{year}・{year + 1}</div><div class="rc-go">查看 <IconChevronRight size={16} /></div>
+      {TOPIC_IDS.map((id) => <button key={id} class="rcard rcard-topic" style={{ background: topicGradient(id) }} onClick={() => setOpen(id)}>
+        <StarBadge star={cardTitle(id, birthY, year)} />
+        <div class="rc-t">{cardTitle(id, birthY, year)}</div><div class="rc-s">{topicPalaceSubtitle(id)}</div><div class="rc-go">查看 <IconChevronRight size={16} /></div>
       </button>)}</div>
     <ChengguCard bz={bz} />
   </div>;

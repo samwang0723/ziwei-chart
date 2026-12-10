@@ -97,7 +97,7 @@ export function natalReport(c: ZChart, b: BaZi, life?: LifeContext): Report {
   const natalPlain = plainFromPalace(c, c.soulIndex, undefined, life);
   const natalRemind = [natalPlain.good, natalPlain.caution, natalPlain.advice].map((s) => (s.split('。').find((x) => x.trim()) || '') + '。').filter((x) => x !== '。');
   secs.unshift({ title: '白話重點', plain: natalPlain, paras: [] });
-  return { id: 'natal', title: '先天報告', subtitle: '先天命盤分析', star: mains[0]?.name ?? '命', gradient: 'linear-gradient(135deg,#ff9a8b,#ff6a88 55%,#ff99ac)', sections: secs, schools: [analyzePalaceSchools(c, c.soulIndex, undefined, {}, life)], headline: natalPlain.headline, reminders: natalRemind, remindTitle: '命盤重點提醒' };
+  return { id: 'natal', title: '先天報告', subtitle: '先天命盤分析', star: mains[0]?.name ?? '命', gradient: 'linear-gradient(135deg,#B8433C,#9E2F44)', sections: secs, schools: [analyzePalaceSchools(c, c.soulIndex, undefined, {}, life)], headline: natalPlain.headline, reminders: natalRemind, remindTitle: '命盤重點提醒' };
 }
 
 export function yearReport(c: ZChart, b: BaZi, year: number, id: string, title: string, life?: LifeContext): Report {
@@ -154,7 +154,7 @@ export function yearReport(c: ZChart, b: BaZi, year: number, id: string, title: 
     });
   }
   secs.push({ title: '逐月展望（農曆）', paras: months });
-  return { id, title, subtitle: '流年命盤分析', star: (yp.major[0] ?? c.palaces[opposite(y.index)].major[0])?.name ?? '流年', gradient: id === 'thisyear' ? 'linear-gradient(135deg,#a18cd1,#fbc2eb)' : 'linear-gradient(135deg,#84fab0,#8fd3f4)', sections: secs, schools: [analyzePalaceSchools(c, y.index, h, { decadal: true, yearly: true }, effLife)], headline: ov.headline, reminders: ov.reminders, remindTitle: id === 'nextyear' ? '明年重點提醒' : '今年重點提醒', trends: buildTrends(year, fr, monthFr, effLife, youth) };
+  return { id, title, subtitle: '流年命盤分析', star: (yp.major[0] ?? c.palaces[opposite(y.index)].major[0])?.name ?? '流年', gradient: id === 'thisyear' ? 'linear-gradient(135deg,#7557AB,#855396)' : 'linear-gradient(135deg,#1A746F,#1E6E96)', sections: secs, schools: [analyzePalaceSchools(c, y.index, h, { decadal: true, yearly: true }, effLife)], headline: ov.headline, reminders: ov.reminders, remindTitle: id === 'nextyear' ? '明年重點提醒' : '今年重點提醒', trends: buildTrends(year, fr, monthFr, effLife, youth) };
 }
 
 export function decadeReport(c: ZChart, b: BaZi, decadeIndex: number, life?: LifeContext): Report {
@@ -196,7 +196,7 @@ export function decadeReport(c: ZChart, b: BaZi, decadeIndex: number, life?: Lif
     });
   }
   secs.push({ title: '逐年重點', paras: yrs });
-  return { id: 'decade', title: '大限報告', subtitle: '紫微大限運勢', star: (p.major[0] ?? c.palaces[opposite(decadeIndex)].major[0])?.name ?? '大限', gradient: 'linear-gradient(135deg,#f6d365,#fda085)', sections: secs, schools: [analyzePalaceSchools(c, decadeIndex, h, { decadal: true, yearly: false }, effLife)], headline: ovD.headline, reminders: ovD.reminders, remindTitle: '這十年重點提醒' };
+  return { id: 'decade', title: '大限報告', subtitle: '紫微大限運勢', star: (p.major[0] ?? c.palaces[opposite(decadeIndex)].major[0])?.name ?? '大限', gradient: 'linear-gradient(135deg,#9C571E,#A84C1B)', sections: secs, schools: [analyzePalaceSchools(c, decadeIndex, h, { decadal: true, yearly: false }, effLife)], headline: ovD.headline, reminders: ovD.reminders, remindTitle: '這十年重點提醒' };
 }
 
 export function marriageReport(c: ZChart, b: BaZi, life?: LifeContext): Report {
@@ -228,7 +228,7 @@ export function marriageReport(c: ZChart, b: BaZi, life?: LifeContext): Report {
   secs.push({ title: '感情時機（紫微流年）', paras: cand.length ? cand.slice(0, 8).sort((a, z) => a.y - z.y).map((x) => ({ label: `${x.y}年（虛歲${x.y - birthY + 1}）・${strengthLabel(x.s)}`, tone: 'good', text: `這一年${x.why.length > 1 ? '同時出現' : '出現'}${x.why.join('、')}，感情容易有進展或重要決定。` } as Para)) : [{ tone: 'info', text: '這段時間裡沒有特別集中的婚戀引動年份，感情進展主要看雙方日常經營。' }] });
   const mPlain = plainFromPalace(c, fi, undefined, life);
   secs.unshift({ title: '白話重點', plain: mPlain, paras: [] });
-  return { id: 'marriage', title: '姻緣報告', subtitle: '夫妻宮分析', star: mains[0]?.name ?? '夫妻', gradient: 'linear-gradient(135deg,#fccb90,#d57eeb)', sections: secs, schools: [analyzePalaceSchools(c, fi, undefined, {}, life)], headline: mPlain.headline, reminders: [mPlain.good, mPlain.caution, mPlain.advice].map((s) => (s.split('。').find((x) => x.trim()) || '') + '。').filter((x) => x !== '。'), remindTitle: '姻緣重點提醒' };
+  return { id: 'marriage', title: '姻緣', subtitle: '夫妻宮分析', star: mains[0]?.name ?? '夫妻', gradient: 'linear-gradient(135deg,#B0437A,#8A3B84)', sections: secs, schools: [analyzePalaceSchools(c, fi, undefined, {}, life)], headline: mPlain.headline, reminders: [mPlain.good, mPlain.caution, mPlain.advice].map((s) => (s.split('。').find((x) => x.trim()) || '') + '。').filter((x) => x !== '。'), remindTitle: '姻緣重點提醒' };
 
 }
 export { palaceNameFrom, fuSentence };

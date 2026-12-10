@@ -311,17 +311,21 @@ export function topicData(c: ZChart, b: BaZi, topic: TopicId, life?: LifeContext
 }
 
 const GRAD: Record<TopicId, string> = {
-  money: 'linear-gradient(135deg,#f9d976,#f39f86)',
-  career: 'linear-gradient(135deg,#89f7fe,#66a6ff)',
-  health: 'linear-gradient(135deg,#d4fc79,#96e6a1)',
+  money: 'linear-gradient(135deg,#78651D,#6F5C18)',
+  career: 'linear-gradient(135deg,#3A60B5,#2C499A)',
+  health: 'linear-gradient(135deg,#357338,#1F6549)',
 };
+/** 宮位分析副標（與「姻緣・夫妻宮分析」同樣以宮位為準；學業／事業都看官祿宮） */
+export function topicPalaceSubtitle(topic: TopicId): string {
+  return topic === 'money' ? '財帛宮分析' : topic === 'health' ? '疾厄宮分析' : '官祿宮分析';
+}
 export function topicGradient(t: TopicId) { return GRAD[t]; }
 
 export function topicReport(c: ZChart, b: BaZi, topic: TopicId, life?: LifeContext, now = new Date().getFullYear()): Report & { topic: TopicReportData } {
   const data = topicData(c, b, topic, life, now);
-  return { id: topic, title: `${data.label}報告`, subtitle: '先天・今年・明年', star: data.parts[1].label.slice(0, 1), gradient: GRAD[topic], sections: [], topic: data };
+  return { id: topic, title: `${data.label}報告`, subtitle: topicPalaceSubtitle(topic), star: data.parts[1].label.slice(0, 1), gradient: GRAD[topic], sections: [], topic: data };
 }
 
 export function topicText(d: TopicReportData): string {
-  return d.parts.map((p) => `【${p.title}・${p.label}（${p.year}）】\n${p.intro}\n` + (p.score ? `${p.score.label}：${p.score.rating}（${p.score.score}分）${p.score.summary}\n` : '') + p.groups.map((g) => `■ ${g.title}\n` + g.bullets.map((x) => `・${x.label}：${x.meaning}${x.show ? x.show : ''}小提醒：${x.tip}`).join('\n')).join('\n')).join('\n\n') + (d.disclaimer ? `\n\n${d.disclaimer}` : '');
+  return d.parts.map((p) => `【${p.id === 'natal' ? topicPalaceSubtitle(d.topic) : `${p.year} ${p.title}流年・${p.label}`}】\n${p.intro}\n` + (p.score ? `${p.score.label}：${p.score.rating}（${p.score.score}分）${p.score.summary}\n` : '') + p.groups.map((g) => `■ ${g.title}\n` + g.bullets.map((x) => `・${x.label}：${x.meaning}${x.show ? x.show : ''}小提醒：${x.tip}`).join('\n')).join('\n')).join('\n\n') + (d.disclaimer ? `\n\n${d.disclaimer}` : '');
 }
