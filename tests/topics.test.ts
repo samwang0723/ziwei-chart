@@ -4,6 +4,7 @@ import { buildZiwei } from '../src/lib/ziwei';
 import { buildBazi } from '../src/lib/bazi';
 import { fortune } from '../src/lib/fortune';
 import { yearReport, natalReport } from '../src/lib/reports';
+import { marriageReport } from '../src/lib/reports';
 import { topicData, topicReport, topicText, cardTitle, TOPIC_IDS, HEALTH_NOTE, type TopicId } from '../src/lib/topics';
 
 function chart(y: number, m: number, d: number, h: number, g: '男' | '女', mi = 30) {
@@ -110,10 +111,33 @@ describe('財運／學業事業／健康 區塊', () => {
     expect(yearReport(zw, bz, 2026, 'thisyear', 't').topic).toBeUndefined();
     for (const t of TOPIC_IDS as TopicId[]) {
       const r = topicReport(zw, bz, t, undefined, 2026);
-      expect(r.sections).toEqual([]);
+      expect(r.sections.length).toBeGreaterThan(0);
       expect(r.topic.parts).toHaveLength(3);
     }
     const names = yearReport(zw, bz, 2026, 'thisyear', 't').sections.map((s) => s.title);
     expect(names.some((n) => /^(財運報告|事業報告|學業報告|健康報告)/.test(n))).toBe(false);
+  });
+});
+
+describe('主題報告頁與姻緣（夫妻宮）報告同一套結構', () => {
+  it('一句話總結 → 重點提醒 → 白話重點 → 特質 → 宮位・輔佐煞曜與雜曜／四化與飛化／三方四正／格局 → 今年／明年流年 → 分派對讀', () => {
+    const { zw, bz } = SAMPLES.adult辰;
+    const m = marriageReport(zw, bz).sections.map((s) => s.title);
+    expect(m.slice(0, 6)).toEqual(['白話重點', '伴侶特質', '夫妻宮・輔佐煞曜與雜曜', '夫妻宮・四化與飛化', '夫妻宮・三方四正', '夫妻宮・格局']);
+    for (const [t, pal, label] of [['money', '財帛宮', '財運'], ['career', '官祿宮', '事業'], ['health', '疾厄宮', '健康']] as const) {
+      const r = topicReport(zw, bz, t, undefined, 2026);
+      expect(r.headline && r.headline.length).toBeGreaterThan(5);
+      expect(r.reminders!.length).toBeGreaterThan(0);
+      expect(r.remindTitle).toBe(`${label}重點提醒`);
+      expect(r.schools!.length).toBe(1);
+      const titles = r.sections.map((s) => s.title);
+      expect(titles.slice(0, 6)).toEqual(['白話重點', `${label}特質`, `${pal}・輔佐煞曜與雜曜`, `${pal}・四化與飛化`, `${pal}・三方四正`, `${pal}・格局`]);
+      const yi = titles.indexOf(`2026 今年流年・${label}`), ni = titles.indexOf(`2027 明年流年・${label}`);
+      expect(yi).toBeGreaterThan(5);
+      expect(ni).toBe(yi + 1);
+      // 流年段落保留既有分數
+      const yp = r.topic.parts[1];
+      expect(r.sections[yi].paras[0].label).toContain(`（${yp.score!.score}分）`);
+    }
   });
 });

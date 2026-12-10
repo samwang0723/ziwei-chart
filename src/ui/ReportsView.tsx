@@ -10,15 +10,14 @@ import type { LifeContext } from '../lib/life';
 import { IconChevronLeft, IconChevronRight, IconPrinter, IconShare, IconBtn } from './icons';
 import { ChengguCard } from './ChengguView';
 import { buildMDoc, mdocText, type MDoc } from '../lib/mschool';
-import { topicReport, topicPalaceSubtitle, cardTitle, isTopicId, topicText, topicGradient, TOPIC_IDS, type TopicId } from '../lib/topics';
-import { TopicView } from './TopicView';
+import { topicReport, topicPalaceSubtitle, cardTitle, isTopicId, topicGradient, TOPIC_IDS, type TopicId } from '../lib/topics';
 
 const CARDS = [
-  { id: 'natal', title: '先天報告', sub: '多派綜合命書', g: 'linear-gradient(135deg,#B8433C,#9E2F44)' },
-  { id: 'thisyear', title: '今年報告', sub: '流年命盤分析', g: 'linear-gradient(135deg,#7557AB,#855396)' },
-  { id: 'nextyear', title: '明年報告', sub: '流年命盤分析', g: 'linear-gradient(135deg,#1A746F,#1E6E96)' },
-  { id: 'decade', title: '大限報告', sub: '紫微大限運勢', g: 'linear-gradient(135deg,#9C571E,#A84C1B)' },
-  { id: 'marriage', title: '姻緣', sub: '夫妻宮分析', g: 'linear-gradient(135deg,#B0437A,#8A3B84)' },
+  { id: 'natal', title: '先天報告', sub: '多派綜合命書', g: 'radial-gradient(85% 70% at 100% 100%, rgba(255,255,255,.30) 0%, rgba(255,255,255,0) 60%), linear-gradient(150deg, #C0103A 0%, #E8264F 55%, #F2566B 100%)' },
+  { id: 'thisyear', title: '今年報告', sub: '流年命盤分析', g: 'radial-gradient(85% 70% at 100% 100%, rgba(255,255,255,.30) 0%, rgba(255,255,255,0) 60%), linear-gradient(150deg, #4F2FA8 0%, #6A45CC 55%, #8A63E0 100%)' },
+  { id: 'nextyear', title: '明年報告', sub: '流年命盤分析', g: 'radial-gradient(85% 70% at 100% 100%, rgba(255,255,255,.30) 0%, rgba(255,255,255,0) 60%), linear-gradient(150deg, #0B6478 0%, #10808F 55%, #1AA3A6 100%)' },
+  { id: 'decade', title: '大限報告', sub: '紫微大限運勢', g: 'radial-gradient(85% 70% at 100% 100%, rgba(255,255,255,.30) 0%, rgba(255,255,255,0) 60%), linear-gradient(150deg, #B8480A 0%, #DE6418 55%, #F2873A 100%)' },
+  { id: 'marriage', title: '姻緣', sub: '夫妻宮分析', g: 'radial-gradient(85% 70% at 100% 100%, rgba(255,255,255,.30) 0%, rgba(255,255,255,0) 60%), linear-gradient(150deg, #9E1E53 0%, #C92E6B 55%, #E4518A 100%)' },
 ];
 // 主題區塊：財運／學業或事業／健康（標題依「今年」年齡切換），每塊都有先天、今年、明年三個部分
 
@@ -61,15 +60,14 @@ export function ReportsView({ c, bz, name, life }: { c: ZChart; bz: BaZi; name: 
         <div class="ractions noprint"><button onClick={() => window.print()}><IconPrinter size={16} /> 列印／存 PDF</button><button onClick={() => share(rep, doc)}><IconShare size={16} /> 分享</button></div>
       </div>
       {open === 'decade' && <div class="msel noprint" ref={decRow}>{decs.map((p) => <button key={p.index} class={p.index === dec ? 'on' : ''} onClick={() => setDec(p.index)}><b>大限 {p.decadal[0]}-{p.decadal[1]}</b><small>{p.stem}{p.branch}・{p.name}</small></button>)}</div>}
-      {rep.topic && <TopicView data={rep.topic} palaceSub={rep.subtitle} />}
       {doc && <MDocView doc={doc} />}
       {doc && <h3 class="mdoc-appx">附錄：各宮細論</h3>}
       {rep.headline && <section class="plain-lead"><h3>一句話總結</h3><p>{rep.headline}</p></section>}
       {rep.reminders && rep.reminders.length > 0 && <section class="plain-remind"><h3>{rep.remindTitle || '重點提醒'}</h3><ul>{rep.reminders.map((x, i) => <li key={i}>{x}</li>)}</ul></section>}
       {rep.trends && <TrendSection trends={rep.trends} life={life} />}
-      {!rep.topic && <Sections sections={rep.sections} openAll />}
-      {!rep.topic && rep.schools?.map((b, i) => <SchoolView key={i} bundle={b} openAll />)}
-      <p class="note">{rep.topic ? '本區塊由規則引擎依命盤自動產生，星曜與宮位的解釋為本站整理，分數取自「運勢」頁既有的類別分數。命理僅供參考。' : '本報告由規則引擎依命盤自動產生；古籍原文皆可在「說明」頁所列的公版文本中逐字查到，現代解說為本站整理。命理僅供參考。'}</p>
+      <Sections sections={rep.sections} openAll />
+      {rep.schools?.map((b, i) => <SchoolView key={i} bundle={b} openAll />)}
+      <p class="note">本報告由規則引擎依命盤自動產生；古籍原文皆可在「說明」頁所列的公版文本中逐字查到，現代解說為本站整理。命理僅供參考。</p>
     </div>;
   }
   return <div class="reports">
@@ -85,7 +83,7 @@ export function ReportsView({ c, bz, name, life }: { c: ZChart; bz: BaZi; name: 
   </div>;
 }
 function share(r: Report, doc?: MDoc | null) {
-  const text = `${r.title}\n` + (r.topic ? topicText(r.topic) + '\n' : '') + (doc ? mdocText(doc) + '\n\n' : '') + (r.headline ? `一句話總結：${r.headline}\n` : '') + (r.reminders?.length ? `${r.remindTitle || '重點提醒'}：\n` + r.reminders.map((x) => '・' + x).join('\n') + '\n' : '') + r.sections.map((s) => `【${s.title}】\n` + (s.plain ? `好的地方：${s.plain.good}\n要注意：${s.plain.caution}\n建議：${s.plain.advice}\n` : '') + s.paras.map((p) => (p.label ? p.label + '：' : '') + p.text).join('\n')).join('\n\n');
+  const text = `${r.title}\n` + (doc ? mdocText(doc) + '\n\n' : '') + (r.headline ? `一句話總結：${r.headline}\n` : '') + (r.reminders?.length ? `${r.remindTitle || '重點提醒'}：\n` + r.reminders.map((x) => '・' + x).join('\n') + '\n' : '') + r.sections.map((s) => `【${s.title}】\n` + (s.plain ? `好的地方：${s.plain.good}\n要注意：${s.plain.caution}\n建議：${s.plain.advice}\n` : '') + s.paras.map((p) => (p.label ? p.label + '：' : '') + p.text).join('\n')).join('\n\n');
   if ((navigator as any).share) (navigator as any).share({ title: r.title, text: text.slice(0, 6000) }).catch(() => {});
   else navigator.clipboard?.writeText(text).then(() => alert('報告文字已複製到剪貼簿'));
 }
