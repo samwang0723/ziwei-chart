@@ -13,6 +13,7 @@ import { JI_STAR_FLAVOR } from '../kb/sihuaJi';
 import { detectPatterns } from '../kb/patterns';
 import { fortune, ziweiDecades, palaceBaseItems, MAIN_CATS, type CatKey } from './fortune';
 import { laiyinIndex, stemFly } from './engine';
+import { itemLabel, makeItem, type ItemSpec, type ReportItem } from './itemExplain';
 
 /** 吉凶並存的壓力年（高承重／高波動、權忌交戰、三疊四化）：好的一面、差的根源、實際體感、應對策略 */
 export interface MDocPressure { good: string; root: string; feel: string[]; plan: string; core: string; goodShort: string; riskShort: string; rule: string }
@@ -22,7 +23,8 @@ export interface MDocTurn { range: string; dalim: string; nature: string; stars:
 export interface MDoc {
   lead: string[];
   schools: { title: string; items: { label: string; text: string }[] }[];
-  aspects: { title: string; trait: string; blind: string; advice: string }[];
+  /** strengths／blindItems：每一項各自的具體解釋；blind 為盲點標題摘要（沒有項目時是整體說明） */
+  aspects: { title: string; trait: string; strengths: ReportItem[]; blind: string; blindItems: ReportItem[]; advice: string }[];
   turns: MDocTurn[];
   decades: MDocDecade[];
   closing: string;
@@ -205,20 +207,24 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
   const aspects = ASPECTS.map((a, ai) => {
     const ps = a.pal.map((n) => P[pIdx(c, n)]);
     const main = ps[0];
-    const g: string[] = [], b: string[] = [];
+    const g: ItemSpec[] = [], b: ItemSpec[] = [];
     for (const p of ps) {
       for (const s of allStars(p)) {
-        if (s.birthHua && s.birthHua !== '忌') g.push(`${p.name}有${s.name}生年化${s.birthHua}`);
-        if (s.birthHua === '忌') b.push(`${p.name}${s.name}生年化忌（${JI_STAR_FLAVOR[s.name] ?? '常駐的在意'}）`);
-        if (s.inHua?.includes('祿')) g.push(`${p.name}${s.name}得對宮向心祿`);
-        if (s.selfHua.includes('忌')) b.push(`${p.name}${s.name}自化忌（容易中途放手或不了了之）`);
-        if (LUCKY.includes(s.name) && (p === main)) g.push(`${p.name}見${s.name}${s.brightness ? `（${s.brightness}）` : ''}`);
-        if (SHA.includes(s.name) && (p === main || p.name === '遷移')) b.push(`${p.name}見${s.name}${s.brightness ? `（${s.brightness}）` : ''}`);
+        const br = s.brightness || undefined;
+        if (s.birthHua && s.birthHua !== '忌') g.push({ kind: 'birthHua', palace: p.name, star: s.name, hua: s.birthHua as '祿' | '權' | '科', brightness: br });
+        if (s.birthHua === '忌') b.push({ kind: 'birthJi', palace: p.name, star: s.name, brightness: br });
+        if (s.inHua?.includes('祿')) g.push({ kind: 'inLu', palace: p.name, star: s.name });
+        if (s.selfHua.includes('忌')) b.push({ kind: 'selfJi', palace: p.name, star: s.name });
+        if (LUCKY.includes(s.name) && (p === main)) g.push({ kind: 'lucky', palace: p.name, star: s.name, brightness: br });
+        if (SHA.includes(s.name) && (p === main || p.name === '遷移')) b.push({ kind: 'sha', palace: p.name, star: s.name, brightness: br });
       }
-      for (const s of p.major) { if (good(s.brightness) && p === main) g.push(`${s.name}${s.brightness}`); if (s.brightness === '陷' || s.brightness === '不') b.push(`${p.name}${s.name}${s.brightness}`); }
+      for (const s of p.major) { if (good(s.brightness) && p === main) g.push({ kind: 'bright', palace: p.name, star: s.name, brightness: s.brightness }); if (s.brightness === '陷' || s.brightness === '不') b.push({ kind: 'dim', palace: p.name, star: s.name, brightness: s.brightness }); }
     }
-    if (mfJi && ps.some((p) => p.index === mfJi.at)) b.push(`命宮化忌入${P[mfJi.at].name}（特別在意、容易執著）`);
-    if (mfJi && ps.some((p) => p.index === opposite(mfJi.at))) b.push(`命宮化忌沖${P[opposite(mfJi.at)].name}`);
+    if (mfJi && ps.some((p) => p.index === mfJi.at)) b.push({ kind: 'mingJiIn', palace: P[mfJi.at].name });
+    if (mfJi && ps.some((p) => p.index === opposite(mfJi.at))) b.push({ kind: 'mingJiClash', palace: P[opposite(mfJi.at)].name });
+    const uniq = (xs: ItemSpec[]) => { const seen = new Set<string>(); return xs.filter((x) => { const k = itemLabel(x); if (seen.has(k)) return false; seen.add(k); return true; }); };
+    const strengths = uniq(g).slice(0, 4).map(makeItem);
+    const blindItems = uniq(b).slice(0, 4).map(makeItem);
     const descPal = (q: ZPalace) => { const ms = q.major.length ? q.major : P[opposite(q.index)].major; return `${palLabel(q)}${starTxt(q)}${q.major.length ? '' : '（借對宮）'}：${ms.map((s) => STARS[s.name]?.palaces[q.name] ?? '').join('')}`; };
     // 學業與天賦綜合官祿＋父母（避免和事業與成就完全重複同一個官祿分數）
     const strength = a.title === '學業與天賦'
@@ -234,10 +240,9 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
       lead0 = [main, ...extra].map(descPal).join(' ');
     }
     const baseVerdict = strength >= 10 ? '以整體結構來看，這一塊先天條件相當紮實。' : strength <= -4 ? '這塊先天條件相對吃緊，更需要靠後天策略慢慢累積。' : '';
-    const trait = `${lead0}${g.length ? `先天助力來自${[...new Set(g)].slice(0, 4).join('、')}。` : ''}${baseVerdict}`;
-    const blind = b.length
-      ? `${[...new Set(b)].slice(0, 4).join('；')}。${a.title.startsWith('健康') ? '健康上這幾處是容易拉警報的點，平時顧好作息和定期健檢，就能把影響壓低。' : '這些是比較容易卡關或讓你多費心的地方，提早留個心眼，就不必被牽著走。'}`
-      : '先天沒有明顯的化忌或煞星干擾，這一塊結構相對單純，順著自己的節奏穩穩累積就好。';
+    const trait = `${lead0}${baseVerdict}`;
+    // 盲點：每一項各自附上具體解釋；沒有項目時才給一句整體說明
+    const blind = blindItems.length ? blindItems.map((x) => x.label).join('；') : '先天沒有明顯的化忌或煞星干擾，這一塊結構相對單純，順著自己的節奏穩穩累積就好。';
     let adv: string;
     if (isChild) {
       const adultOnly = a.title === '事業與成就' || a.title === '婚姻與感情';
@@ -251,7 +256,7 @@ export function buildMDoc(c: ZChart, bz: BaZi): MDoc {
       const a2 = advice(a.key, curStage, b.length === 0, ai + 1);
       adv = a1 === a2 ? `${a1}。` : `${a1}；另外，${a2}。`;
     }
-    return { title: a.title, trait, blind, advice: adv, strength };
+    return { title: a.title, trait, strengths, blind, blindItems, advice: adv, strength };
   });
 
   // ---------- 三、四：大限與逐年 ----------
@@ -455,7 +460,12 @@ export function mdocText(doc: MDoc): string {
   const L: string[] = [...doc.lead, '', '一、命盤核心格局總論（多流派綜合）'];
   for (const s of doc.schools) { L.push(s.title); for (const it of s.items) L.push(`・${it.label}：${it.text}`); }
   L.push('', '二、六大人生面向');
-  doc.aspects.forEach((a, i) => L.push(`${i + 1}. ${a.title}`, `・特質：${a.trait}`, `・盲點：${a.blind}`, `・建議：${a.advice}`));
+  doc.aspects.forEach((a, i) => {
+    L.push(`${i + 1}. ${a.title}`, `・特質：${a.trait}`);
+    for (const x of a.strengths) L.push(`  ◎ ${x.label}：${x.text}`);
+    if (a.blindItems.length) { L.push('・盲點：'); for (const x of a.blindItems) L.push(`  △ ${x.label}：${x.text}`); } else L.push(`・盲點：${a.blind}`);
+    L.push(`・建議：${a.advice}`);
+  });
   L.push('', '三、關鍵人生轉折點');
   for (const x of doc.turns) L.push(`・${x.range}｜${x.dalim}｜${x.nature}｜${'★'.repeat(x.stars)}${'☆'.repeat(5 - x.stars)}｜${x.text}`);
   L.push('', '四、前八大限逐年');

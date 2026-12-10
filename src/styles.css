@@ -496,3 +496,9 @@ header.top .icon-btn:hover,header.top .icon-btn:focus-visible{background:rgba(25
 .ba-dy h5{margin:0 0 4px;color:var(--acc);font-size:14.5px}
 .ba-dy ul{margin:0;padding-left:1.15em}.ba-dy li{margin:3px 0;font-size:13.5px;line-height:1.7}
 .ba-dy .note{margin:4px 0 0}
+
+.mdoc-items{list-style:none;margin:.3em 0 .4em!important;padding:0!important;display:flex;flex-direction:column;gap:6px}
+.mdoc-items li{margin:0!important;padding:6px 10px;border-radius:8px;border-left:3px solid #7aa874;background:rgba(122,168,116,.09)}
+.mdoc-items.bad li{border-left-color:#d9a441;background:rgba(217,164,65,.09)}
+.mdoc-itemlabel{display:block;font-weight:700;font-size:14px}
+.mdoc-itemtext{display:block;font-size:14px;line-height:1.7;color:#333}

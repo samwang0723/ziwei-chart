@@ -81,6 +81,9 @@ function share(r: Report, doc?: MDoc | null) {
   else navigator.clipboard?.writeText(text).then(() => alert('報告文字已複製到剪貼簿'));
 }
 
+function ItemList(items: { label: string; text: string }[], tone: 'good' | 'bad') {
+  return <ul class={`mdoc-items ${tone}`}>{items.map((x) => <li key={x.label}><span class="mdoc-itemlabel">{x.label}</span><span class="mdoc-itemtext">{x.text}</span></li>)}</ul>;
+}
 function Stars5({ n }: { n: number }) {
   return <span class="mdoc-stars" aria-label={`影響程度 ${n} 顆星`}>{'★'.repeat(n)}<span class="off">{'☆'.repeat(5 - n)}</span></span>;
 }
@@ -92,7 +95,11 @@ function MDocView({ doc }: { doc: MDoc }) {
       {doc.schools.map((s) => <div key={s.title} class="mdoc-school"><h4>{s.title}</h4><ul>{s.items.map((it, i) => <li key={i}><b>{it.label}</b>：{it.text}</li>)}</ul></div>)}
     </section>
     <section class="mdoc-sec"><h3>二、六大人生面向</h3>
-      {doc.aspects.map((a, i) => <div key={a.title} class="mdoc-aspect"><h4>{i + 1}. {a.title}</h4><ul><li><b>特質</b>：{a.trait}</li><li><b>盲點</b>：{a.blind}</li><li><b>建議</b>：{a.advice}</li></ul></div>)}
+      {doc.aspects.map((a, i) => <div key={a.title} class="mdoc-aspect"><h4>{i + 1}. {a.title}</h4><ul>
+        <li><b>特質</b>：{a.trait}</li>
+        {a.strengths.length > 0 && <li><b>先天助力</b>{ItemList(a.strengths, 'good')}</li>}
+        {a.blindItems.length > 0 ? <li><b>盲點</b>{ItemList(a.blindItems, 'bad')}</li> : <li><b>盲點</b>：{a.blind}</li>}
+        <li><b>建議</b>：{a.advice}</li></ul></div>)}
     </section>
     <section class="mdoc-sec"><h3>三、關鍵人生轉折點</h3>
       <div class="mdoc-tablewrap"><table class="mdoc-table"><thead><tr><th>時間範圍</th><th>大限</th><th>吉凶屬性</th><th>影響程度</th><th>事件與應對</th></tr></thead>
