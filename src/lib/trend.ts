@@ -139,6 +139,8 @@ const YOUTH_DO_AVOID: Partial<Record<CatKey, { hi: [string[], string[]]; mid: [s
   },
 };
 
+/** 摘要各段之間補換行，讓畫面可以逐條列出（文字內容不變） */
+const joinSummary = (xs: string[]) => xs.map((x) => x.trim()).filter(Boolean).join('\n');
 const pickTier = (score: number) => (score >= 58 ? 'hi' : score >= 45 ? 'mid' : 'lo') as 'hi' | 'mid' | 'lo';
 const list = (xs: string[]) => xs.join('；');
 const names = (ps: { m: number }[]) => ps.map((p) => `農曆${MONTH_LABEL[p.m - 1]}`).join('、');
@@ -163,7 +165,8 @@ export function buildTrends(year: number, fr: FortuneResult, monthFr: FortuneRes
     const note = (pt: MonthPoint, best: boolean): PeriodNote => {
       const p = plainFromFactors(pt.factors, key, { rating: pt.rating, life });
       const rel = best ? (pt.score >= 55 ? '' : '（相對於全年算是比較順的月份）') : (pt.score < 45 ? '' : '（相對於全年算是比較吃力的月份）');
-      const text = best ? `${p.good}${rel}${p.advice}` : `${p.caution}${rel}${p.advice}`;
+      // 說明與建議之間補換行，畫面才能一條一條列出來（文字內容不變）
+      const text = best ? joinSummary([p.good, rel, p.advice]) : joinSummary([p.caution, rel, p.advice]);
       return { m: pt.m, head: `農曆${pt.label}（${pt.range.text}）`, text, score: pt.score };
     };
     const t: CatTrend = {
@@ -179,8 +182,8 @@ export function buildTrends(year: number, fr: FortuneResult, monthFr: FortuneRes
     const [dos, donts] = ((youth && YOUTH_DO_AVOID[key]) || DO_AVOID[key])[tier];
     const trend = flat ? '各月起伏不大，整年的節奏相當平穩。' : `${names(bestPts)}是比較順的時期，${names(worstPts)}則要放慢腳步。`;
     t.summary = {
-      fortune: `${year}年${label}整體「${yr.rating}」（${yr.score} 分）。${p.headline}${p.good}${trend}`,
-      trouble: `${p.caution}${flat ? '' : `特別是${names(worstPts)}，容易覺得事情卡卡的。`}`,
+      fortune: joinSummary([`${year}年${label}整體「${yr.rating}」（${yr.score} 分）。`, p.headline, p.good, trend]),
+      trouble: joinSummary([p.caution, flat ? '' : `特別是${names(worstPts)}，容易覺得事情卡卡的。`]),
       doGood: `${list(dos)}。${flat ? '' : `想推進重要的事，優先排在${names(bestPts)}。`}`,
       avoid: `${list(donts)}。${flat ? '' : `${names(worstPts)}盡量不要做重大決定。`}`,
     };

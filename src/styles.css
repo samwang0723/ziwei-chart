@@ -502,3 +502,16 @@ header.top .icon-btn:hover,header.top .icon-btn:focus-visible{background:rgba(25
 .mdoc-items.bad li{border-left-color:#d9a441;background:rgba(217,164,65,.09)}
 .mdoc-itemlabel{display:block;font-weight:700;font-size:14px}
 .mdoc-itemtext{display:block;font-size:14px;line-height:1.7;color:#333}
+
+/* 今年／明年報告：強弱時期說明、運勢摘要的條列 */
+.tb-list{margin:4px 0 0;padding-left:1.15em;line-height:1.75;font-size:14.5px}
+.tb-list li{margin:0 0 .45em}
+.tb-list li:last-child{margin-bottom:0}
+.tb-list .tb-k{color:#5a3a2a}
+.tb-list .tb-tip{display:block;margin-top:2px;color:#4a3a30}
+.tb-list .tb-tip-k{display:inline-block;margin-right:6px;padding:0 6px;border-radius:999px;font-size:12px;line-height:1.6;background:#f3e7d3;color:#7a4a1f;vertical-align:1px}
+.period-item{margin:6px 0 10px}.period-item:last-child{margin-bottom:2px}
+.period-head{margin:0 0 2px}
+.period-rel{margin-left:4px;color:#6a574b;font-size:12.5px}
+@media(max-width:480px){.tb-list{font-size:14px;padding-left:1.05em}}
+.period-range{font-weight:400;font-size:13.5px;color:#6a574b;white-space:nowrap}

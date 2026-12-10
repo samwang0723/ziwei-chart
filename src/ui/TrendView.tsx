@@ -7,6 +7,17 @@ import { TREND_DISCLAIMER } from '../lib/trend';
 import { splinePath } from '../lib/spline';
 import { trendChartBox } from './chartLayout';
 import { useChartWidth } from './useChartSize';
+import { toTrendBullets, relativeNote, type TrendBullet } from '../lib/trendBullets';
+import { GlossText } from './Gloss';
+
+/** 條列：每個格局／星曜依據一條，附自己的說明；同一依據的建議接在同一條後面 */
+function BulletList({ items, cls }: { items: TrendBullet[]; cls?: string }) {
+  if (!items.length) return null;
+  return <ul class={`tb-list${cls ? ' ' + cls : ''}`}>{items.map((b, i) => <li key={i}>
+    {b.label && <b class="tb-k">{b.label}</b>}{b.label ? '：' : ''}<GlossText text={b.text} />
+    {b.tips.map((t, j) => <span key={j} class="tb-tip">{/^建議/.test(t) ? null : <span class="tb-tip-k">建議</span>}<GlossText text={t} /></span>)}
+  </li>)}</ul>;
+}
 
 export function TrendChart({ t, uid }: { t: CatTrend; uid: string }) {
   const [wrapRef, width] = useChartWidth();
@@ -50,9 +61,14 @@ export function TrendChart({ t, uid }: { t: CatTrend; uid: string }) {
 }
 
 function Period({ title, cls, items }: { title: string; cls: string; items: CatTrend['best'] }) {
-  return <div class={`period ${cls}`}><h5>◎{title}</h5>{items.map((n) => <p key={n.m}><b>{n.head}</b>：{n.text}</p>)}</div>;
+  return <div class={`period ${cls}`}><h5>◎{title}</h5>{items.map((n) => {
+    const rel = relativeNote(n.text);
+    return <div key={n.m} class="period-item">
+      <p class="period-head"><b>{n.head.split("（")[0]}</b><wbr /><span class="period-range">{n.head.includes("（") ? "（" + n.head.split("（").slice(1).join("（") : ""}</span>{rel && <small class="period-rel">{rel}</small>}</p>
+      <BulletList items={toTrendBullets(n.text)} />
+    </div>;
+  })}</div>;
 }
-
 
 function LoveSplit({ love, side, marriage }: { love: NonNullable<CatTrend['love']>; side: 'best' | 'worst'; marriage?: string }) {
   const block = love[side];
@@ -89,10 +105,10 @@ export function TrendCard({ t, idx, life }: { t: CatTrend; idx: number; life?: L
     <h4 class="trend-sub">{shortHead}運勢摘要</h4>
     <div class={`energy-head small ${tone}`}>{shortHead}：{t.energy.head}</div>
     <div class="sum-list">
-      <div><h6>我的運勢</h6><p>{t.summary.fortune}</p></div>
-      <div><h6>困擾點</h6><p>{t.summary.trouble}</p></div>
-      <div class="do"><h6>最適合做</h6><p>{t.summary.doGood}</p></div>
-      <div class="dont"><h6>不適合做</h6><p>{t.summary.avoid}</p></div>
+      <div><h6>我的運勢</h6><BulletList items={toTrendBullets(t.summary.fortune)} /></div>
+      <div><h6>困擾點</h6><BulletList items={toTrendBullets(t.summary.trouble)} /></div>
+      <div class="do"><h6>最適合做</h6><BulletList items={toTrendBullets(t.summary.doGood, { splitSemicolon: true })} /></div>
+      <div class="dont"><h6>不適合做</h6><BulletList items={toTrendBullets(t.summary.avoid, { splitSemicolon: true })} /></div>
     </div>
     <details class="basis"><summary>命理依據</summary>
       <p class="note">分數來自「運勢」頁同一套三合派紫微規則：每個農曆月以流月天干四化落入相關宮位、流曜計分，換算成 0–12 的走勢（分數 ÷ 100 × 12）。月份範圍是農曆月的公曆起訖；八字月柱以節氣為界，另列於下表。</p>
