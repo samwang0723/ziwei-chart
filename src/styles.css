@@ -123,7 +123,7 @@ button.enter{display:block;width:100%;margin:8px 0;background:linear-gradient(90
 /* ===== bazi ===== */
 .pillars{width:100%;border-collapse:collapse;text-align:center;font-size:13.5px}.pillars td,.pillars th{border-bottom:1px solid #f1e8dc;padding:4px 2px}
 .pillars .rh{color:var(--mute);font-size:12px;text-align:left;white-space:nowrap}.pillars .big{font-size:26px;font-weight:700}.hid{display:flex;flex-direction:column;align-items:center;font-size:12.5px;line-height:1.35}
-.e-wood{color:#2e8b57}.e-fire{color:#d0342c}.e-earth{color:#a0702a}.e-metal{color:#b8860b}.e-water{color:#1f5fa8}
+.e-wood{color:#2e8b57}.e-fire{color:#d0342c}.e-earth{color:#8b5a2b}.e-metal{color:#b8860b}.e-water{color:#1f5fa8}
 .gz-row{display:flex;gap:4px;overflow-x:auto;padding-bottom:3px}.gz{flex:none;display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);border-radius:8px;padding:3px 6px;background:#fff;font-size:12px;cursor:pointer}
 .gz-row>button{padding:0;border:none;background:none;flex:none}.gz-row>button.on .gz{border-color:var(--acc);background:#fff1dc;box-shadow:0 0 0 1px var(--acc)}.gz-c{font-size:18px;font-weight:700}.gz-god,.gz-l,.gz-s{font-size:10.5px;color:var(--mute)}
 .kv{display:flex;flex-direction:column;gap:5px;font-size:14px;margin-top:10px;line-height:1.5}.ss{font-size:12px}
@@ -235,7 +235,7 @@ header.top .icon-btn:hover,header.top .icon-btn:focus-visible{background:rgba(25
 .yun-god{font-size:10px;font-style:normal;color:var(--ink);font-weight:500}
 .yun-col.on .yun-gz{background:#1a1a1a}
 .yun-col.on .yun-god{color:#fff}
-.yun-col.on .e-wood{color:#6ee7a0}.yun-col.on .e-fire{color:#ff7b73}.yun-col.on .e-earth{color:#e8c07a}.yun-col.on .e-metal{color:#f5d15b}.yun-col.on .e-water{color:#7cb6ff}
+.yun-col.on .e-wood{color:#6ee7a0}.yun-col.on .e-fire{color:#ff7b73}.yun-col.on .e-earth{color:#c98b4a}.yun-col.on .e-metal{color:#f5d15b}.yun-col.on .e-water{color:#7cb6ff}
 @media(min-width:700px){.yun-col{width:48px}.yun-ch{font-size:22px}}
 .chip-row{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;-webkit-overflow-scrolling:touch}
 .chip{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff;min-width:64px;min-height:44px}
