@@ -128,7 +128,7 @@ button.enter{display:block;width:100%;margin:8px 0;background:linear-gradient(90
 .gz-row>button{padding:0;border:none;background:none;flex:none}.gz-row>button.on .gz{border-color:var(--acc);background:#fff1dc;box-shadow:0 0 0 1px var(--acc)}.gz-c{font-size:18px;font-weight:700}.gz-god,.gz-l,.gz-s{font-size:10.5px;color:var(--mute)}
 .kv{display:flex;flex-direction:column;gap:5px;font-size:14px;margin-top:10px;line-height:1.5}.ss{font-size:12px}
 /* ===== reports ===== */
-.rgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}@media(min-width:800px){.rgrid{grid-template-columns:repeat(5,1fr)}}
+.rgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}@media(min-width:800px){.rgrid{grid-template-columns:repeat(4,1fr)}}
 .rcard{border:none;border-radius:16px;color:#fff;padding:14px 12px;display:flex;flex-direction:column;align-items:flex-start;min-height:170px;box-shadow:0 4px 14px rgba(120,60,40,.18);text-align:left;position:relative;overflow:hidden}
 .rcard .badge{position:absolute;right:-6px;bottom:-6px;opacity:.95}.rc-t{font-size:19px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.15)}.rc-s{font-size:13px;opacity:.95}
 .rc-go{margin-top:auto;background:rgba(255,255,255,.3);padding:3px 10px;border-radius:12px;font-size:12.5px}
@@ -515,3 +515,24 @@ header.top .icon-btn:hover,header.top .icon-btn:focus-visible{background:rgba(25
 .period-rel{margin-left:4px;color:#6a574b;font-size:12.5px}
 @media(max-width:480px){.tb-list{font-size:14px;padding-left:1.05em}}
 .period-range{font-weight:400;font-size:13.5px;color:#6a574b;white-space:nowrap}
+/* 報告頁：財運／學業・事業／健康 區塊 */
+.topic{margin-top:6px}
+.tp-part{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 2px 10px rgba(120,60,40,.08);margin-bottom:10px}
+.tp-part h3{margin:0 0 4px;font-size:18px}
+.tp-intro{margin:2px 0 8px;color:#5a4a40;font-size:14px;line-height:1.7}
+.tp-score{display:flex;gap:10px;align-items:center;background:#fff6e8;border-radius:12px;padding:8px 10px;margin:6px 0 10px}
+.tp-score-n{font-size:26px;font-weight:800;color:#c0692a;min-width:44px;text-align:center}
+.tp-score p{margin:2px 0 0;font-size:13px;line-height:1.6;color:#5a4a40}
+.tp-group{margin:10px 0}
+.tp-group h4,.tp-group summary{margin:0 0 4px;font-size:15px;color:var(--acc);cursor:pointer}
+.tp-note{margin:0 0 4px;font-size:12.5px;color:#7a6a5f}
+.tp-list{margin:4px 0 0;padding-left:1.15em;line-height:1.75;font-size:14.5px}
+.tp-list li{margin:0 0 .6em}
+.tp-k{color:#5a3a2a;margin-right:4px;display:block}
+.tp-m{display:block}
+.tp-bad .tp-k{color:#9a4a2a}.tp-good .tp-k{color:#2f6f4a}
+.tp-tip{display:block;margin-top:2px;color:#4a3a30}
+.tp-tip-k{display:inline-block;margin-right:6px;padding:0 6px;border-radius:999px;font-size:12px;line-height:1.6;background:#f3e7d3;color:#7a4a1f;vertical-align:1px}
+.tp-disclaimer{margin:6px 2px 10px;font-size:13px;color:#6a574b;background:#f6f1ea;border-radius:10px;padding:8px 10px}
+@media(max-width:480px){.tp-list{font-size:14px;padding-left:1.05em}}
+@media print{.tp-group details>*{display:block}}

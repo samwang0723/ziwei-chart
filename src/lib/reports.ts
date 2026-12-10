@@ -15,9 +15,10 @@ import { overviewFromCats, withTiming, timingFromScores, monthNames, plainFromPa
 import type { SchoolBundle } from './schools/types';
 import { analyzePalaceSchools } from './schools/ziwei';
 import { buildTrends, type CatTrend } from './trend';
+import type { TopicReportData } from './topics';
 import { isYouthAge, youthLife, catDisplayLabel, filterYouthCats, type LifeContext } from './life';
 
-export interface Report { id: string; title: string; subtitle: string; star: string; gradient: string; sections: Section[]; schools?: SchoolBundle[]; headline?: string; reminders?: string[]; remindTitle?: string; trends?: CatTrend[]; }
+export interface Report { id: string; title: string; subtitle: string; star: string; gradient: string; sections: Section[]; schools?: SchoolBundle[]; headline?: string; reminders?: string[]; remindTitle?: string; trends?: CatTrend[]; topic?: TopicReportData; }
 const pickSections = (s: Section[], titles: string[]) => s.filter((x) => titles.includes(x.title));
 const QF = (chapter: string, text: string): Cite => ({ book: '紫微斗數全書', chapter, text });
 
