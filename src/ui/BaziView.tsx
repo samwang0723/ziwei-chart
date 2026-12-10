@@ -53,8 +53,8 @@ export function BaziView({ bz, nowYear, life }: { bz: BaZi; nowYear: number; lif
       <MingGongSwitch value={method} onChange={setMethod} />
     </div>
     {mode === 'fine' ? <FineChart bz={bz} nowYear={nowYear} method={method} life={life} onFocus={setFocus} /> : <SimpleBazi bz={bz} nowYear={nowYear} method={method} life={life} onFocus={setFocus} />}
-    <ChengguCard bz={bz} />
     <BaziAnalysis bz={bz} nowYear={nowYear} focusYear={focus.year} focusMonthGz={focus.monthGz} focusDayGz={focus.dayGz} life={life} />
+    <ChengguCard bz={bz} />
   </div>;
 }
 

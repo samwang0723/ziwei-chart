@@ -112,51 +112,6 @@ export function BaziAnalysis({ bz, nowYear, focusYear, focusMonthGz, focusDayGz,
     <p class="ba-disc">{rep.disclaimer}</p>
 
     <section class="ba-sec">
-      <h4>空亡解讀</h4>
-      <p class="ba-q">問：{rep.kong.question}</p>
-      <p>{rep.kong.conclusion}</p>
-      <ul>{rep.kong.points.map((p) => <li key={p.h}><b>{p.h}：</b>{p.t}</li>)}</ul>
-      <Gujian quotes={gKong} />
-      <p class="ba-end"><b>{rep.kong.ending.split('。')[0]}。</b>{rep.kong.ending.split('。').slice(1).join('。')}</p>
-    </section>
-
-    <section class="ba-sec">
-      <h4>一、命盤技法解讀</h4>
-      <ul>{rep.natal.map((p) => <li key={p.h}><b>{p.h}：</b>{p.t}</li>)}</ul>
-      <Gujian quotes={gNatal} />
-      <button type="button" class="linkish ba-ws-btn" aria-expanded={showWs} onClick={() => setShowWs(!showWs)}>{showWs ? '收起' : '看'}五行分怎麼算</button>
-      {showWs && <div class="ba-ws">
-        {rep.chart.derivation.map((d) => <div key={d.el}><b class={ELEMENT_CLASS[d.el]}>{d.el}</b>（{d.group}）<span class="ba-ws-n">{d.score > 0 ? '+' : ''}{d.score}</span>：{d.steps.join('；')}</div>)}
-        <div class="note">日柱空亡 {rep.chart.kongWang.join('')}・年柱空亡 {rep.chart.yearKong.join('')}・調候 {rep.chart.tiaohouGan.join('')}（《窮通寶鑑》{bz.dayMaster}日{bz.pillars[1].zhi}月：{rep.chart.tiaohouAll.join('')}，取前兩個）</div>
-      </div>}
-    </section>
-
-    <section class="ba-sec">
-      <h4>二、分項解讀</h4>
-      <ul class="ba-topics">{rep.topics.map((p) => <li key={p.h}><b>{p.h}：</b>{p.t}</li>)}</ul>
-    </section>
-
-    <section class="ba-sec">
-      <h4>三、前後五年大運流年走勢（{rows[0].year}–{rows[rows.length - 1].year}）</h4>
-      {activeYear !== nowYear && <p class="note">已連動上方所選年份：{activeYear} 年（點上方「今」按鈕可切回今年 {nowYear}）。</p>}
-      <p>{rep.years.intro}</p>
-      {rep.dayunStructures.length ? <div class="ba-dy-list">
-        {rep.dayunStructures.map((d) => <article key={d.gz + d.startYear} class={`ba-dy ${d.isCurrent ? 'now' : ''}`}>
-          <h5>{d.isCurrent ? '當步' : ''}{d.gz}大運（{d.startYear}–{d.endYear}，{d.startAge}–{d.endAge}歲）{d.tags.length ? <Tags tags={[]} extra={d.tags} /> : null}</h5>
-          <ul>
-            <li><b>人生階段：</b>{d.人生階段}</li>
-            <li><b>基調：</b>{d.基調}</li>
-            <li><b>主題：</b>{d.主題}</li>
-            <li><b>節奏參考：</b>{d.節奏參考}</li>
-            <li><b>十神讀法：</b>{d.十神讀法}</li>
-            <li><b>應期：</b>{d.應期}</li>
-            <li><b>轉折窗：</b>{d.轉折窗}</li>
-            <li><b>交脫期：</b>{d.交脫期}</li>
-          </ul>
-          <p class="note">上五年看天干、下五年看地支，只是參考刻度，不是鐵律。</p>
-        </article>)}
-      </div> : null}
-      <Gujian quotes={gDayun} />
       <TrendChart rows={rows} sel={sel} onSel={setSel} />
       <div class="menc-read ba-read" aria-live="polite">
         <b>{cur.year}</b> <Gz gz={cur.gz} />（{cur.dayunLabel}{cur.dayun}）
@@ -198,6 +153,45 @@ export function BaziAnalysis({ bz, nowYear, focusYear, focusMonthGz, focusDayGz,
     </section>
 
     <section class="ba-sec">
+      <h4>一、命盤技法解讀</h4>
+      <ul>{rep.natal.map((p) => <li key={p.h}><b>{p.h}：</b>{p.t}</li>)}</ul>
+      <Gujian quotes={gNatal} />
+      <button type="button" class="linkish ba-ws-btn" aria-expanded={showWs} onClick={() => setShowWs(!showWs)}>{showWs ? '收起' : '看'}五行分怎麼算</button>
+      {showWs && <div class="ba-ws">
+        {rep.chart.derivation.map((d) => <div key={d.el}><b class={ELEMENT_CLASS[d.el]}>{d.el}</b>（{d.group}）<span class="ba-ws-n">{d.score > 0 ? '+' : ''}{d.score}</span>：{d.steps.join('；')}</div>)}
+        <div class="note">日柱空亡 {rep.chart.kongWang.join('')}・年柱空亡 {rep.chart.yearKong.join('')}・調候 {rep.chart.tiaohouGan.join('')}（《窮通寶鑑》{bz.dayMaster}日{bz.pillars[1].zhi}月：{rep.chart.tiaohouAll.join('')}，取前兩個）</div>
+      </div>}
+    </section>
+
+    <section class="ba-sec">
+      <h4>二、分項解讀</h4>
+      <ul class="ba-topics">{rep.topics.map((p) => <li key={p.h}><b>{p.h}：</b>{p.t}</li>)}</ul>
+    </section>
+
+    <section class="ba-sec">
+      <h4>三、前後五年大運流年走勢（{rows[0].year}–{rows[rows.length - 1].year}）</h4>
+      {activeYear !== nowYear && <p class="note">已連動上方所選年份：{activeYear} 年（點上方「今」按鈕可切回今年 {nowYear}）。</p>}
+      <p>{rep.years.intro}</p>
+      {rep.dayunStructures.length ? <div class="ba-dy-list">
+        {rep.dayunStructures.map((d) => <article key={d.gz + d.startYear} class={`ba-dy ${d.isCurrent ? 'now' : ''}`}>
+          <h5>{d.isCurrent ? '當步' : ''}{d.gz}大運（{d.startYear}–{d.endYear}，{d.startAge}–{d.endAge}歲）{d.tags.length ? <Tags tags={[]} extra={d.tags} /> : null}</h5>
+          <ul>
+            <li><b>人生階段：</b>{d.人生階段}</li>
+            <li><b>基調：</b>{d.基調}</li>
+            <li><b>主題：</b>{d.主題}</li>
+            <li><b>節奏參考：</b>{d.節奏參考}</li>
+            <li><b>十神讀法：</b>{d.十神讀法}</li>
+            <li><b>應期：</b>{d.應期}</li>
+            <li><b>轉折窗：</b>{d.轉折窗}</li>
+            <li><b>交脫期：</b>{d.交脫期}</li>
+          </ul>
+          <p class="note">上五年看天干、下五年看地支，只是參考刻度，不是鐵律。</p>
+        </article>)}
+      </div> : null}
+      <Gujian quotes={gDayun} />
+    </section>
+
+    <section class="ba-sec">
       <h4>四、核心建議與風險規避</h4>
       <ul>{rep.advice.map((p) => <li key={p.h}><b>{p.h}：</b>{p.t}</li>)}</ul>
     </section>
@@ -207,5 +201,14 @@ export function BaziAnalysis({ bz, nowYear, focusYear, focusMonthGz, focusDayGz,
       <ul>{rep.questions.map((q) => <li key={q}>{q}</li>)}</ul>
     </section>
     <p class="note">吉凶分只算八字（基準 64 ＋ 大運 0.45 ＋ 流年 0.70，加上沖、害、六合、三合與調候），不影響紫微的運勢分數。<a href={DOC} target="_blank" rel="noopener">算法說明</a></p>
+
+    <section class="ba-sec">
+      <h4>空亡解讀</h4>
+      <p class="ba-q">問：{rep.kong.question}</p>
+      <p>{rep.kong.conclusion}</p>
+      <ul>{rep.kong.points.map((p) => <li key={p.h}><b>{p.h}：</b>{p.t}</li>)}</ul>
+      <Gujian quotes={gKong} />
+      <p class="ba-end"><b>{rep.kong.ending.split('。')[0]}。</b>{rep.kong.ending.split('。').slice(1).join('。')}</p>
+    </section>
   </div>;
 }
