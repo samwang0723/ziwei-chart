@@ -16,9 +16,10 @@ import type { SchoolBundle } from './schools/types';
 import { analyzePalaceSchools } from './schools/ziwei';
 import { buildTrends, type CatTrend } from './trend';
 import type { TopicReportData } from './topics';
+import { buildReading, type Reading } from './reading';
 import { isYouthAge, youthLife, catDisplayLabel, filterYouthCats, type LifeContext } from './life';
 
-export interface Report { id: string; title: string; subtitle: string; star: string; gradient: string; sections: Section[]; schools?: SchoolBundle[]; headline?: string; reminders?: string[]; remindTitle?: string; trends?: CatTrend[]; topic?: TopicReportData; }
+export interface Report { id: string; title: string; subtitle: string; star: string; gradient: string; sections: Section[]; schools?: SchoolBundle[]; headline?: string; reminders?: string[]; remindTitle?: string; trends?: CatTrend[]; topic?: TopicReportData; reading?: Reading; }
 const pickSections = (s: Section[], titles: string[]) => s.filter((x) => titles.includes(x.title));
 const QF = (chapter: string, text: string): Cite => ({ book: '紫微斗數全書', chapter, text });
 
@@ -226,9 +227,7 @@ export function marriageReport(c: ZChart, b: BaZi, life?: LifeContext): Report {
   cand.sort((a, z) => z.s - a.s);
   const strengthLabel = (s: number) => (s >= 5 ? '訊號很強' : s >= 4 ? '引動明顯' : '有機會');
   secs.push({ title: '感情時機（紫微流年）', paras: cand.length ? cand.slice(0, 8).sort((a, z) => a.y - z.y).map((x) => ({ label: `${x.y}年（虛歲${x.y - birthY + 1}）・${strengthLabel(x.s)}`, tone: 'good', text: `這一年${x.why.length > 1 ? '同時出現' : '出現'}${x.why.join('、')}，感情容易有進展或重要決定。` } as Para)) : [{ tone: 'info', text: '這段時間裡沒有特別集中的婚戀引動年份，感情進展主要看雙方日常經營。' }] });
-  const mPlain = plainFromPalace(c, fi, undefined, life);
-  secs.unshift({ title: '白話重點', plain: mPlain, paras: [] });
-  return { id: 'marriage', title: '姻緣', subtitle: '夫妻宮分析', star: mains[0]?.name ?? '夫妻', gradient: 'radial-gradient(85% 70% at 100% 100%, rgba(255,255,255,.30) 0%, rgba(255,255,255,0) 60%), linear-gradient(150deg, #9E1E53 0%, #C92E6B 55%, #E4518A 100%)', sections: secs, schools: [analyzePalaceSchools(c, fi, undefined, {}, life)], headline: mPlain.headline, reminders: [mPlain.good, mPlain.caution, mPlain.advice].map((s) => (s.split('。').find((x) => x.trim()) || '') + '。').filter((x) => x !== '。'), remindTitle: '姻緣重點提醒' };
+  return { id: 'marriage', title: '姻緣', subtitle: '夫妻宮分析', star: mains[0]?.name ?? '夫妻', gradient: 'radial-gradient(85% 70% at 100% 100%, rgba(255,255,255,.30) 0%, rgba(255,255,255,0) 60%), linear-gradient(150deg, #9E1E53 0%, #C92E6B 55%, #E4518A 100%)', sections: secs, schools: [analyzePalaceSchools(c, fi, undefined, {}, life)], reading: buildReading(c, b, 'marriage', life) };
 
 }
 export { palaceNameFrom, fuSentence };

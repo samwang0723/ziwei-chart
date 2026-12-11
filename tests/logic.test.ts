@@ -123,12 +123,15 @@ describe('白話分析', () => {
       }
     }
   });
-  it('先天與姻緣報告也有白話總結', () => {
-    for (const r of [natalReport(zw, bz), marriageReport(zw, bz)]) {
-      expect(r.headline!.length).toBeGreaterThan(8);
-      expect(r.reminders!.length).toBeGreaterThan(1);
-      expect(r.sections.some((s) => s.plain && s.plain.good.length > 8)).toBe(true);
-    }
+  it('先天報告有白話總結；姻緣報告改用白話解讀（核心總覽＋四個章節）', () => {
+    const r = natalReport(zw, bz);
+    expect(r.headline!.length).toBeGreaterThan(8);
+    expect(r.reminders!.length).toBeGreaterThan(1);
+    expect(r.sections.some((s) => s.plain && s.plain.good.length > 8)).toBe(true);
+    const m = marriageReport(zw, bz).reading!;
+    expect(m.overview.length).toBeGreaterThanOrEqual(3);
+    expect(m.sections.length).toBe(3);
+    expect(m.years.length).toBe(2);
   });
   it('十二宮分析都有非空白話', () => {
     for (let i = 0; i < 12; i++) {

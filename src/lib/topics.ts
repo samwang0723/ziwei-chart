@@ -15,10 +15,10 @@ import { fortune, type CatKey } from './fortune';
 import { isYouthAge, youthLife, catDisplayLabel, type LifeContext } from './life';
 import { MAIN_TIPS, STUDY_MEANING, HUA_TIPS, HUA_SELF, YEAR_STAR, type TopicKey } from '../kb/topicTips';
 import type { Report } from './reports';
+import { buildReading, type Reading, type ReadingKind, type ReadingExtra, type ReadingItem } from './reading';
 import type { Section, Para } from './analysis/types';
 import { analyzePalace } from './analysis/ziwei';
 import { palaceStarLines } from './analysis/classics';
-import { plainFromPalace } from './plain';
 import { analyzePalaceSchools } from './schools/ziwei';
 import type { SchoolBundle } from './schools/types';
 
@@ -327,26 +327,11 @@ export function topicPalaceSubtitle(topic: TopicId): string {
 }
 export function topicGradient(t: TopicId) { return GRAD[t]; }
 
-export function topicReport(c: ZChart, b: BaZi, topic: TopicId, life?: LifeContext, now = new Date().getFullYear()): Report & { topic: TopicReportData } {
-  const data = topicData(c, b, topic, life, now);
-  const built = buildTopicSections(c, b, topic, data, life);
-  return { id: topic, title: `${data.label}報告`, subtitle: topicPalaceSubtitle(topic), star: built.star, gradient: GRAD[topic], sections: built.sections, schools: built.schools, headline: built.headline, reminders: built.reminders, remindTitle: `${data.parts[0].label}重點提醒`, topic: data };
-}
-
-const softAll = (s: string) => soften(s);
-const bulletPara = (x: TopicBullet, health: boolean): Para => {
-  const body = `${x.meaning}${x.show ? ` ${x.show}` : ''}\n小提醒：${x.tip}`;
-  return { label: x.label, tone: x.tone, text: health ? softAll(body) : body };
-};
-const scorePara = (sc: TopicScore): Para => ({ label: `${sc.label}：${sc.rating}（${sc.score}分）`, tone: 'info', text: sc.summary });
-
 /**
- * 與「姻緣」（夫妻宮分析）同一套結構：
- * 一句話總結 → 重點提醒 → 白話重點 → 〔主題〕特質（主星） → 宮位・輔佐煞曜與雜曜／四化與飛化／三方四正／格局
- * → 今年流年、明年流年 → 分派對讀（schools）。
- * 宮位分析主體直接沿用姻緣使用的 analyzePalace／plainFromPalace／analyzePalaceSchools；流年段落沿用主題區塊既有的流年層條列與既有分數。
+ * 「命理依據」：給懂命理的人展開看的技術明細（古籍引文、輔佐煞曜、四化飛化、三方四正、格局，與各年流年層明細）。
+ * 主報告的白話解讀在 lib/reading.ts；這裡只負責底部折疊區的依據內容。
  */
-function buildTopicSections(c: ZChart, b: BaZi, topic: TopicId, data: TopicReportData, life?: LifeContext): { sections: Section[]; schools: SchoolBundle[]; headline: string; reminders: string[]; star: string } {
+function buildBasisSections(c: ZChart, topic: TopicId, data: TopicReportData, life?: LifeContext): { sections: Section[]; schools: SchoolBundle[]; star: string } {
   const natal = data.parts.find((p) => p.id === 'natal')!;
   const years = data.parts.filter((p) => p.id !== 'natal');
   const youth = isYouthAge(Number(c.solarDate.split('-')[0]), natal.year);
@@ -358,10 +343,8 @@ function buildTopicSections(c: ZChart, b: BaZi, topic: TopicId, data: TopicRepor
   const health = topic === 'health';
   const label = natal.label;
   const secs: Section[] = [];
-  const plain = plainFromPalace(c, i, undefined, life);
-  secs.push({ title: '白話重點', plain, paras: [] });
   const traitText = (name: string) => lens.key === 'study' ? `${STUDY_MEANING[name] ?? ''}。` : soften(STARS[name]?.palaces[lens.palace] ?? `${name}在${pal(lens.palace)}的影響依整張盤的配置而定。`);
-  secs.push({ title: `${label}特質`, paras: mains.map((s) => ({
+  secs.push({ title: `${label}特質（古籍對照）`, paras: mains.map((s) => ({
     label: s.name + (s.brightness || ''), tone: 'info',
     text: `${pal(lens.palace)}${borrow ? '無主星、借對宮' : '坐'}${s.name}：${traitText(s.name)}\n${lens.key === 'study' ? '學習風格' : label + '方面'}常見的傾向：${STARS[s.name]?.keywords.join('、') ?? ''}。`,
     cites: palaceStarLines(lens.palace, s.name).slice(0, 1),
@@ -370,26 +353,43 @@ function buildTopicSections(c: ZChart, b: BaZi, topic: TopicId, data: TopicRepor
   for (const t of ['輔佐煞曜與雜曜', '四化與飛化', '三方四正', '格局']) {
     for (const s of an.filter((x) => x.title === t)) secs.push(health ? { ...s, title: `${pal(lens.palace)}・${s.title}`, paras: s.paras.map((q) => ({ ...q, text: softAll(q.text) })) } : { ...s, title: `${pal(lens.palace)}・${s.title}` });
   }
-  // 學業：父母宮（學習環境與師長）——沿用主題區塊既有條列
   for (const g of natal.groups.filter((g) => g.title.includes('父母宮'))) secs.push({ title: '父母宮（學習環境與師長）', paras: [...(g.note ? [{ tone: 'info', text: g.note } as Para] : []), ...g.bullets.map((x) => bulletPara(x, health))] });
-  // 健康：八字五行另外一組，與紫微分開
-  for (const g of natal.groups.filter((g) => g.title.startsWith('八字'))) secs.push({ title: g.title, paras: [...(g.note ? [{ tone: 'info', text: g.note } as Para] : []), ...g.bullets.map((x) => bulletPara(x, health))] });
   for (const yp of years) {
     const paras: Para[] = [];
-    if (yp.score) paras.push(scorePara(yp.score));
-    paras.push({ tone: 'info', text: yp.intro });
-    for (const g of yp.groups.filter((g) => !g.fold)) {
-      if (yp.groups.filter((q) => !q.fold).length > 1) paras.push({ label: g.title, tone: 'info', text: g.note ?? '' });
-      else if (g.note) paras.push({ tone: 'info', text: g.note });
+    for (const g of yp.groups.filter((g) => !g.fold && !g.title.startsWith('八字'))) {
+      paras.push({ label: g.title, tone: 'info', text: g.note ?? '' });
       paras.push(...g.bullets.map((x) => bulletPara(x, health)));
     }
-    secs.push({ title: `${yp.year} ${yp.id === 'thisyear' ? '今年' : '明年'}流年・${yp.label}`, paras });
+    secs.push({ title: `${yp.year} ${yp.id === 'thisyear' ? '今年' : '明年'}流年層明細`, paras });
   }
-  if (data.disclaimer) secs.push({ title: '健康提醒', paras: [{ tone: 'info', text: data.disclaimer }] });
-  const reminders = [plain.good, plain.caution, plain.advice].map((s) => (s.split('。').find((x) => x.trim()) || '') + '。').filter((x) => x !== '。').map((s) => health ? softAll(s) : s);
-  return { sections: secs, schools: [analyzePalaceSchools(c, i, undefined, {}, life)], headline: health ? softAll(plain.headline) : plain.headline, reminders, star: mains[0]?.name ?? lens.palace };
+  return { sections: secs, schools: [analyzePalaceSchools(c, i, undefined, {}, life)], star: mains[0]?.name ?? lens.palace };
 }
 
-export function topicText(d: TopicReportData): string {
-  return d.parts.map((p) => `【${p.id === 'natal' ? topicPalaceSubtitle(d.topic) : `${p.year} ${p.title}流年・${p.label}`}】\n${p.intro}\n` + (p.score ? `${p.score.label}：${p.score.rating}（${p.score.score}分）${p.score.summary}\n` : '') + p.groups.map((g) => `■ ${g.title}\n` + g.bullets.map((x) => `・${x.label}：${x.meaning}${x.show ? x.show : ''}小提醒：${x.tip}`).join('\n')).join('\n')).join('\n\n') + (d.disclaimer ? `\n\n${d.disclaimer}` : '');
+const KIND: Record<TopicId, ReadingKind> = { money: 'money', career: 'career', health: 'health' };
+/** 八字五行體質補充：獨立小卡，與紫微分開看 */
+function baziExtra(b: BaZi, years: number[]): ReadingExtra {
+  const items: ReadingItem[] = baziNatalGroup(b).bullets.map((x) => ({ lead: x.label, text: dot(soften(`${plainEnd(x.meaning)}。${x.tip}`)) }));
+  for (const y of years) {
+    const gz = ganzhiOf(y, 7, 1).year;
+    const parts = [gz[0], gz[1]].map((ch) => { const e = elementOfChar(ch) ?? ''; return { ch, e, gr: e ? elGradeOf(b.yongshen, e).grade : '' }; }).filter((x) => x.e);
+    const els = [...new Set(parts.map((x) => x.e))];
+    const heavy = parts.filter((x) => x.gr === '忌' || x.gr === '輕忌'); const sup = parts.filter((x) => x.gr === '喜用' || x.gr === '次喜');
+    const verdict = heavy.length && !sup.length ? '這一年的五行對你偏不利，對應的身體部位比較容易過頭，多留一點心' : sup.length && !heavy.length ? '這一年的五行對你偏有利，身體比較容易調整回來' : heavy.length && sup.length ? '這一年的五行有利有不利，保養上要有取捨' : '這一年的五行對你影響中性';
+    items.push({ lead: `${y}年（${gz}）流年五行`, text: `天干${gz[0]}屬${elementOfChar(gz[0])}、地支${gz[1]}屬${elementOfChar(gz[1])}，${verdict}。${els.map((e) => `${e}對應${ELEM_BODY[e].sys}，${ELEM_BODY[e].tip}`).join('；')}。` });
+  }
+  return { title: '八字五行體質補充（與紫微各自獨立）', note: '以下依八字的五行分布與流年五行看保養方向，和上面的紫微疾厄宮解讀是兩套各自獨立的參考，不互相混算。', items };
 }
+
+export function topicReport(c: ZChart, b: BaZi, topic: TopicId, life?: LifeContext, now = new Date().getFullYear()): Report & { topic: TopicReportData } {
+  const data = topicData(c, b, topic, life, now);
+  const built = buildBasisSections(c, topic, data, life);
+  const reading = buildReading(c, b, KIND[topic], life, now);
+  if (topic === 'health') reading.extra = [baziExtra(b, [now, now + 1])];
+  return { id: topic, title: `${data.label}報告`, subtitle: topicPalaceSubtitle(topic), star: built.star, gradient: GRAD[topic], sections: built.sections, schools: built.schools, reading, topic: data };
+}
+
+const softAll = (s: string) => soften(s);
+const bulletPara = (x: TopicBullet, health: boolean): Para => {
+  const body = `${x.meaning}${x.show ? ` ${x.show}` : ''}\n小提醒：${x.tip}`;
+  return { label: x.label, tone: x.tone, text: health ? softAll(body) : body };
+};

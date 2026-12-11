@@ -5,7 +5,8 @@ import { buildBazi } from '../src/lib/bazi';
 import { fortune } from '../src/lib/fortune';
 import { yearReport, natalReport } from '../src/lib/reports';
 import { marriageReport } from '../src/lib/reports';
-import { topicData, topicReport, topicText, cardTitle, TOPIC_IDS, HEALTH_NOTE, type TopicId } from '../src/lib/topics';
+import { topicData, topicReport, cardTitle, TOPIC_IDS, HEALTH_NOTE, type TopicId } from '../src/lib/topics';
+import { readingText, type Reading } from '../src/lib/reading';
 
 function chart(y: number, m: number, d: number, h: number, g: '男' | '女', mi = 30) {
   const nb = normalizeBirth({ calendar: 'solar', year: y, month: m, day: d, hour: h, minute: mi });
@@ -63,7 +64,7 @@ describe('財運／學業事業／健康 區塊', () => {
     const d = topicData(t.zw, t.bz, 'career', undefined, 2025);
     expect(d.parts.map((p) => [p.age, p.label])).toEqual([[15, '學業'], [15, '學業'], [16, '事業']]);
     expect(topicReport(t.zw, t.bz, 'career', undefined, 2025).title).toBe('學業／事業報告');
-    expect(topicText(d)).toContain('學業');
+    expect(JSON.stringify(topicReport(t.zw, t.bz, 'career', undefined, 2025).reading)).toContain('學業');
   });
 
   it('年度分數沿用既有紫微類別分數（財運／工作（學業）／健康），不另算、不改動', () => {
@@ -96,8 +97,8 @@ describe('財運／學業事業／健康 區塊', () => {
         expect(bz[0].bullets.length).toBeGreaterThan(0);
         for (const g of p.groups.filter((q) => !q.title.startsWith('八字'))) for (const b of g.bullets) expect(b.label + b.meaning).not.toMatch(/五行分布|日主/);
       }
-      const all = topicText(d);
-      expect(all).not.toMatch(/癌|絕症|死亡|必死|重病|診斷出/);
+      const all = readingText(topicReport(s.zw, s.bz, 'health', undefined, 2026).reading!);
+      expect(all).not.toMatch(/癌|絕症|死亡|必死|重病|診斷出|開刀|手術/);
     }
     // 財運與事業區塊沒有八字組、也沒有醫療聲明
     const m = topicData(SAMPLES.adult辰.zw, SAMPLES.adult辰.bz, 'money', undefined, 2026);
@@ -119,25 +120,123 @@ describe('財運／學業事業／健康 區塊', () => {
   });
 });
 
-describe('主題報告頁與姻緣（夫妻宮）報告同一套結構', () => {
-  it('一句話總結 → 重點提醒 → 白話重點 → 特質 → 宮位・輔佐煞曜與雜曜／四化與飛化／三方四正／格局 → 今年／明年流年 → 分派對讀', () => {
+describe('四份報告（姻緣／財運／事業學業／健康）共用的白話解讀結構', () => {
+  const KINDS = [['marriage', '夫妻宮分析'], ['money', '財帛宮分析'], ['career', '官祿宮分析'], ['health', '疾厄宮分析']] as const;
+  const reading = (s: (typeof SAMPLES)[keyof typeof SAMPLES], k: string, year = 2026): Reading =>
+    (k === 'marriage' ? marriageReport(s.zw, s.bz) : topicReport(s.zw, s.bz, k as TopicId, undefined, year)).reading!;
+  const flat = (r: Reading) => readingText(r);
+
+  for (const [name, s] of Object.entries(SAMPLES)) {
+    it(`${name}：核心總覽 3–4 句完整白話、關鍵字標籤、四個章節、無 undefined／NaN`, () => {
+      for (const [k] of KINDS) {
+        const r = k === 'marriage' ? reading(s, k) : reading(s, k, 2026);
+        expect(r.overview.length, `${name} ${k}`).toBeGreaterThanOrEqual(3);
+        expect(r.overview.length).toBeLessThanOrEqual(4);
+        for (const o of r.overview) { expect(o.length).toBeGreaterThan(15); expect(o).toMatch(/[。]$/); }
+        expect(r.overview.join('')).toMatch(/今年/);
+        expect(r.overview.join('')).toMatch(/明年/);
+        expect(r.chips.length).toBeGreaterThanOrEqual(3);
+        expect(r.chips.length).toBeLessThanOrEqual(5);
+        expect(r.sections).toHaveLength(3);
+        for (const sec of r.sections) {
+          expect(sec.title.length).toBeGreaterThan(3);
+          expect(sec.paras.length + (sec.groups?.length ?? 0) + (sec.tips?.length ?? 0)).toBeGreaterThan(0);
+        }
+        expect(r.sections[2].tips!.length).toBeGreaterThanOrEqual(3);
+        expect(r.sections[2].tips!.length).toBeLessThanOrEqual(4);
+        expect(r.years.map((y) => y.year)).toEqual([2026, 2027].map((y) => (k === 'marriage' ? new Date().getFullYear() + (y - 2026) : y)));
+        expect(flat(r)).not.toMatch(/undefined|NaN|\[object/);
+        // 不得倒出一整串沒有解釋的術語標籤
+        expect(r.overview.join('')).not.toMatch(/（底盤）|×0\.5/);
+      }
+    });
+  }
+
+  it('章節標題：姻緣／財運／事業／健康各自對應的四個主題', () => {
+    const s = SAMPLES.adult辰;
+    expect(reading(s, 'marriage').sections.map((x) => x.title)).toEqual(['先天感情體質與吸引的對象', '相處模式與容易卡關的盲點', '經營感情的實用建議']);
+    expect(reading(s, 'money').sections.map((x) => x.title)).toEqual(['先天賺錢模式與財富體質', '聚財能力與漏財盲點', '適合你的理財與增財策略']);
+    expect(reading(s, 'career').sections.map((x) => x.title)).toEqual(['先天職場定位與適合的舞台', '事業助力與容易卡關的盲點', '職場發展與突圍建議']);
+    expect(reading(s, 'health').sections.map((x) => x.title)).toEqual(['先天體質與精力節奏', '容易消耗與需要留意的重點', '日常保養與作息建議']);
+    for (const [k, sub] of KINDS) {
+      const r = k === 'marriage' ? marriageReport(s.zw, s.bz) : topicReport(s.zw, s.bz, k, undefined, 2026);
+      expect(r.reading!.palaceSub).toBe(sub);
+      expect(r.reading!.yearsTitle).toMatch(/今年與明年.*走勢/);
+    }
+  });
+
+  it('學業版（2015 生、2026 年 11 歲）：學習特質、學習環境（父母宮）、容易分心與學習建議、學業走勢', () => {
+    const r = reading(SAMPLES.child, 'career');
+    expect(r.label).toBe('學業');
+    expect(r.sections.map((x) => x.title)).toEqual(['學習特質與天賦方向', '學習環境與師長互動', '容易分心的盲點與學習建議']);
+    expect(r.yearsTitle).toContain('學業');
+    expect(r.years.every((y) => y.score.label === '學業指數')).toBe(true);
+    expect(r.sections[1].paras.join('')).toMatch(/父母宮/);
+    expect(flat(r)).not.toMatch(/undefined|NaN/);
+  });
+
+  it('年度分數沿用既有 fortune() 的類別分數，不另算（姻緣＝愛情）', () => {
     const { zw, bz } = SAMPLES.adult辰;
-    const m = marriageReport(zw, bz).sections.map((s) => s.title);
-    expect(m.slice(0, 6)).toEqual(['白話重點', '伴侶特質', '夫妻宮・輔佐煞曜與雜曜', '夫妻宮・四化與飛化', '夫妻宮・三方四正', '夫妻宮・格局']);
-    for (const [t, pal, label] of [['money', '財帛宮', '財運'], ['career', '官祿宮', '事業'], ['health', '疾厄宮', '健康']] as const) {
-      const r = topicReport(zw, bz, t, undefined, 2026);
-      expect(r.headline && r.headline.length).toBeGreaterThan(5);
-      expect(r.reminders!.length).toBeGreaterThan(0);
-      expect(r.remindTitle).toBe(`${label}重點提醒`);
+    const now = new Date().getFullYear();
+    for (const [k, cat] of [['marriage', '愛情'], ['money', '財運'], ['career', '工作'], ['health', '健康']] as const) {
+      const r = k === 'marriage' ? marriageReport(zw, bz).reading! : topicReport(zw, bz, k, undefined, 2026).reading!;
+      const base = k === 'marriage' ? now : 2026;
+      r.years.forEach((y, n) => {
+        const x = fortune(zw, bz, 'year', { year: base + n }, [cat]).cats.find((q) => q.key === cat)!;
+        expect(y.score.score).toBe(x.score);
+        expect(y.score.rating).toBe(x.rating);
+        expect(readingText(r)).toContain(`${x.score} 分（${x.rating}）`);
+      });
+    }
+  });
+
+  it('底部「命理依據」保留技術明細與分派對讀；主報告不再有舊的一句話總結與零散技術區塊', () => {
+    const { zw, bz } = SAMPLES.adult辰;
+    for (const [k] of KINDS) {
+      const r = k === 'marriage' ? marriageReport(zw, bz) : topicReport(zw, bz, k as TopicId, undefined, 2026);
+      expect(r.headline).toBeUndefined();
+      expect(r.reminders).toBeUndefined();
       expect(r.schools!.length).toBe(1);
-      const titles = r.sections.map((s) => s.title);
-      expect(titles.slice(0, 6)).toEqual(['白話重點', `${label}特質`, `${pal}・輔佐煞曜與雜曜`, `${pal}・四化與飛化`, `${pal}・三方四正`, `${pal}・格局`]);
-      const yi = titles.indexOf(`2026 今年流年・${label}`), ni = titles.indexOf(`2027 明年流年・${label}`);
-      expect(yi).toBeGreaterThan(5);
-      expect(ni).toBe(yi + 1);
-      // 流年段落保留既有分數
-      const yp = r.topic.parts[1];
-      expect(r.sections[yi].paras[0].label).toContain(`（${yp.score!.score}分）`);
+      const titles = r.sections.map((x) => x.title).join('｜');
+      expect(titles).toMatch(/輔佐煞曜與雜曜/);
+      expect(titles).toMatch(/四化與飛化/);
+      expect(titles).toMatch(/三方四正/);
+      expect(titles).toMatch(/格局/);
+      expect(r.sections.some((x) => x.title === '白話重點')).toBe(false);
+      // 分數依據（含術語）只放在底部，不進主報告文字
+      for (const y of r.reading!.years) expect(readingText(r.reading!)).not.toContain(y.basis);
+    }
+  });
+
+  it('健康：八字五行補充是流年之後的獨立小卡，與紫微各自獨立；附醫療免責', () => {
+    for (const s of Object.values(SAMPLES)) {
+      const r = reading(s, 'health');
+      expect(r.extra).toHaveLength(1);
+      expect(r.extra![0].title).toMatch(/八字五行.*各自獨立/);
+      expect(r.extra![0].items.length).toBeGreaterThan(2);
+      expect(r.disclaimer).toMatch(/不是醫療建議/);
+      expect(readingText(r)).toMatch(/不是醫療建議/);
+      expect(readingText(r)).not.toMatch(/undefined|NaN/);
+    }
+    for (const k of ['marriage', 'money', 'career']) expect(reading(SAMPLES.adult辰, k).extra).toBeUndefined();
+  });
+
+  it('寫作品質：沒有同一句話在同一份報告裡重複三次以上', () => {
+    for (const s of Object.values(SAMPLES)) for (const [k] of KINDS) {
+      const r = reading(s, k);
+      const sents = readingText(r).split(/[。\n]/).map((x) => x.trim()).filter((x) => x.length > 12);
+      const cnt = new Map<string, number>();
+      for (const x of sents) cnt.set(x, (cnt.get(x) ?? 0) + 1);
+      for (const [x, n] of cnt) expect(n, `${k}：「${x}」`).toBeLessThan(3);
+    }
+  });
+
+  it('依這張盤的真實星曜寫：兩張不同的盤，總覽與盲點不會一模一樣', () => {
+    for (const [k] of KINDS) {
+      const a = reading(SAMPLES.adult辰, k).overview.slice(0, 2).join('');
+      const b = reading(SAMPLES.adultF, k).overview.slice(0, 2).join('');
+      const c = reading(SAMPLES.teen, k).overview.slice(0, 2).join('');
+      expect(new Set([a, b, c]).size, k).toBeGreaterThan(1);
     }
   });
 });

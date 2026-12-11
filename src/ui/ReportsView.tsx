@@ -4,6 +4,8 @@ import type { ZChart } from '../lib/ziwei';
 import type { BaZi } from '../lib/bazi';
 import { natalReport, yearReport, decadeReport, marriageReport, type Report } from '../lib/reports';
 import { Sections } from './common';
+import { ReadingView } from './ReadingView';
+import { readingText } from '../lib/reading';
 import { SchoolView } from './SchoolView';
 import { TrendSection } from './TrendView';
 import type { LifeContext } from '../lib/life';
@@ -19,7 +21,7 @@ const CARDS = [
   { id: 'decade', title: '大限報告', sub: '紫微大限運勢', g: 'radial-gradient(85% 70% at 100% 100%, rgba(255,255,255,.30) 0%, rgba(255,255,255,0) 60%), linear-gradient(150deg, #B8480A 0%, #DE6418 55%, #F2873A 100%)' },
   { id: 'marriage', title: '姻緣', sub: '夫妻宮分析', g: 'radial-gradient(85% 70% at 100% 100%, rgba(255,255,255,.30) 0%, rgba(255,255,255,0) 60%), linear-gradient(150deg, #9E1E53 0%, #C92E6B 55%, #E4518A 100%)' },
 ];
-// 主題區塊：財運／學業或事業／健康（標題依「今年」年齡切換），每塊都有先天、今年、明年三個部分
+// 主題區塊：財運／學業或事業／健康（標題依「今年」年齡切換），與姻緣同一套白話解讀結構（lib/reading.ts）
 
 export function StarBadge({ star, size = 64 }: { star: string; size?: number }) {
   // 純 SVG 裝飾：星芒＋星名徽章（無任何版權角色圖）
@@ -57,16 +59,24 @@ export function ReportsView({ c, bz, name, life }: { c: ZChart; bz: BaZi; name: 
         <button class="back noprint" onClick={() => setOpen(null)}><IconChevronLeft size={18} /> 返回</button>
         <StarBadge star={rep.star} size={76} />
         <div><h2>{rep.title}</h2><p>{rep.subtitle}・{name}</p><p class="rmeta">{c.solarDate} {c.time}・{c.gender}・{c.fiveElements}</p></div>
-        <div class="ractions noprint"><button onClick={() => window.print()}><IconPrinter size={16} /> 列印／存 PDF</button><button onClick={() => share(rep, doc)}><IconShare size={16} /> 分享</button></div>
+        <div class="ractions noprint"><button onClick={() => window.print()}><IconPrinter size={16} /> 列印／存 PDF</button><button onClick={() => share(rep, doc, name)}><IconShare size={16} /> 分享</button></div>
       </div>
       {open === 'decade' && <div class="msel noprint" ref={decRow}>{decs.map((p) => <button key={p.index} class={p.index === dec ? 'on' : ''} onClick={() => setDec(p.index)}><b>大限 {p.decadal[0]}-{p.decadal[1]}</b><small>{p.stem}{p.branch}・{p.name}</small></button>)}</div>}
       {doc && <MDocView doc={doc} />}
       {doc && <h3 class="mdoc-appx">附錄：各宮細論</h3>}
+      {rep.reading && <ReadingView r={rep.reading} />}
       {rep.headline && <section class="plain-lead"><h3>一句話總結</h3><p>{rep.headline}</p></section>}
       {rep.reminders && rep.reminders.length > 0 && <section class="plain-remind"><h3>{rep.remindTitle || '重點提醒'}</h3><ul>{rep.reminders.map((x, i) => <li key={i}>{x}</li>)}</ul></section>}
       {rep.trends && <TrendSection trends={rep.trends} life={life} />}
-      <Sections sections={rep.sections} openAll />
-      {rep.schools?.map((b, i) => <SchoolView key={i} bundle={b} openAll />)}
+      {rep.reading
+        ? <details class="rd-basis"><summary>命理依據與分派對讀（給懂命理的人，預設收合）</summary>
+          <p class="note">上面的白話解讀，都是從這裡的星曜、亮度、四化與三方四正整理出來的；古籍原文與各派論法也收在這裡，可逐條對照。</p>
+          <div class="rd-basis-yr">{rep.reading.years.map((y) => <p key={y.year}><b>{y.year} {y.score.label}（{y.score.score} 分・{y.score.rating}）分數依據</b>：{y.basis}</p>)}</div>
+          <Sections sections={rep.sections} openAll />
+          {rep.schools?.map((b, i) => <SchoolView key={i} bundle={b} openAll />)}
+        </details>
+        : <><Sections sections={rep.sections} openAll />
+          {rep.schools?.map((b, i) => <SchoolView key={i} bundle={b} openAll />)}</>}
       <p class="note">本報告由規則引擎依命盤自動產生；古籍原文皆可在「說明」頁所列的公版文本中逐字查到，現代解說為本站整理。命理僅供參考。</p>
     </div>;
   }
@@ -82,7 +92,8 @@ export function ReportsView({ c, bz, name, life }: { c: ZChart; bz: BaZi; name: 
     <ChengguCard bz={bz} />
   </div>;
 }
-function share(r: Report, doc?: MDoc | null) {
+function share(r: Report, doc?: MDoc | null, name?: string) {
+  if (r.reading) { const t = readingText(r.reading, name); if ((navigator as any).share) (navigator as any).share({ title: r.title, text: t }).catch(() => {}); else navigator.clipboard?.writeText(t).then(() => alert('報告文字已複製到剪貼簿')); return; }
   const text = `${r.title}\n` + (doc ? mdocText(doc) + '\n\n' : '') + (r.headline ? `一句話總結：${r.headline}\n` : '') + (r.reminders?.length ? `${r.remindTitle || '重點提醒'}：\n` + r.reminders.map((x) => '・' + x).join('\n') + '\n' : '') + r.sections.map((s) => `【${s.title}】\n` + (s.plain ? `好的地方：${s.plain.good}\n要注意：${s.plain.caution}\n建議：${s.plain.advice}\n` : '') + s.paras.map((p) => (p.label ? p.label + '：' : '') + p.text).join('\n')).join('\n\n');
   if ((navigator as any).share) (navigator as any).share({ title: r.title, text: text.slice(0, 6000) }).catch(() => {});
   else navigator.clipboard?.writeText(text).then(() => alert('報告文字已複製到剪貼簿'));
