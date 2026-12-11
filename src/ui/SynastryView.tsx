@@ -3,7 +3,7 @@ import type { Profile } from '../lib/input';
 import { normalizeBirth } from '../lib/input';
 import { buildBazi, type BaZi } from '../lib/bazi';
 import { PUBLIC_FIGURES, figureById, figureProfile, isPublicFigureId } from '../lib/publicFigures';
-import { analyzeSynastry, DIMS, SYN_DISCLAIMER, type SynResult, type Side, type SynFactor, type HelpReport } from '../lib/baziSynastry';
+import { analyzeSynastry, DIMS, SYN_DISCLAIMER, type SynResult, type Side, type SynFactor, type HelpReport, type SexPerson } from '../lib/baziSynastry';
 import { ELEMENT_CLASS, STEM_ELEMENT, BRANCH_ELEMENT } from '../lib/consts';
 import { Donut } from './common';
 import { IconPrinter, IconShare, IconPlus } from './icons';
@@ -108,6 +108,35 @@ function Help({ h }: { h: HelpReport }) {
   </div>;
 }
 
+function SexCard({ p, tone }: { p: SexPerson; tone: string }) {
+  return <div class={`sex-card ${tone}`}>
+    <div class="sex-head"><b>{p.name}</b><span class="sex-lv">{p.level}</span><span class="sex-num">{p.libido}<small>/100</small></span></div>
+    <div class="sex-bar"><i style={{ width: `${p.libido}%` }} /></div>
+    <div class="sex-basis">{p.basis.map((x, i) => <div key={i}>・{x}</div>)}</div>
+    <p><em>頻率與狀態</em>{p.frequency}</p>
+    <p><em>主動／被動</em>{p.initiative}</p>
+    <p><em>性需求</em>{p.need}</p>
+    <p><em>主導權</em>{p.dominance}</p>
+    <p><em>喜愛的方式</em>{p.style}</p>
+    <div class="sex-on"><b>容易被點燃的開關</b><ul>{p.turnOns.map((x, i) => <li key={i}>{x}</li>)}</ul></div>
+    <div class="sex-off"><b>一碰就冷掉的地雷</b><ul>{p.turnOffs.map((x, i) => <li key={i}>{x}</li>)}</ul></div>
+  </div>;
+}
+function SexSection({ r }: { r: SynResult }) {
+  const s = r.sex;
+  return <div class="sex">
+    <h4 class="sex-t">雙方性需求與性慾強度</h4>
+    <div class="sex-two"><SexCard p={s.a} tone="a" /><SexCard p={s.b} tone="b" /></div>
+    <p class="sex-cmp">{s.compare}</p>
+    <h4 class="sex-t">兩人床上的化學反應</h4>
+    {s.chemistry.split('\n').map((l, i) => <p key={i} class="sex-p">{l}</p>)}
+    <h4 class="sex-t">容易卡關的地方</h4>
+    <ul class="sex-list">{s.blocks.map((x, i) => <li key={i}>{x}</li>)}</ul>
+    <h4 class="sex-t">實戰增溫建議</h4>
+    <ol class="sex-list tips">{s.tips.map((x, i) => <li key={i}>{x}</li>)}</ol>
+  </div>;
+}
+
 function share(r: SynResult) {
   const text = r.share;
   if ((navigator as any).share) (navigator as any).share({ title: `八字合婚：${r.a.name} × ${r.b.name}`, text }).catch(() => {});
@@ -144,7 +173,9 @@ function Report({ r }: { r: SynResult }) {
 
     <section class="syn-sec"><h3>親密與性愛契合</h3>
       <p class="note">以夫妻宮、寒暖燥濕與食傷等能量，從身心默契的角度來看；是傾向與建議，不是對錯。</p>
-      {r.intimacy.map((p) => <div key={p.h} class="syn-para"><h4>{p.h}</h4>{p.t.split('\n').map((l, i) => <p key={i}>{l}</p>)}</div>)}</section>
+      <SexSection r={r} />
+      <details class="syn-more"><summary>基本親密分析（夫妻宮、寒暖燥濕、食傷與水火）</summary>
+      {r.intimacy.map((p) => <div key={p.h} class="syn-para"><h4>{p.h}</h4>{p.t.split('\n').map((l, i) => <p key={i}>{l}</p>)}</div>)}</details></section>
 
     <section class="syn-sec"><h3>容易爭執點與化解</h3>
       <ol class="syn-q">{r.quarrels.map((q, i) => <li key={i}><b>{q.title}</b><p class="syn-basis">依據：{q.why}</p><p><em>可能場景</em>{q.scene}</p><p class="fix"><em>化解方式</em>{q.fix}</p></li>)}</ol></section>

@@ -176,3 +176,53 @@ describe('八字合婚：邊界與品質', () => {
     expect(imports.join('\n')).not.toMatch(/iztro|ziwei|engine\/|windada/i);
   });
 });
+
+describe('八字合婚：親密與性愛契合（加強版）', () => {
+  const sexOf = (a: ReturnType<typeof buildBazi>, b: ReturnType<typeof buildBazi>) => analyzeSynastry(a, b, { nowYear: NOW, nameA: '甲', nameB: '乙' }).sex;
+  const ok = (s: string) => typeof s === 'string' && s.length >= 2 && !/undefined|NaN|null/.test(s);
+  it('每位都有完整欄位：性慾強度 0–100、等級、依據、頻率、主導、方式、開關與地雷', () => {
+    let seed = 3; const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+    const mk = () => buildBazi(1950 + Math.floor(rnd() * 60), 1 + Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 28), Math.floor(rnd() * 24), 0, rnd() < 0.5 ? '男' : '女');
+    const tones = new Set<string>(), levels = new Set<string>();
+    for (let i = 0; i < 200; i++) {
+      const s = sexOf(mk(), mk());
+      for (const p of [s.a, s.b]) {
+        expect(p.libido).toBeGreaterThanOrEqual(0); expect(p.libido).toBeLessThanOrEqual(100); expect(Number.isFinite(p.libido)).toBe(true);
+        for (const k of ['level', 'frequency', 'initiative', 'need', 'dominance', 'style', 'tone'] as const) expect(ok(p[k])).toBe(true);
+        expect(p.basis.length).toBeGreaterThan(0); p.basis.forEach((x) => expect(ok(x)).toBe(true));
+        expect(p.turnOns.length).toBeGreaterThanOrEqual(3); expect(p.turnOffs.length).toBeGreaterThanOrEqual(2);
+        [...p.turnOns, ...p.turnOffs].forEach((x) => expect(ok(x)).toBe(true));
+        tones.add(p.tone); levels.add(p.level);
+      }
+      for (const k of ['compare', 'chemistry'] as const) expect(ok(s[k])).toBe(true);
+      expect(s.blocks.length).toBeGreaterThan(0); s.blocks.forEach((x) => expect(ok(x)).toBe(true));
+      expect(s.tips.length).toBeGreaterThanOrEqual(3); expect(s.tips.length).toBeLessThanOrEqual(4); s.tips.forEach((x) => expect(ok(x)).toBe(true));
+      expect(JSON.stringify(s)).not.toMatch(/undefined|NaN/);
+    }
+    expect(tones.size).toBeGreaterThanOrEqual(3); expect(levels.size).toBeGreaterThanOrEqual(3);
+  });
+  it('不同命盤會得到不同的性慾強度與內容', () => {
+    const s1 = sexOf(chartOfDay('壬子', '男'), chartOfDay('癸丑', '女'));
+    const s2 = sexOf(chartOfDay('庚辰', '男'), chartOfDay('己亥', '女'));
+    expect(s1.a.libido).not.toBe(s2.a.libido);
+    expect(JSON.stringify(s1)).not.toBe(JSON.stringify(s2));
+  });
+  it('壬子日（自坐帝旺、桃花、紅豔）性慾強度高於一般命盤', () => {
+    const s = sexOf(buildBazi(1983, 7, 23, 8, 30, '男'), chartOfDay('癸丑', '女'));
+    expect(s.a.basis.join('')).toContain('帝旺');
+    expect(s.a.basis.join('')).toContain('紅豔');
+    expect(s.a.libido).toBeGreaterThan(75);
+  });
+  it('邊界：同一個人、女女、男男、極端出生都不出錯；同一人時甲乙強度一致', () => {
+    const sam = buildBazi(1983, 7, 23, 8, 30, '男');
+    const same = sexOf(sam, sam);
+    expect(same.a.libido).toBe(same.b.libido);
+    const cs = [buildBazi(1901, 2, 4, 0, 0, '女'), buildBazi(2024, 2, 4, 16, 30, '女'), buildBazi(1999, 12, 31, 23, 59, '男'), buildBazi(2004, 2, 29, 0, 30, '男')];
+    for (const a of cs) for (const b of cs) expect(JSON.stringify(sexOf(a, b))).not.toMatch(/undefined|NaN|null/);
+  });
+  it('性愛加強版不影響合婚總分', () => {
+    const r = analyzeSynastry(chartOfDay('甲子', '男'), chartOfDay('己丑', '女'), { nowYear: NOW, nameA: '甲', nameB: '乙' });
+    const sum = r.factors.reduce((s, f) => s + f.delta, 0);
+    expect(r.score).toBe(Math.max(20, Math.min(98, Math.round(64 + sum))));
+  });
+});

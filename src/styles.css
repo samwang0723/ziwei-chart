@@ -609,3 +609,26 @@ header.top .icon-btn:hover,header.top .icon-btn:focus-visible{background:rgba(25
 .syn-ytab tr.y-雙高 td:last-child{color:#2f7d4f;font-weight:700}.syn-ytab tr.y-雙低 td:last-child{color:#b5452b;font-weight:700}.syn-ytab tr.y-一高一低 td:last-child{color:#7c3aed;font-weight:700}
 .syn-disc{margin:10px 2px}
 @media print{.syn-hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}.syn-sec{break-inside:avoid-page}}
+
+/* ───── 合婚：性愛契合加強 ───── */
+.sex-t{margin:14px 0 6px;font-size:15px;color:#7a1f2b}
+.sex-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:640px){.sex-two{grid-template-columns:1fr}}
+.sex-card{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fffdf9;border-top:4px solid var(--acc);font-size:13.5px;line-height:1.7}
+.sex-card.b{border-top-color:#1f6f78}
+.sex-head{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.sex-head b{font-size:16px}
+.sex-lv{font-size:12px;font-weight:700;color:#fff;background:#8f2a2c;border-radius:999px;padding:0 8px}
+.sex-card.b .sex-lv{background:#1f6f78}
+.sex-num{margin-left:auto;font-weight:800;font-size:18px}.sex-num small{font-size:11px;color:var(--mute);font-weight:400}
+.sex-bar{height:8px;border-radius:5px;background:#efe4d6;overflow:hidden;margin:4px 0 6px}.sex-bar i{display:block;height:100%;background:linear-gradient(90deg,#c0652f,#8f2a2c);border-radius:5px}
+.sex-card.b .sex-bar i{background:linear-gradient(90deg,#4f9aa0,#1f6f78)}
+.sex-basis{font-size:11.5px;color:var(--mute);line-height:1.55;margin-bottom:6px}
+.sex-card p{margin:5px 0}
+.sex-card em{font-style:normal;font-weight:700;font-size:11.5px;color:#fff;background:#8a776a;border-radius:5px;padding:0 6px;margin-right:6px;white-space:nowrap}
+.sex-on,.sex-off{margin-top:6px;border-radius:8px;padding:6px 8px;font-size:13px}
+.sex-on{background:#eaf5ee}.sex-off{background:#fdf0e6}
+.sex-on ul,.sex-off ul{margin:2px 0 0;padding-left:1.2em}
+.sex-cmp{margin:8px 0 0;padding:8px 10px;background:#f5efe6;border-radius:10px;font-size:14px;line-height:1.7}
+.sex-p{margin:3px 0;font-size:14.5px;line-height:1.75}
+.sex-list{margin:0;padding-left:1.3em;font-size:14.5px;line-height:1.75}.sex-list li{margin:3px 0}
+.syn-more{margin-top:10px;border-top:1px dashed var(--line);padding-top:6px}.syn-more summary{cursor:pointer;color:var(--mute);font-size:13px}

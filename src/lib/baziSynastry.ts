@@ -11,6 +11,8 @@ import { STEM_ELEMENT, BRANCH_ELEMENT } from './consts';
 import { deriveChart, elementsPresent, ELS, type DerivedChart } from './bazi-analysis/chart';
 import { evaluateYear, type Element } from './bazi-analysis/score';
 import { runForYear } from './bazi-analysis/report';
+import { buildSexReport, type SexReport } from './baziSynastrySex';
+export type { SexReport, SexPerson } from './baziSynastrySex';
 
 export const SYN_BASE = 64;
 export const SYN_MIN = 20;
@@ -38,6 +40,7 @@ export interface SynResult {
   helpAB: HelpReport; helpBA: HelpReport; helpSummary: string;
   years: YearPair[]; yearsText: string;
   a: Side; b: Side; share: string; samePerson: boolean;
+  sex: SexReport;
 }
 
 // ───────────── 基礎表 ─────────────
@@ -542,7 +545,7 @@ export function analyzeSynastry(bzA: BaZi, bzB: BaZi, opts: SynOpts = {}): SynRe
   const dims = dimsOf(factors);
   const res: SynResult = {
     score, grade: g.g, gradeNote: g.note, headline, dims, factors: sorted, plus, minus, aSeesB: gAB, bSeesA: gBA,
-    modes: modesOf(A, B, gAB, gBA, factors), intimacy: intimacyOf(A, B, factors), quarrels: quarrelsOf(A, B, factors, hA, hB, years),
+    modes: modesOf(A, B, gAB, gBA, factors), intimacy: intimacyOf(A, B, factors), sex: buildSexReport(A, B), quarrels: quarrelsOf(A, B, factors, hA, hB, years),
     helpAB, helpBA, helpSummary, years, yearsText, a: sideOf(A), b: sideOf(B), share: '', samePerson,
   };
   res.share = shareText(res);
