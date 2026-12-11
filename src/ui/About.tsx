@@ -10,6 +10,8 @@ export function About() {
   return <div class="about card">
     <h3>關於本站</h3>
     <p>紫微斗數排盤使用開源函式庫 <a href="https://github.com/SylarLong/iztro" target="_blank">iztro</a>，八字曆法與節氣使用 <a href="https://github.com/6tail/lunar-javascript" target="_blank">lunar-javascript</a>。所有資料只存在你的瀏覽器（localStorage），不會上傳。</p>
+    <h4>八字合婚</h4>
+    <p>「合婚」分頁只用八字（不含紫微）：基準 64 分，加上日干五合與生剋、日支（夫妻宮）六合／半合／暗合／六沖刑害破、雙向喜用神互補、五行缺漏與寒暖燥濕調候、年柱與月柱合沖、雙方日主互看的十神（男以財、女以官殺為配偶星）、天乙貴人／紅鸞天喜／桃花／孤辰寡宿，以及近十年流年評分的同步度，總分夾在 20–98。每一項加減分都附干支依據；「幫助對方」分甲→乙、乙→甲兩個方向各算一次。喜用與流年評分直接沿用「八字」分頁同一套公式。</p>
     <h4>圖示</h4>
     <p>標題列與網站圖示中的小篆「命」，取自維基共享資源 <a href="https://commons.wikimedia.org/wiki/File:%E5%91%BD-seal.svg" target="_blank">File:命-seal.svg</a>（Ancient Chinese characters 計畫、《說文》小篆），公眾領域（PD-ancient-script）。上傳者 Micheletb；字形資料見 Richard Sears / hanziyuan。依法不必署名，仍在此致謝。本站只做縮放與置中，沒有改過路徑。</p>
     <h4>引用書目</h4>

@@ -18,13 +18,14 @@ const { Lunar } = L as any;
 const FortuneView = lazy(() => import('./FortuneView').then((m) => ({ default: m.FortuneView })));
 const ChartTab = lazy(() => import('./ChartTab').then((m) => ({ default: m.ChartTab })));
 const BaziView = lazy(() => import('./BaziView').then((m) => ({ default: m.BaziView })));
+const SynastryView = lazy(() => import('./SynastryView').then((m) => ({ default: m.SynastryView })));
 const ReportsView = lazy(() => import('./ReportsView').then((m) => ({ default: m.ReportsView })));
 const RectifyView = lazy(() => import('./RectifyView').then((m) => ({ default: m.RectifyView })));
 const About = lazy(() => import('./About').then((m) => ({ default: m.About })));
 const fallback = <div class="loading">載入中…</div>;
 
-type Tab = '運勢' | '紫微' | '八字' | '報告' | '定盤' | '說明';
-const TABS: Tab[] = ['運勢', '紫微', '八字', '報告', '定盤', '說明'];
+type Tab = '運勢' | '紫微' | '八字' | '合婚' | '報告' | '定盤' | '說明';
+const TABS: Tab[] = ['運勢', '紫微', '八字', '合婚', '報告', '定盤', '說明'];
 
 export function App() {
   const [profiles, setProfiles] = useState<Profile[]>(() => { const p = loadProfiles(); return p.length ? p : [DEMO]; });
@@ -97,6 +98,7 @@ const update = (np: Profile) => { if (isPublicFigureId(np.id)) return; setProfil
         {tab === '運勢' && <FortuneView c={zw} bz={bz} onEnter={enter} life={life} />}
         {tab === '紫微' && <ChartTab c={zw} bz={bz} name={p.name} sel={sel} setSel={setSel} layers={layers} setLayers={setLayers} selected={selected} setSelected={setSelected} eventYears={eventYears} events={p.events} birthY={birthY} life={life} />}
         {tab === '八字' && <BaziView bz={bz} nowYear={nowY} life={life} />}
+        {tab === '合婚' && <SynastryView profiles={profiles} curId={cur} onAdd={() => setEditing('new')} />}
         {tab === '報告' && <ReportsView c={zw} bz={bz} name={p.name} life={life} />}
         {tab === '定盤' && <RectifyView p={p} update={update} readOnly={!!fig} />}
         {tab === '說明' && <About />}
