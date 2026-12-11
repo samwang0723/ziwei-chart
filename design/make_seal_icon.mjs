@@ -1,7 +1,7 @@
 /**
  * App icon: Wikimedia Commons File:命-seal.svg (Ancient Chinese characters
  * project, Shuowen seal 命). Public domain (PD-ancient-script). The glyph
- * path is used as-is; only scaled and centered. Gold fill on a burgundy field with an iOS-style top sheen and edge vignette.
+ * path is used as-is; only scaled and centered. Slightly boldened bright gold-foil (燙金) fill on a burgundy field with an iOS-style top sheen and edge vignette.
  */
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
@@ -38,32 +38,55 @@ const field = `
       <stop offset="0.55" stop-color="#000000" stop-opacity="0"/>
       <stop offset="1" stop-color="#000000" stop-opacity="0.38"/>
     </radialGradient>
-    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="140" y1="70" x2="380" y2="450">
-      <stop offset="0" stop-color="#E3C77E"/>
-      <stop offset="0.55" stop-color="#D1B066"/>
-      <stop offset="1" stop-color="#C9A45C"/>
+    <!-- 燙金（hot-stamped gold foil）：亮香檳金高光 → 亮金 → 深暖金邊，帶一道反光帶。
+         objectBoundingBox：字的路徑座標在 y≈767–1033，userSpaceOnUse 的 0–512 座標會落在漸層之外。 -->
+    <linearGradient id="gold" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#D9A32E"/>
+      <stop offset="0.14" stop-color="#F6CC55"/>
+      <stop offset="0.27" stop-color="#FFF3BC"/>
+      <stop offset="0.38" stop-color="#FFDF72"/>
+      <stop offset="0.52" stop-color="#F2BE3C"/>
+      <stop offset="0.66" stop-color="#DDA42B"/>
+      <stop offset="0.78" stop-color="#FBE08A"/>
+      <stop offset="0.9" stop-color="#E9B53A"/>
+      <stop offset="1" stop-color="#C58B1E"/>
     </linearGradient>
+    <!-- 壓印感：左上柔和高光（specular）＋下方柔和暗影，讓金字像燙在酒紅紙上的金箔。 -->
+    <filter id="foil" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.6" result="b"/>
+      <feSpecularLighting in="b" surfaceScale="2.2" specularConstant="0.55" specularExponent="16" lighting-color="#FFF8DC" result="sp">
+        <feDistantLight azimuth="235" elevation="58"/>
+      </feSpecularLighting>
+      <feComposite in="sp" in2="SourceAlpha" operator="in" result="spc"/>
+      <feComposite in="SourceGraphic" in2="spc" operator="arithmetic" k1="0" k2="1" k3="0.45" k4="0" result="lit"/>
+      <feDropShadow in="lit" dx="0" dy="3.5" stdDeviation="2.6" flood-color="#160205" flood-opacity="0.62"/>
+    </filter>
     <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="11" result="n"/>
       <feComponentTransfer in="n" result="a"><feFuncA type="linear" slope="0.08"/></feComponentTransfer>
       <feBlend in="SourceGraphic" in2="a" mode="multiply"/>
     </filter>`;
 
+// 稍微加粗：沿字形外擴同色描邊（path 座標單位；×1.4035 ≈ 畫面單位），口／卩 的內空仍保持清楚。
+const BOLD = 3;
+
 function svgOf({ outline = 0 } = {}) {
-  const stroke = outline > 0
-    ? ` stroke="url(#gold)" stroke-width="${outline}" stroke-linejoin="round" paint-order="stroke fill"`
+  const sw = BOLD + outline;
+  const stroke = sw > 0
+    ? ` stroke="url(#gold)" stroke-width="${sw}" stroke-linejoin="round" paint-order="stroke fill"`
     : '';
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="紫微八字">
   <!-- Glyph path from Wikimedia Commons File:命-seal.svg
        (Ancient Chinese characters project, Shuowen seal). Public domain
-       (PD-ancient-script). Scaled and centered only; path data is unmodified. -->
+       (PD-ancient-script). Scaled and centered only; path data is unmodified.
+       Strokes slightly boldened with a same-colour outline; bright gold-foil gradient. -->
   <defs>${field}
   </defs>
   <rect width="512" height="512" fill="url(#field)" filter="url(#grain)"/>
   <rect width="512" height="512" fill="url(#sheen)"/>
   <rect width="512" height="512" fill="url(#vignette)"/>
-  <g transform="translate(256 256) scale(${SCALE.toFixed(6)}) translate(${(-CX).toFixed(4)} ${(-CY).toFixed(4)})">
+  <g filter="url(#foil)" transform="translate(256 256) scale(${SCALE.toFixed(6)}) translate(${(-CX).toFixed(4)} ${(-CY).toFixed(4)})">
     <path d="${D}" fill="url(#gold)"${stroke}/>
   </g>
 </svg>
@@ -79,7 +102,8 @@ fs.writeFileSync(path.join(OUT_PUB, 'favicon.svg'), small);
 fs.writeFileSync('design/icons/icon-ming.svg', large);
 console.log('wrote svgs', 'scale', SCALE.toFixed(4), 'glyphH', TARGET_H.toFixed(1), 'glyphW', (BBOX.w * SCALE).toFixed(1));
 
-const b = await chromium.launch();
+const b = await chromium.launch().catch(() =>
+  chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome' }));
 async function raster(svg, file, size) {
   const ctx = await b.newContext({ viewport: { width: size, height: size }, deviceScaleFactor: 1 });
   const pg = await ctx.newPage();
