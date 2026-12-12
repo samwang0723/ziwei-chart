@@ -77,13 +77,16 @@ function ScoreBits({ r }: { r: CatResult }) {
   </span>;
 }
 
+const toneCls = (tone: string, label: string) => (tone === 'mix' && label.includes('略偏凶') ? 'neg-soft' : tone);
+
 function CatCard({ r, title, youth = false }: { r: CatResult; title?: string; youth?: boolean }) {
   const [open, setOpen] = useState(false);
   const factors = r.factors;
-  return <div class={`catcard t-${r.tone}`}>
+  const tc = toneCls(r.tone, r.label);
+  return <div class={`catcard t-${tc}`}>
     <div class="cc-h" onClick={() => setOpen(!open)}>
       <span class="cc-t">{title ?? catDisplayLabel(r.key, youth)}</span>
-      <span class={`elabel t-${r.tone}`}>{r.label}</span>
+      <span class={`elabel t-${tc}`}>{r.label}</span>
       {r.toil && <span class="toil-badge">{r.toil.tag}</span>}
       {!r.toil && r.volatility && <span class="toil-badge">{r.volatility.tag}</span>}
       <ScoreBits r={r} />
@@ -185,10 +188,11 @@ function EnergyBars({ items, today }: { items: { key: string; md: string; wd?: s
   return <div class="bars clean">{items.map((d) => {
     const x = d.cat;
     const ev = energyClass(x.pos, x.neg, x.score, x.factors);
+    const tc = toneCls(ev.tone, ev.label);
     const isToday = today != null && d.key === today;
     return <div class="bar" key={d.key} title={ev.why ?? `${ev.label}　好壞比 ${ev.ratio}（不含底盤）`}>
       <span class="blabel">起伏{ev.level}<br />{ev.direction}</span>
-      <div class="bwrap"><div class={`bfill t-${ev.tone}`} style={{ height: `${ev.height}%` }} /></div>
+      <div class="bwrap"><div class={`bfill t-${tc}`} style={{ height: `${ev.height}%` }} /></div>
       {d.wd && <small class={isToday ? 'is-today' : ''}>{d.prefix ?? '週'}{d.wd}</small>}
     </div>;
   })}</div>;
@@ -207,7 +211,7 @@ function WeekPanel({ c, bz, date, life }: { c: ZChart; bz: BaZi; date: string; l
     <div class="fhead"><h3>本周能量（{days[0].md}-{days[6].md}）</h3></div>
     <div class="subtabs">{subs.map((s) => <button key={s.k} class={s.k === activeSub ? 'on' : ''} onClick={() => setSub(s.k)}>{s.t}</button>)}</div>
     <div class="energy-box">
-      <div class="blegend above"><span><i class="t-pos" />偏吉</span><span><i class="t-neg" />偏凶</span><span><i class="t-mix" />吉凶並見</span></div>
+      <div class="blegend above"><span><i class="t-pos" />偏吉</span><span><i class="t-neg" />偏凶／略偏凶</span><span><i class="t-mix" />略偏吉／吉凶並見</span></div>
       <EnergyBars today={ymd(new Date())} items={res.map((r, i) => ({ key: days[i].date, md: days[i].md, wd: days[i].wd, cat: pickCat(r, activeSub) }))} />
     </div>
     {subs.map((s) => { const best = res.reduce((a, r, i) => (pickCat(r, s.k).score > pickCat(res[a], s.k).score ? i : a), 0); const worst = res.reduce((a, r, i) => (pickCat(r, s.k).score < pickCat(res[a], s.k).score ? i : a), 0); return <div key={s.k}>
@@ -247,7 +251,7 @@ function MonthPanel({ c, bz, date, onEnter, life }: { c: ZChart; bz: BaZi; date:
     <Donuts r={r} youth={youth} />
     <div class="subtabs">{subs.map((s) => <button key={s.k} class={s.k === activeSub ? 'on' : ''} onClick={() => setSub(s.k)}>{s.t}</button>)}</div>
     <div class="energy-box">
-      <div class="blegend above"><span><i class="t-pos" />偏吉</span><span><i class="t-neg" />偏凶</span><span><i class="t-mix" />吉凶並見</span></div>
+      <div class="blegend above"><span><i class="t-pos" />偏吉</span><span><i class="t-neg" />偏凶／略偏凶</span><span><i class="t-mix" />略偏吉／吉凶並見</span></div>
       <MonthEnergyChart today={ymd(new Date())} items={dayRes.map((fr, i) => ({ date: days[i].date, md: days[i].md, wd: days[i].wd, lunar: days[i].lunar, cat: fr.cats.find((x) => x.key === activeSub) ?? fr.cats[0] }))} />
     </div>
     <button class="enter" onClick={() => onEnter({ year: ly, month: lm })}>進入流月盤 <IconChevronRight size={16} /></button>

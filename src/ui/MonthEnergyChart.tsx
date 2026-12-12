@@ -6,7 +6,9 @@ import { useChartWidth } from './useChartSize';
 
 export { monthAxisLabels };
 
-const TONE_COL = { pos: '#e0533d', neg: '#2a9d8f', mix: '#e6a700' } as const;
+const TONE_COL = { pos: '#e0533d', neg: '#2a9d8f', 'neg-soft': '#4aaea3', mix: '#e6a700' } as const;
+const toneKey = (tone: CatResult['tone'], label: string): keyof typeof TONE_COL =>
+  tone === 'mix' && label.includes('略偏凶') ? 'neg-soft' : tone;
 
 export type DayEnergy = { date: string; md: string; wd?: string; lunar: string; cat: CatResult };
 
@@ -49,7 +51,7 @@ export function MonthEnergyChart({ items, today, caption }: { items: DayEnergy[]
         <text x={pts[todayI].x} y={MT - 6} text-anchor="middle" font-size={axisFont} font-weight="700" fill="#b5452b">今</text>
       </g>}
       {items.map((d, i) => {
-        const col = TONE_COL[d.cat.tone];
+        const col = TONE_COL[toneKey(d.cat.tone, d.cat.label)];
         const on = i === sel, isBest = i === best, isWorst = i === worst, isToday = i === todayI;
         const r = on ? dotOn : isBest || isWorst || isToday ? Math.max(dot + 1.2, 4) : dot;
         const mark = isBest ? '最佳' : isWorst ? '最弱' : isToday && !on ? '今' : '';
@@ -66,7 +68,7 @@ export function MonthEnergyChart({ items, today, caption }: { items: DayEnergy[]
     <div class="menc-read" aria-live="polite">
       <b>{solarText(cur.date)}</b>　農曆{cur.lunar}{cur.wd ? `　週${cur.wd}` : ''}
       <span class="mr-score">{cur.cat.rating}・{cur.cat.score}</span>
-      <span class={`elabel t-${cur.cat.tone}`}>{cur.cat.label}</span>
+      <span class={`elabel t-${toneKey(cur.cat.tone, cur.cat.label)}`}>{cur.cat.label}</span>
       <span class="mr-ratio">好壞比 {ev.ratio}</span>
       {ev.why ? <span class="mr-why">{ev.why}</span> : null}
     </div>
